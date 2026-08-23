@@ -1,5 +1,5 @@
 // ============================================================================
-// CV-ATS Shared Types Definition
+// CV-ATS Shared Types Definition (Universal Flexible Schema)
 // ============================================================================
 
 export type UserRole = 'super_admin' | 'specialist'
@@ -51,6 +51,8 @@ export interface PersonalInfo {
   nameEn?: string
   titleAr?: string
   titleEn?: string
+  summaryAr?: string
+  summaryEn?: string
   email?: string
   phone?: string
   cityAr?: string
@@ -63,16 +65,18 @@ export interface PersonalInfo {
   photo?: string
   logo?: string
   signature?: string
+  [key: string]: any
 }
 
 export interface ResumeSectionItem {
-  id: string
+  id?: string
   titleAr?: string
   titleEn?: string
   subtitleAr?: string
   subtitleEn?: string
   locationAr?: string
   locationEn?: string
+  date?: string
   dateAr?: string
   dateEn?: string
   bulletsAr?: string[]
@@ -83,22 +87,25 @@ export interface ResumeSectionItem {
   levelEn?: string
   detailsAr?: string
   detailsEn?: string
+  [key: string]: any
 }
 
 export interface ResumeSection {
   id: string
   type: string
   titleAr: string
-  titleEn: string
+  titleEn?: string
   visible: boolean
   textAr?: string
   textEn?: string
   items?: ResumeSectionItem[]
+  [key: string]: any
 }
 
 export interface ResumeData {
   personal: PersonalInfo
   sections: ResumeSection[]
+  [key: string]: any
 }
 
 export interface CustomizationSettings {
@@ -114,15 +121,18 @@ export interface CustomizationSettings {
   watermark?: boolean
   activeVariant?: string
   direction?: 'rtl' | 'ltr'
+  [key: string]: any
 }
 
 export interface Resume {
   id: number
   client_id?: number
+  client_name?: string
   title: string
   target_job?: string
-  template_id: string
-  color_theme: string
+  template?: string
+  template_id?: string
+  color_theme?: string
   language: ResumeLanguage
   data_json: string | ResumeData
   customization_json?: string | CustomizationSettings
@@ -131,9 +141,12 @@ export interface Resume {
   is_published: boolean
   views_count: number
   downloads_count: number
+  ats_score?: number
+  is_favorite?: boolean | number
   created_by?: number
   created_at: string
   updated_at: string
+  [key: string]: any
 }
 
 export interface ResumeVersion {
@@ -157,6 +170,17 @@ export interface CoverLetter {
   company_name?: string
   created_at: string
   updated_at: string
+}
+
+export interface SystemStats {
+  clients: number
+  resumes: number
+  drafts: number
+  finals: number
+  favorites: number
+  ai_calls: number
+  recent: any[]
+  [key: string]: any
 }
 
 export interface ActivityLog {
