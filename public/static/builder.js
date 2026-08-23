@@ -1429,6 +1429,7 @@ function printResumePDF() {
     });
   } else {
     setTimeout(doPrint, 200);
+  }
 }
 
 function bRenderTemplateCarouselCards(activeTpl) {
@@ -1582,4 +1583,13 @@ function bToggleAllSections(expand) {
       if (chev) chev.style.transform = 'rotate(0deg)';
     }
   });
+}
+
+if (typeof window !== 'undefined') {
+  window.openBuilder = openBuilder;
+  window.bOneShotAIModal = bOneShotAIModal;
+  window.runOneShotAI = runOneShotAI;
+  window.bPDFEditorModal = bPDFEditorModal;
+  window.printResumePDF = printResumePDF;
+  window.generateDirectPDF = generateDirectPDF;
 }
