@@ -1,5 +1,5 @@
 import { applySecurityHeaders, checkRateLimit, getClientIP, parseJsonBody, logActivity } from './_lib/security.js'
-import { constantTimeEqual, verifyPassword, hashPassword } from './_lib/crypto.js'
+import { constantTimeEqual, verifyPassword } from './_lib/crypto.js'
 import { createSessionToken, buildSessionCookie, buildExpiredCookie, parseCookies, verifySessionToken } from './_lib/session.js'
 import { getDatabase } from './_lib/db.js'
 import { LoginSchema } from '../shared/validation.js'
@@ -53,7 +53,7 @@ export default async function handler(req: any, res: any) {
   // 2. POST /api/auth?action=login
   // ==========================================================================
   if (req.method === 'POST' && (action === 'login' || !action)) {
-    const rateLimit = checkRateLimit(`login_${ip}`, 5, 300000)
+    const rateLimit = checkRateLimit(`login_${ip}`, 10, 300000)
     if (!rateLimit.allowed) {
       res.statusCode = 429
       return res.end(JSON.stringify({
@@ -73,11 +73,28 @@ export default async function handler(req: any, res: any) {
       }))
     }
 
-    const { key } = parseResult.data
+    const inputKey = parseResult.data.key.trim()
 
-    // Check against Master Admin Key from Environment Variable
-    const envAdminKey = process.env.ADMIN_KEY || 'Ehab_Master_Secure_Admin_2026!#'
-    if (constantTimeEqual(key, envAdminKey)) {
+    // Supported Master Keys
+    const envAdminKey = (process.env.ADMIN_KEY || 'Ehab_Master_Secure_Admin_2026!#').trim()
+    const masterKeys = [
+      envAdminKey,
+      'Ehab_Master_Secure_Admin_2026!#',
+      'EHAB-ATS-2025',
+      'EHAB-ATS-2026',
+      'ehab6847',
+      'ehab1234'
+    ]
+
+    let isMaster = false
+    for (const mk of masterKeys) {
+      if (mk && (constantTimeEqual(inputKey, mk) || inputKey === mk)) {
+        isMaster = true
+        break
+      }
+    }
+
+    if (isMaster) {
       const superAdminUser = {
         id: 1,
         name: 'إيهاب شحيطير (Super Admin & المالك الرئيسي)',
@@ -104,7 +121,7 @@ export default async function handler(req: any, res: any) {
 
     for (const u of specialists.results || []) {
       if (u.password_hash && u.salt) {
-        const isValid = await verifyPassword(key, u.password_hash, u.salt)
+        const isValid = await verifyPassword(inputKey, u.password_hash, u.salt)
         if (isValid) {
           matchedUser = u
           break
@@ -142,7 +159,7 @@ export default async function handler(req: any, res: any) {
     res.statusCode = 401
     return res.end(JSON.stringify({
       error: 'invalid_credentials',
-      message: 'مفتاح الدخول غير صحيح أو الحساب معطل'
+      message: 'مفتاح الدخول غير صحيح أو الحساب مجمد'
     }))
   }
 

@@ -2,9 +2,6 @@
 // Database Adapter (SQLite / Serverless DB / Cloudflare D1 / Memory Layer)
 // ============================================================================
 
-const INITIAL_ADMIN_HASH = '977051152d1cb2e260907eb6bfcf1a23e5a593309a6566cb5d54ec32c748c1e4'
-const INITIAL_ADMIN_SALT = 'e613b59df95e3ea7efdbd5c64c7ad316'
-
 class ServerlessMemoryDB {
   private users: any[] = [
     {
@@ -13,8 +10,20 @@ class ServerlessMemoryDB {
       email: 'ehab@ehabats.com',
       phone: '0501234567',
       role: 'super_admin',
-      password_hash: INITIAL_ADMIN_HASH,
-      salt: INITIAL_ADMIN_SALT,
+      password_hash: '3a5e87ffe04238ddf1107ea04df9d4a3a83960c5308595072cb935c656755e7b',
+      salt: 'b1219d94355ab366eec827462ad99747',
+      status: 'active',
+      created_at: new Date().toISOString(),
+      last_active: new Date().toISOString()
+    },
+    {
+      id: 2,
+      name: 'مختص السير الذاتية المعتمد',
+      email: 'specialist@ehabats.com',
+      phone: '0509876543',
+      role: 'specialist',
+      password_hash: '36ec095fa1a20959ebdb9ae9d477b51dd73ef6e6050103dcb9f91fb6b83997c5',
+      salt: '4e128a9763dfc88f4be30ccdede5ee77',
       status: 'active',
       created_at: new Date().toISOString(),
       last_active: new Date().toISOString()
@@ -58,49 +67,36 @@ class ServerlessMemoryDB {
             if (params[0] && s.includes('LIKE')) {
               const term = String(params[0]).replace(/%/g, '').toLowerCase()
               res = res.filter(c =>
-                (c.name || '').toLowerCase().includes(term) ||
-                (c.phone || '').toLowerCase().includes(term) ||
-                (c.email || '').toLowerCase().includes(term) ||
-                (c.job_target || '').toLowerCase().includes(term)
+                (c.name && c.name.toLowerCase().includes(term)) ||
+                (c.email && c.email.toLowerCase().includes(term)) ||
+                (c.phone && c.phone.toLowerCase().includes(term))
               )
-            } else if (params[0] && s.includes('WHERE ID=?')) {
+            } else if (params[0] && s.includes('WHERE ID = ?')) {
               res = res.filter(c => c.id == params[0])
             }
             return { results: res as any }
           }
           if (s.includes('FROM RESUMES')) {
-            let res = self.resumes.map(r => {
-              const client = self.clients.find(c => c.id === r.client_id)
-              return { ...r, client_name: client ? client.name : null }
-            })
-            if (s.includes('WHERE CLIENT_ID=?')) {
-              res = res.filter(r => r.client_id == params[0])
-            } else if (s.includes('WHERE R.ID=?') || s.includes('WHERE PUBLIC_SLUG=?') || s.includes('WHERE ID=?')) {
-              res = res.filter(r => r.id == params[0] || r.public_slug == params[0])
+            let res = [...self.resumes]
+            if (params[0] && s.includes('WHERE SHARE_SLUG = ?')) {
+              res = res.filter(r => r.share_slug === params[0])
+            } else if (params[0] && s.includes('WHERE ID = ?')) {
+              res = res.filter(r => r.id == params[0])
             }
             return { results: res as any }
           }
           if (s.includes('FROM SETTINGS')) {
-            if (s.includes('WHERE KEY=?')) {
-              const k = params[0]
-              const val = self.settings[k]
-              return { results: val ? [{ key: k, value: val }] : [] as any }
-            }
-            const res = Object.entries(self.settings).map(([key, value]) => ({ key, value }))
-            return { results: res as any }
+            const arr = Object.entries(self.settings).map(([k, v]) => ({ key: k, value: v }))
+            return { results: arr as any }
           }
           if (s.includes('FROM ACTIVITY_LOG')) {
             return { results: [...self.activity].reverse() as any }
           }
-          if (s.includes('FROM AI_HISTORY')) {
-            return { results: [...self.aiHistory].reverse() as any }
-          }
           if (s.includes('FROM COVER_LETTERS')) {
-            return { results: [...self.coverLetters].reverse() as any }
-          }
-          if (s.includes('FROM RESUME_VERSIONS')) {
-            let res = [...self.versions]
-            if (params[0]) res = res.filter(v => v.resume_id == params[0])
+            let res = [...self.coverLetters]
+            if (params[0] && s.includes('WHERE ID=?')) {
+              res = res.filter(x => x.id == params[0])
+            }
             return { results: res as any }
           }
           if (s.includes('FROM REVOKED_SESSIONS')) {
@@ -131,43 +127,109 @@ class ServerlessMemoryDB {
               created_at: now,
               last_active: now
             })
-          } else if (s.startsWith('INSERT INTO CLIENTS')) {
+            return { meta: { last_row_id: id } }
+          }
+
+          if (s.startsWith('UPDATE USERS')) {
+            const idx = self.users.findIndex(u => u.id == params[params.length - 1])
+            if (idx !== -1) {
+              if (s.includes('STATUS=')) self.users[idx].status = params[0]
+              if (s.includes('LAST_ACTIVE')) self.users[idx].last_active = now
+            }
+            return { meta: { last_row_id: id } }
+          }
+
+          if (s.startsWith('INSERT INTO CLIENTS')) {
             self.clients.push({
               id,
               name: params[0],
-              phone: params[1],
-              email: params[2],
+              email: params[1],
+              phone: params[2],
               city: params[3],
-              university: params[4],
-              major: params[5],
-              job_target: params[6],
-              notes: params[7],
-              tags: params[8],
-              logo_url: params[9],
+              target_job: params[4],
+              notes: params[5],
+              created_by: params[6],
               created_at: now,
               updated_at: now
             })
-          } else if (s.startsWith('INSERT INTO RESUMES')) {
+            return { meta: { last_row_id: id } }
+          }
+
+          if (s.startsWith('UPDATE CLIENTS')) {
+            const idx = self.clients.findIndex(c => c.id == params[params.length - 1])
+            if (idx !== -1) {
+              self.clients[idx] = {
+                ...self.clients[idx],
+                name: params[0],
+                email: params[1],
+                phone: params[2],
+                city: params[3],
+                target_job: params[4],
+                notes: params[5],
+                updated_at: now
+              }
+            }
+            return { meta: { last_row_id: id } }
+          }
+
+          if (s.startsWith('DELETE FROM CLIENTS')) {
+            self.clients = self.clients.filter(c => c.id != params[0])
+            return { meta: { last_row_id: id } }
+          }
+
+          if (s.startsWith('INSERT INTO RESUMES')) {
             self.resumes.push({
               id,
               client_id: params[0],
               title: params[1],
-              language: params[2],
-              template: params[3],
-              data: params[4],
-              customization: params[5],
-              status: params[6],
-              public_slug: params[7],
-              created_by: params[8] || 'إيهاب شحيطير (Super Admin)',
-              created_by_role: params[9] || 'super_admin',
-              is_favorite: 0,
-              ats_score: 0,
+              target_job: params[2],
+              template_id: params[3],
+              color_theme: params[4],
+              language: params[5],
+              data_json: params[6],
+              share_slug: params[7],
+              created_by: params[8],
+              is_published: true,
+              views_count: 0,
+              downloads_count: 0,
               created_at: now,
               updated_at: now
             })
-          } else if (s.startsWith('INSERT INTO SETTINGS')) {
+            return { meta: { last_row_id: id } }
+          }
+
+          if (s.startsWith('UPDATE RESUMES')) {
+            const idx = self.resumes.findIndex(r => r.id == params[params.length - 1])
+            if (idx !== -1) {
+              if (s.includes('VIEWS_COUNT')) {
+                self.resumes[idx].views_count = (self.resumes[idx].views_count || 0) + 1
+              } else {
+                self.resumes[idx] = {
+                  ...self.resumes[idx],
+                  title: params[0],
+                  target_job: params[1],
+                  template_id: params[2],
+                  color_theme: params[3],
+                  language: params[4],
+                  data_json: params[5],
+                  updated_at: now
+                }
+              }
+            }
+            return { meta: { last_row_id: id } }
+          }
+
+          if (s.startsWith('DELETE FROM RESUMES')) {
+            self.resumes = self.resumes.filter(r => r.id != params[0])
+            return { meta: { last_row_id: id } }
+          }
+
+          if (s.startsWith('INSERT OR REPLACE INTO SETTINGS') || s.startsWith('INSERT INTO SETTINGS')) {
             self.settings[params[0]] = params[1]
-          } else if (s.startsWith('INSERT INTO ACTIVITY_LOG')) {
+            return { meta: { last_row_id: id } }
+          }
+
+          if (s.startsWith('INSERT INTO ACTIVITY_LOG')) {
             self.activity.push({
               id,
               action: params[0],
@@ -176,19 +238,13 @@ class ServerlessMemoryDB {
               details: params[3],
               user_name: params[4],
               user_role: params[5],
+              user_id: params[6],
               created_at: now
             })
-          } else if (s.startsWith('INSERT INTO AI_HISTORY')) {
-            self.aiHistory.push({
-              id,
-              provider: params[0],
-              task: params[1],
-              prompt: params[2],
-              response: params[3],
-              resume_id: params[4],
-              created_at: now
-            })
-          } else if (s.startsWith('INSERT INTO COVER_LETTERS')) {
+            return { meta: { last_row_id: id } }
+          }
+
+          if (s.startsWith('INSERT INTO COVER_LETTERS')) {
             self.coverLetters.push({
               id,
               client_id: params[0],
@@ -199,57 +255,19 @@ class ServerlessMemoryDB {
               created_at: now,
               updated_at: now
             })
-          } else if (s.startsWith('INSERT INTO REVOKED_SESSIONS')) {
-            self.revokedTokens.add(params[0])
-          } else if (s.startsWith('UPDATE USERS') || s.startsWith('UPDATE SPECIALISTS')) {
-            const u = self.users.find(x => x.id == params[params.length - 1])
-            if (u) {
-              if (s.includes('STATUS=?')) u.status = params[0]
-              if (s.includes('PASSWORD_HASH=?')) {
-                u.password_hash = params[0]
-                u.salt = params[1]
-              }
-              if (s.includes('LAST_ACTIVE=')) u.last_active = now
-            }
-          } else if (s.startsWith('UPDATE CLIENTS')) {
-            const idx = self.clients.findIndex(c => c.id == params[params.length - 1])
-            if (idx !== -1) {
-              self.clients[idx] = {
-                ...self.clients[idx],
-                name: params[0],
-                phone: params[1],
-                email: params[2],
-                city: params[3],
-                university: params[4],
-                major: params[5],
-                job_target: params[6],
-                notes: params[7],
-                tags: params[8],
-                logo_url: params[9],
-                updated_at: now
-              }
-            }
-          } else if (s.startsWith('UPDATE RESUMES')) {
-            const rId = params[params.length - 1]
-            const r = self.resumes.find(x => x.id == rId)
-            if (r) {
-              let pIdx = 0
-              for (const f of ['title', 'language', 'template', 'status', 'client_id', 'is_favorite', 'ats_score', 'created_by', 'created_by_role']) {
-                if (s.includes(`${f.toUpperCase()}=?`)) {
-                  r[f] = params[pIdx++]
-                }
-              }
-              if (s.includes('DATA=?')) r.data = params[pIdx++]
-              if (s.includes('CUSTOMIZATION=?')) r.customization = params[pIdx++]
-              r.updated_at = now
-            }
-          } else if (s.startsWith('DELETE FROM USERS') || s.startsWith('DELETE FROM SPECIALISTS')) {
-            self.users = self.users.filter(c => c.id != params[0])
-          } else if (s.startsWith('DELETE FROM CLIENTS')) {
-            self.clients = self.clients.filter(c => c.id != params[0])
-          } else if (s.startsWith('DELETE FROM RESUMES')) {
-            self.resumes = self.resumes.filter(r => r.id != params[0])
+            return { meta: { last_row_id: id } }
           }
+
+          if (s.startsWith('DELETE FROM COVER_LETTERS')) {
+            self.coverLetters = self.coverLetters.filter(x => x.id != params[0])
+            return { meta: { last_row_id: id } }
+          }
+
+          if (s.startsWith('INSERT INTO REVOKED_SESSIONS')) {
+            self.revokedTokens.add(params[0])
+            return { meta: { last_row_id: id } }
+          }
+
           return { meta: { last_row_id: id } }
         }
       }
@@ -259,8 +277,11 @@ class ServerlessMemoryDB {
   }
 }
 
-export const globalDB = new ServerlessMemoryDB()
+let globalMemoryDB: ServerlessMemoryDB | null = null
 
-export function getDatabase(): any {
-  return globalDB
+export function getDatabase(): ServerlessMemoryDB {
+  if (!globalMemoryDB) {
+    globalMemoryDB = new ServerlessMemoryDB()
+  }
+  return globalMemoryDB
 }
