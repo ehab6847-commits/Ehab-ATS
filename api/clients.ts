@@ -1,6 +1,6 @@
-import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security'
-import { getDatabase } from './_lib/db'
-import { ClientSchema, sanitizeString } from '../shared/validation'
+import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security.ts'
+import { getDatabase } from './_lib/db.ts'
+import { ClientSchema, sanitizeString } from '../shared/validation.ts'
 
 export default async function handler(req: any, res: any) {
   if (applySecurityHeaders(req, res)) return

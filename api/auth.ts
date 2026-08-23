@@ -1,8 +1,8 @@
-import { applySecurityHeaders, checkRateLimit, getClientIP, parseJsonBody, logActivity } from './_lib/security'
-import { constantTimeEqual, verifyPassword, hashPassword } from './_lib/crypto'
-import { createSessionToken, buildSessionCookie, buildExpiredCookie, parseCookies, verifySessionToken } from './_lib/session'
-import { getDatabase } from './_lib/db'
-import { LoginSchema } from '../shared/validation'
+import { applySecurityHeaders, checkRateLimit, getClientIP, parseJsonBody, logActivity } from './_lib/security.ts'
+import { constantTimeEqual, verifyPassword, hashPassword } from './_lib/crypto.ts'
+import { createSessionToken, buildSessionCookie, buildExpiredCookie, parseCookies, verifySessionToken } from './_lib/session.ts'
+import { getDatabase } from './_lib/db.ts'
+import { LoginSchema } from '../shared/validation.ts'
 
 export default async function handler(req: any, res: any) {
   if (applySecurityHeaders(req, res)) return

@@ -1,7 +1,7 @@
-import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security'
-import { getDatabase } from './_lib/db'
-import { ResumeSchema, sanitizeString } from '../shared/validation'
-import { bytesToHex } from './_lib/crypto'
+import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security.ts'
+import { getDatabase } from './_lib/db.ts'
+import { ResumeSchema, sanitizeString } from '../shared/validation.ts'
+import { bytesToHex } from './_lib/crypto.ts'
 
 function generateSlug(): string {
   return 'cv_' + bytesToHex(crypto.getRandomValues(new Uint8Array(5)))
