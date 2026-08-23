@@ -895,17 +895,23 @@ async function runOneShotAI() {
 
   try {
     let upd = null;
-    if (typeof parseUserRawResumeText === 'function') {
-      upd = parseUserRawResumeText(text, lang);
+    const parserFn = (typeof window !== 'undefined' && window.parseUserRawResumeText) || (typeof parseUserRawResumeText === 'function' ? parseUserRawResumeText : null);
+
+    if (parserFn) {
+      upd = parserFn(text, lang);
     }
 
     if (!upd || !upd.sections || !upd.personal) {
-      const { data } = await api.post('/ai/generate', { prompt: text, task: 'full_resume', language: lang, resume_id: B.id });
-      const m = (data.text || '').match(/\{[\s\S]*\}/);
-      if (m) upd = JSON.parse(m[0]);
+      try {
+        const { data } = await api.post('/ai/generate', { prompt: text, task: 'full_resume', language: lang, resume_id: B.id });
+        const m = (data.text || '').match(/\{[\s\S]*\}/);
+        if (m) upd = JSON.parse(m[0]);
+      } catch (err) {
+        console.warn('Backend AI fallback error:', err);
+      }
     }
 
-    if (!upd || !upd.sections || !upd.personal) throw new Error('بنية غير صحيحة');
+    if (!upd || !upd.sections || !upd.personal) throw new Error('تعذر معالجة النص، يرجى التأكد من كتابة البيانات بوضوح');
 
     // Retain existing uploaded photos/logos/signatures if any
     if (B.data && B.data.personal) {

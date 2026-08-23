@@ -798,6 +798,11 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
 }
 
 if (typeof window !== 'undefined') {
+  window.parseUserRawResumeText = parseUserRawResumeText;
+  window.classifySectionHeading = classifySectionHeading;
+  window.translateArabicNameToEnglish = translateArabicNameToEnglish;
+  window.translateTextToEnglish = translateTextToEnglish;
+
   window.smartAIEngine = {
     generateResumeFromSmartEngine(jobTitleOrText, lang = 'ar') {
       const result = parseUserRawResumeText(jobTitleOrText, lang);
