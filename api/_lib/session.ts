@@ -1,5 +1,5 @@
-import { hmacSign, constantTimeEqual, bytesToHex } from './crypto'
-import type { AuthSession, UserRole } from '../../shared/types'
+import { hmacSign, constantTimeEqual, bytesToHex } from './crypto.js'
+import type { AuthSession, UserRole } from '../../shared/types.js'
 
 export function getSessionSecret(): string {
   return process.env.SESSION_SECRET || process.env.JWT_SECRET || 'ehab-ats-default-secure-session-secret-32ch!'

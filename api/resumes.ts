@@ -1,7 +1,7 @@
-import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security'
-import { getDatabase } from './_lib/db'
-import { ResumeSchema, sanitizeString } from '../shared/validation'
-import { bytesToHex } from './_lib/crypto'
+import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security.js'
+import { getDatabase } from './_lib/db.js'
+import { ResumeSchema, sanitizeString } from '../shared/validation.js'
+import { bytesToHex } from './_lib/crypto.js'
 
 function generateSlug(): string {
   const randomBytes = new Uint8Array(5)
@@ -80,7 +80,7 @@ export default async function handler(req: any, res: any) {
       b.client_id || null,
       sanitizeString(b.title),
       sanitizeString(b.target_job || ''),
-      b.template_id || 'ats-classic',
+      b.template_id || b.template || 'ats-classic',
       b.color_theme || '#1e3a8a',
       b.language || 'ar',
       rawDataStr,
@@ -164,7 +164,7 @@ export default async function handler(req: any, res: any) {
     ).bind(
       sanitizeString(b.title),
       sanitizeString(b.target_job || ''),
-      b.template_id || 'ats-classic',
+      b.template_id || b.template || 'ats-classic',
       b.color_theme || '#1e3a8a',
       b.language || 'ar',
       rawDataStr,

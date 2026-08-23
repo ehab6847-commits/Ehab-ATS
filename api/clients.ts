@@ -1,6 +1,6 @@
-import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security'
-import { getDatabase } from './_lib/db'
-import { ClientSchema, sanitizeString } from '../shared/validation'
+import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security.js'
+import { getDatabase } from './_lib/db.js'
+import { ClientSchema, sanitizeString } from '../shared/validation.js'
 
 export default async function handler(req: any, res: any) {
   if (applySecurityHeaders(req, res)) return
@@ -60,7 +60,7 @@ export default async function handler(req: any, res: any) {
       sanitizeString(c.email || ''),
       sanitizeString(c.phone || ''),
       sanitizeString(c.city || ''),
-      sanitizeString(c.target_job || ''),
+      sanitizeString(c.target_job || c.job_target || ''),
       sanitizeString(c.notes || ''),
       session.id
     ).run()
@@ -100,7 +100,7 @@ export default async function handler(req: any, res: any) {
       sanitizeString(c.email || ''),
       sanitizeString(c.phone || ''),
       sanitizeString(c.city || ''),
-      sanitizeString(c.target_job || ''),
+      sanitizeString(c.target_job || c.job_target || ''),
       sanitizeString(c.notes || ''),
       idParam
     ).run()

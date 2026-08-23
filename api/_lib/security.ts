@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http'
-import { parseCookies, verifySessionToken } from './session'
-import { getDatabase } from './db'
-import type { AuthSession } from '../../shared/types'
+import { parseCookies, verifySessionToken } from './session.js'
+import { getDatabase } from './db.js'
+import type { AuthSession } from '../../shared/types.js'
 
 // ============================================================================
 // Rate Limiter
