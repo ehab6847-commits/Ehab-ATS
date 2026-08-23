@@ -29,9 +29,74 @@ api.interceptors.response.use(
   }
 );
 
-/* ---------- helpers ---------- */
+/* ---------- helpers & local storage ---------- */
+const CLIENT_STORAGE_KEYS = {
+  specialists: 'ehab_ats_specialists',
+  activity: 'ehab_ats_activity',
+  resumes: 'ehab_ats_resumes',
+  aiHistory: 'ehab_ats_ai_history',
+  clients: 'ehab_ats_clients'
+};
+
+function getLocal(key, fallback = []) {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? JSON.parse(v) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function setLocal(key, val) {
+  try {
+    localStorage.setItem(key, JSON.stringify(val));
+  } catch {}
+}
+
+function ensureSpecialistsList() {
+  const defaults = [
+    {
+      id: 1,
+      name: 'إيهاب شحيطير (Super Admin)',
+      role: 'المدير العام والمالك الرئيسي',
+      access_key: 'EHAB-ATS-2025',
+      email: 'ehab@ehabats.com',
+      phone: '0500000000',
+      status: 'active',
+      created_at: new Date().toISOString()
+    },
+    {
+      id: 2,
+      name: 'يزن سمير',
+      role: 'مختص سير ذاتية معتمد',
+      access_key: 'yazan-ats-2026',
+      email: 'yazan@ehabats.com',
+      phone: '0555555555',
+      status: 'active',
+      created_at: new Date().toISOString()
+    },
+    {
+      id: 3,
+      name: 'شهاب أحمد',
+      role: 'مختص تدقيق وفحص ATS',
+      access_key: 'shehab-ats-2026',
+      email: 'shehab@ehabats.com',
+      phone: '0544444444',
+      status: 'active',
+      created_at: new Date().toISOString()
+    }
+  ];
+
+  let list = getLocal(CLIENT_STORAGE_KEYS.specialists, null);
+  if (!Array.isArray(list) || list.length === 0) {
+    list = defaults;
+    setLocal(CLIENT_STORAGE_KEYS.specialists, list);
+  }
+  return list;
+}
+
 function isSuperAdmin() {
-  return S.role === 'super_admin';
+  return S.role === 'super_admin' || (S.user && S.user.role === 'super_admin');
 }
 function el(id) { return document.getElementById(id); }
 function h(html) { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; }

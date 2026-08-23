@@ -387,21 +387,29 @@ function translateTextToEnglish(text) {
   return translateSinglePhraseToEnglish(cleanRaw);
 }
 
-function classifySectionHeading(rawLine) {
+function classifySectionHeading(rawLine: string): string | null {
   if (!rawLine) return null;
-  const clean = sanitizeText(rawLine).toLowerCase().replace(/^[#\*\_–•▪🔹■\d+\.\s]+|[#\*\_–:\s]+$/g, '').trim();
-  if (/^(?:الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|Career Objective|Objective|الملخص المهني|الملخص التنفيذي|النبذة المهنية|نبذة عني|نبذة تعريفية|نبذة|عني|الملخص|Summary|About Me|Profile)(?:$|[\s:\-])/i.test(clean)) return 'summary';
-  if (/^(?:المؤهلات العلمية|المؤهل العلمي|التعليم والمؤهلات|التعليم|المؤهلات|الدراسة|Education|Academic Background|Academic Qualifications|Qualifications)(?:$|[\s:\-])/i.test(clean)) return 'education';
-  if (/^(?:الخبرات العملية|الخبرة المهنية|الخبرات المهنية|سجل الخبرات|الخبرة|الخبرات|خبراتي|Work Experience|Experience|Employment|Professional Experience)(?:$|[\s:\-])/i.test(clean)) return 'experience';
-  if (/^(?:الدورات التدريبية|الشهادات الاحترافية|الدورات والشهادات|الدورات|الكورسات|الشهادات|البرامج التدريبية|Courses|Certificates|Certifications|Training|Workshops)(?:$|[\s:\-])/i.test(clean)) return 'training';
-  if (/^(?:المهارات الشخصية|المهارات التقنية|المهارات والقدرات|المهارات المهنية|المهارات|مهاراتي|القدرات|Skills|Core Skills|Technical Skills|Key Skills|Competencies)(?:$|[\s:\-])/i.test(clean)) return 'skills';
-  if (/^(?:اللغات والمهارات اللغوية|اللغات|اللغة|Languages|Language Skills)(?:$|[\s:\-])/i.test(clean)) return 'languages';
+  const clean = sanitizeText(rawLine)
+    .toLowerCase()
+    .replace(/^[#\*\_–•▪🔹■\d+\.\s\-–—\(\)\[\]]+/, '')
+    .replace(/[#\*\_–:\s\-–—\(\)\[\]]+$/, '')
+    .trim();
+
+  if (/^(?:البيانات الشخصية|المعلومات الشخصية|المعلومات الأساسية|البيانات الأساسية|معلومات التواصل|بيانات الاتصال|بيانات التواصل|التواصل|الاتصال|Personal Information|Contact Information|Contact Details|Personal Details|Contact)$/i.test(clean)) return 'personal';
+  if (/^(?:الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|الملخص المهني|الملخص التنفيذي|النبذة المهنية|النبذة التعريفية|نبذة عني|نبذة تعريفية|نبذة شخصية|نبذة|عني|الملخص|ملخص|البروفايل|Career Objective|Objective|Professional Summary|Executive Summary|Summary|About Me|Profile|Bio)$/i.test(clean)) return 'summary';
+  if (/^(?:المؤهلات العلمية|المؤهل العلمي|المؤهلات الأكاديمية|المؤهل الأكاديمي|المؤهلات الدراسية|المؤهل الدراسي|التحصيل العلمي|الشهادات العلمية|الشهادات الأكاديمية|الدرجات العلمية|المستوى التعليمي|التعليم والمؤهلات|التعليم الأكاديمي|التعليم|المؤهلات|الدراسة|Education|Academic Background|Academic Qualifications|Qualifications|Degrees|Academic)$/i.test(clean)) return 'education';
+  if (/^(?:الخبرات العملية|الخبرة المهنية|الخبرات المهنية|الخبرات الوظيفية|الخبرة العملية|الخبرات السابقة|الخبرة السابقة|سجل الخبرات|التاريخ الوظيفي|سجل العمل|المسار المهني|الخبرة|الخبرات|خبراتي|الوظائف السابقة|الوظائف|Work Experience|Professional Experience|Experience|Employment History|Employment|Work History|Career History)$/i.test(clean)) return 'experience';
+  if (/^(?:الدورات التدريبية|الشهادات الاحترافية|الدورات والشهادات|الشهادات المهنية|الدورات التطويرية|البرامج التدريبية|الدورات وورش العمل|ورش العمل|التدريب والتطوير|شهادات الدورات|الدورات|الكورسات|الشهادات|التدريب|Courses|Certificates|Certifications|Training & Courses|Training|Workshops|Professional Certifications|Licenses)$/i.test(clean)) return 'training';
+  if (/^(?:المهارات الشخصية|المهارات التقنية|المهارات والقدرات|المهارات المهنية|المهارات الأساسية|المهارات المكتسبة|أبرز المهارات|الكفاءات والمهارات|المهارات|مهاراتي|القدرات|الكفاءات|Skills|Core Skills|Technical Skills|Key Skills|Competencies|Professional Skills|Soft Skills|Hard Skills)$/i.test(clean)) return 'skills';
+  if (/^(?:اللغات والمهارات اللغوية|اللغات المتقنة|اللغات|اللغة والتواصل|اللغة|Languages|Language Skills|Languages Known|Language Proficiency)$/i.test(clean)) return 'languages';
+
   return null;
 }
 
-function parseUserRawResumeText(rawText, lang = 'ar') {
+function parseUserRawResumeText(rawText: string, lang = 'ar') {
+  if (!rawText) rawText = '';
   const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  const rawSections = {
+  const rawSections: Record<string, string[]> = {
     personal: [],
     summary: [],
     education: [],
@@ -413,14 +421,17 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
 
   let activeSection = 'personal';
 
-    for (let i = 0; i < lines.length; i++) {
+  for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const heading = classifySectionHeading(line);
     if (heading) {
       activeSection = heading;
-      const afterColon = line.replace(/^[#\*\_–•▪🔹■\d+\.\s]*(?:الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|Career Objective|Objective|الملخص المهني|الملخص التنفيذي|النبذة المهنية|نبذة عني|نبذة تعريفية|نبذة|عني|الملخص|Summary|About Me|Profile|الخبرات العملية|الخبرة المهنية|الخبرات المهنية|سجل الخبرات|الخبرة|الخبرات|Work Experience|Experience|Employment|المؤهلات العلمية|المؤهل العلمي|التعليم والمؤهلات|التعليم|الدراسة|Education|Academic|الدورات التدريبية|الشهادات الاحترافية|الدورات والشهادات|الدورات|الكورسات|الشهادات|Courses|Certificates|Certifications|Training|المهارات الشخصية|المهارات التقنية|المهارات والقدرات|المهارات|القدرات|Skills|Competencies|اللغات والمهارات اللغوية|اللغات|Languages)[#\*\_–:\s]*/i, '').trim();
-      if (afterColon) {
-        rawSections[activeSection].push(afterColon);
+      const cleanInline = line
+        .replace(/^[#\*\_–•▪🔹■\d+\.\s\-–—\(\)\[\]]*/, '')
+        .replace(/^(?:البيانات الشخصية|المعلومات الشخصية|المعلومات الأساسية|الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|Career Objective|Objective|الملخص المهني|الملخص التنفيذي|النبذة المهنية|النبذة التعريفية|نبذة عني|نبذة تعريفية|نبذة شخصية|نبذة|عني|الملخص|ملخص|Summary|About Me|Profile|Bio|المؤهلات العلمية|المؤهل العلمي|المؤهلات الأكاديمية|المؤهل الأكاديمي|التحصيل العلمي|التعليم والمؤهلات|التعليم|الدراسة|Education|Academic Background|Academic Qualifications|Qualifications|الخبرات العملية|الخبرة المهنية|الخبرات المهنية|الخبرات الوظيفية|الخبرة العملية|الخبرات السابقة|سجل الخبرات|التاريخ الوظيفي|الخبرة|الخبرات|خبراتي|Work Experience|Professional Experience|Experience|Employment|الدورات التدريبية|الشهادات الاحترافية|الدورات والشهادات|الدورات التطويرية|البرامج التدريبية|الدورات|الكورسات|الشهادات|Courses|Certificates|Certifications|Training|المهارات الشخصية|المهارات التقنية|المهارات والقدرات|المهارات المهنية|المهارات|مهاراتي|القدرات|Skills|Core Skills|Technical Skills|Competencies|اللغات والمهارات اللغوية|اللغات المتقنة|اللغات|اللغة|Languages)[#\*\_–:\s\-–—]*/i, '')
+        .trim();
+      if (cleanInline && rawSections[activeSection]) {
+        rawSections[activeSection].push(cleanInline);
       }
       continue;
     }
@@ -429,16 +440,48 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
     }
   }
 
+  const personalLines = [...rawSections.personal, ...lines.slice(0, 10)];
+
+  const extractLabel = (patterns: RegExp[], searchLines: string[]): string => {
+    for (const l of searchLines) {
+      for (const p of patterns) {
+        const m = l.match(p);
+        if (m && m[1]) return m[1].trim();
+      }
+    }
+    return '';
+  };
+
   // 1. Parse Personal Data
-  let nameAr = '', nameEn = '';
-  let titleAr = '', titleEn = '';
-  let phone = '', email = '', cityAr = '', cityEn = '';
+  let nameAr = extractLabel([
+    /^(?:الاسم\s*الكامل|الاسم\s*الثلاثي|الاسم\s*الرباعي|اسم\s*المتقدم|صاحب\s*السيرة|الاسم|Name|Full\s*Name)\s*[:\-–—]\s*(.+)$/i
+  ], personalLines);
+
+  let titleAr = extractLabel([
+    /^(?:المسمى\s*الوظيفي|الوظيفة\s*المستهدفة|المسمى|الوظيفة|التخصص|المجال|Job\s*Title|Position|Role|Target\s*Role)\s*[:\-–—]\s*(.+)$/i
+  ], personalLines);
+
+  let phone = extractLabel([
+    /^(?:الجوال|الهاتف|رقم\s*التواصل|رقم\s*الجوال|رقم\s*الهاتف|موبايل|تليفون|Phone|Mobile|Tel)\s*[:\-–—]\s*([+\d\s\-]+)$/i
+  ], personalLines);
+
+  let email = extractLabel([
+    /^(?:البريد\s*الإلكتروني|البريد\s*الاكتروني|البريد|الإيميل|الايميل|Email|E-mail)\s*[:\-–—]\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})$/i
+  ], personalLines);
+
+  let cityAr = extractLabel([
+    /^(?:المدينة|العنوان|الموقع|محل\s*الإقامة|مكان\s*الإقامة|السكن|City|Address|Location)\s*[:\-–—]\s*(.+)$/i
+  ], personalLines);
+
+  let nationalityAr = extractLabel([
+    /^(?:الجنسية|Nationality)\s*[:\-–—]\s*(.+)$/i
+  ], personalLines);
 
   const emailRegex = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/;
   const phoneRegex = /(?:\+?966|00966|0)?5\d{8}|05\d{8}|\b5\d{8}\b/;
   const cityRegex = /(?:الرياض|جدة|مكة المكرمة|مكة|المدينة المنورة|المدينة|الدمام|الخبر|الظهران|الطائف|حائل|تبوك|جازان|جيزان|نجران|أبها|خميس مشيط|القصيم|بريدة|عنيزة|ينبع|الجبيل|الأحساء|الهفوف|الدرعية|الخرج|Riyadh|Jeddah|Makkah|Madinah|Dammam|Khobar|Taif|Hail|Tabuk|Jazan|Najran|Abha|Qassim|Al-Qassim|Jubail|Yanbu|Al-Ahsa)/i;
 
-  for (let l of lines) {
+  for (const l of lines) {
     if (!email) {
       const em = l.match(emailRegex);
       if (em) email = em[0];
@@ -449,80 +492,93 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
     }
     if (!cityAr) {
       const ct = l.match(cityRegex);
-      if (ct) {
-        cityAr = ct[0];
-        cityEn = translateTextToEnglish(cityAr);
+      if (ct) cityAr = ct[0];
+    }
+  }
+
+  // Fallback Name discovery from top lines
+  if (!nameAr) {
+    for (let i = 0; i < Math.min(6, lines.length); i++) {
+      const rawL = cleanContentLine(lines[i]);
+      if (!rawL || rawL.includes('@') || phoneRegex.test(rawL) || classifySectionHeading(rawL)) continue;
+      const strippedL = rawL.replace(/^(?:الاسم\s*الكامل|الاسم\s*الثلاثي|الاسم|Name|Full Name)\s*[:\-–—]?\s*/i, '').trim();
+      if (strippedL && strippedL.length >= 2 && strippedL.length <= 40 && !/(?:سعودي|سعودية|المملكة|الرياض|جدة|القصيم|هاتف|جوال|بريد|سيرة|ذاتية|resume|cv)/i.test(strippedL)) {
+        nameAr = strippedL;
+        break;
       }
     }
   }
 
-  let nationalityAr = '', nationalityEn = '';
-  for (let l of lines) {
-    const natM = l.match(/(?:الجنسية\s*[:\-]\s*([^\n\r,]+))/i);
-    if (natM && natM[1]) {
-      nationalityAr = natM[1].trim();
-      nationalityEn = translateTextToEnglish(nationalityAr);
-      break;
-    } 
+  // Fallback Job Title discovery
+  if (!titleAr) {
+    for (let i = 0; i < Math.min(6, lines.length); i++) {
+      const rawL = cleanContentLine(lines[i]);
+      if (!rawL || rawL.includes('@') || phoneRegex.test(rawL) || classifySectionHeading(rawL) || rawL === nameAr) continue;
+      const strippedL = rawL.replace(/^(?:المسمى\s*الوظيفي|المسمى|الوظيفة|التخصص|Job Title|Title)\s*[:\-–—]?\s*/i, '').trim();
+      if (strippedL && strippedL !== nameAr && strippedL.length >= 3 && strippedL.length <= 60 && !/(?:سعودي|المملكة|الرياض|جدة|القصيم|05\d|@)/i.test(strippedL)) {
+        titleAr = strippedL;
+        break;
+      }
+    }
   }
 
-  for (let i = 0; i < Math.min(6, lines.length); i++) {
-    const l = cleanContentLine(lines[i]);
-    if (!l || l.includes('@') || phoneRegex.test(l) || classifySectionHeading(l)) continue;
-    if (l.length > 2 && l.length < 40 && !nameAr) {
-      nameAr = l;
-      nameEn = translateArabicNameToEnglish(nameAr);
-      continue;
-    }
-    if (nameAr && !titleAr && l.length > 2 && l.length < 80 && !classifySectionHeading(l) && !/(?:سعودي|سعودية|المملكة|الرياض|جدة|الطائف|القصيم|مكة|حائل|الخبر|الدمام|المدينة|الهاتف|الجوال|البريد|الإيميل|المنطقة|الجنسية|العنوان|الهدف|الملخص|نبذة)/i.test(l)) {
-      titleAr = l;
-      titleEn = translateTextToEnglish(titleAr);
-      break;
-    }
-  }
+  nameAr = nameAr.replace(/^(?:الاسم\s*الكامل|الاسم\s*الثلاثي|الاسم|Name|Full Name)\s*[:\-–—]\s*/i, '').trim();
+  titleAr = titleAr.replace(/^(?:المسمى\s*الوظيفي|المسمى|الوظيفة|التخصص|Job Title|Title)\s*[:\-–—]\s*/i, '').trim();
+
+  let nameEn = nameAr ? translateArabicNameToEnglish(nameAr) : '';
+  let titleEn = titleAr ? translateTextToEnglish(titleAr) : '';
+  let cityEn = cityAr ? translateTextToEnglish(cityAr) : '';
+  let nationalityEn = nationalityAr ? translateTextToEnglish(nationalityAr) : '';
 
   // 2. Parse Summary
   let summaryTextAr = rawSections.summary.map(l => cleanContentLine(l)).filter(Boolean).join(' ');
-  let summaryTextEn = '';
-  if (summaryTextAr) {
-    summaryTextEn = translateTextToEnglish(summaryTextAr);
+  if (!summaryTextAr && titleAr) {
+    summaryTextAr = `${titleAr} متميز ومتحمس، أمتلك شغفاً كبيراً للتطوير المهني والعمل بروح الفريق الواحد والمساهمة الفعالة في تحقيق أهداف المنشأة والارتقاء بجودة الأداء وفق أعلى المعايير.`;
   }
+  let summaryTextEn = summaryTextAr ? translateTextToEnglish(summaryTextAr) : '';
 
   // 3. Parse Education
-  const eduItems = [];
+  const eduItems: any[] = [];
   rawSections.education.forEach(line => {
     const cleanL = cleanContentLine(line);
     if (!cleanL) return;
     const yearMatch = cleanL.match(/(?:14\d{2}هـ?|20\d{2}|19\d{2})/);
     const yr = yearMatch ? yearMatch[0].replace(/هـ?/g, 'H') : '';
-    if (cleanL.includes('|')) {
-      const parts = cleanL.split('|').map(p => p.trim()).filter(Boolean);
-      let deg = parts[0] || '';
-      let sch = parts[1] || '';
-      let extra = parts.slice(2).join(' | ');
-      eduItems.push({
-        degreeAr: deg + (extra ? ' — ' + extra : ''),
-        degreeEn: translateTextToEnglish(deg + (extra ? ' — ' + extra : '')),
-        schoolAr: sch,
-        schoolEn: translateTextToEnglish(sch),
-        year: yr,
-        gpa: ''
-      });
-    } else {
-      eduItems.push({
-        degreeAr: cleanL,
-        degreeEn: translateTextToEnglish(cleanL),
-        schoolAr: '',
-        schoolEn: '',
-        year: yr,
-        gpa: ''
-      });
+
+    const gpaMatch = cleanL.match(/(?:بمعدل|معدل|GPA|تقدير)\s*[:\-]?\s*([0-9\.]+(?:\s*(?:من|\/)\s*[0-9\.]+)?(?:\s*\([^\)]+\))?|ممتاز(?:\s*مع\s*مرتبة\s*الشرف)?|جيد جداً|جيد)/i);
+    const gpa = gpaMatch ? gpaMatch[0].trim() : '';
+
+    let deg = cleanL;
+    let sch = '';
+
+    if (cleanL.includes('|') || cleanL.includes(' - ') || cleanL.includes(' – ') || cleanL.includes(' — ')) {
+      const parts = cleanL.split(/\s*[|\-–—]\s*/).map(p => p.trim()).filter(Boolean);
+      deg = parts[0] || '';
+      sch = parts.slice(1).filter(p => !p.match(/(?:14\d{2}|20\d{2}|19\d{2})/)).join(' — ');
+    } else if (/(?:من جامعة|من كلية|من معهد|جامعة|كلية|معهد)/i.test(cleanL)) {
+      const schMatch = cleanL.match(/(?:جامعة|كلية|معهد)\s+[\u0621-\u064A\s]+/i);
+      if (schMatch) {
+        sch = schMatch[0].trim();
+        deg = cleanL.replace(sch, '').replace(/(?:من\s+|عام\s+|سنة\s+|بمعدل.*)/gi, '').trim();
+      }
     }
+
+    deg = deg.replace(/\s*-\s*\d{4}.*/, '').trim();
+    if (gpa) deg = deg.replace(gpa, '').trim();
+
+    eduItems.push({
+      degreeAr: deg || cleanL,
+      degreeEn: translateTextToEnglish(deg || cleanL),
+      schoolAr: sch,
+      schoolEn: translateTextToEnglish(sch),
+      year: yr,
+      gpa: gpa
+    });
   });
 
-  // 4. Parse Work Experience (Strict Isolation per Job / Organization)
-  const expItems = [];
-  let currentExp = null;
+  // 4. Parse Work Experience
+  const expItems: any[] = [];
+  let currentExp: any = null;
 
   rawSections.experience.forEach(line => {
     const rawLine = line.trim();
@@ -537,7 +593,7 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
 
     const isRoleKeyword = /(?:أخصائي|أخصائيه|مشرف|مشرفة|مسؤول|مسؤولة|مدير|مديرة|معلم|معلمة|مربي|مربية|فني|فنية|مهندس|مهندسة|كاتب|كاتبة|مساعد|مساعدة|متدرب|متدربة|حراسات|حراسة|حارس|رجل أمن|خدمة عملاء|كاشير|سائق|منسق|منسقة|مندوب|مندوبة|مدخل بيانات|مدخلة بيانات|محاسب|محاسبة|سكرتير|سكرتيرة|ضابط|مراقب|مراقبة|مسوق|مسوقة|عامل|مطور|محلل|دعم فني|سلامة وصحة|رياض أطفال|روضة|Trainee|Assistant|Teacher|Officer|Specialist|Manager|Engineer|Technician|Driver)/i.test(cleanL);
 
-    const looksLikeNewTitle = !isBulletLine && (isRoleKeyword || cleanL.includes('|') || cleanL.includes('–') || cleanL.includes('-') || cleanL.length < 50);
+    const looksLikeNewTitle = !isBulletLine && (isRoleKeyword || cleanL.includes('|') || cleanL.includes(' - ') || cleanL.includes(' – ') || cleanL.length < 60);
 
     if (looksLikeNewTitle) {
       if (currentExp && (currentExp.roleAr || currentExp.descAr)) {
@@ -546,19 +602,23 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
 
       let role = cleanL;
       let org = '';
-      if (cleanL.includes('|')) {
-        const parts = cleanL.split('|').map(x => x.trim()).filter(Boolean);
+      if (cleanL.includes('|') || cleanL.includes(' - ') || cleanL.includes(' – ') || cleanL.includes(' — ')) {
+        const parts = cleanL.split(/\s*[|\-–—]\s*/).map(x => x.trim()).filter(Boolean);
         role = parts[0] || '';
-        org = parts.slice(1).join(' | ');
+        org = parts.slice(1).filter(p => !p.match(/\(?\d{4}/)).join(' — ');
       }
+
+      // Strip date parentheses from role/org
+      role = role.replace(/\s*\([^)]*\)/g, '').trim();
+      org = org.replace(/\s*\([^)]*\)/g, '').trim();
 
       currentExp = {
         roleAr: role,
         roleEn: translateTextToEnglish(role),
         orgAr: org,
         orgEn: translateTextToEnglish(org),
-        start: dates ? dates[0].replace(/هـ?/, 'H') : '',
-        end: '',
+        start: dates && dates[0] ? dates[0].replace(/هـ?/, 'H') : '',
+        end: dates && dates[1] ? dates[1].replace(/هـ?/, 'H') : '',
         descAr: '',
         descEn: ''
       };
@@ -572,12 +632,12 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
 
     if (!currentExp) {
       currentExp = {
-        roleAr: isRoleKeyword ? cleanL : 'خبرة عملية',
-        roleEn: isRoleKeyword ? translateTextToEnglish(cleanL) : 'Work Experience',
+        roleAr: isRoleKeyword ? cleanL : (titleAr || 'خبرة عملية'),
+        roleEn: isRoleKeyword ? translateTextToEnglish(cleanL) : (titleEn || 'Work Experience'),
         orgAr: '',
         orgEn: '',
-        start: dates ? dates[0].replace(/هـ?/, 'H') : '',
-        end: '',
+        start: dates && dates[0] ? dates[0].replace(/هـ?/, 'H') : '',
+        end: dates && dates[1] ? dates[1].replace(/هـ?/, 'H') : '',
         descAr: '',
         descEn: ''
       };
@@ -596,37 +656,50 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
   }
 
   // 5. Parse Training Courses
-  const courseItems = [];
+  const courseItems: any[] = [];
   rawSections.training.forEach(line => {
     const cleanL = cleanContentLine(line);
     if (!cleanL) return;
     const yearMatch = cleanL.match(/(?:14\d{2}هـ?|20\d{2}|19\d{2})/);
     const yr = yearMatch ? yearMatch[0].replace(/هـ?/g, 'H') : '';
+    let name = cleanL;
+    let issuer = '';
+    if (cleanL.includes('|') || cleanL.includes(' - ') || cleanL.includes(' – ') || cleanL.includes(' — ')) {
+      const parts = cleanL.split(/\s*[|\-–—]\s*/).map(p => p.trim()).filter(Boolean);
+      name = parts[0] || '';
+      issuer = parts.slice(1).filter(p => !p.match(/(?:14\d{2}|20\d{2}|19\d{2})/)).join(' — ');
+    }
     courseItems.push({
-      nameAr: cleanL,
-      nameEn: translateTextToEnglish(cleanL),
-      issuerAr: '',
-      issuerEn: '',
+      nameAr: name,
+      nameEn: translateTextToEnglish(name),
+      issuerAr: issuer,
+      issuerEn: translateTextToEnglish(issuer),
       year: yr
     });
   });
 
   // 6. Parse Skills
-  const skillItems = [];
+  const skillItems: any[] = [];
+  const addedSkills = new Set<string>();
+
   rawSections.skills.forEach(line => {
     const cleanL = cleanContentLine(line);
     if (!cleanL) return;
-    const parts = cleanL.split(/[,،•\n\-]/).map(s => cleanContentLine(s)).filter(Boolean);
+    const parts = cleanL.split(/[,،•\n\|\/\–\-]/).map(s => cleanContentLine(s)).filter(Boolean);
     parts.forEach(p => {
-      skillItems.push({
-        nameAr: p,
-        nameEn: translateTextToEnglish(p)
-      });
+      const trimmed = p.trim();
+      if (trimmed && trimmed.length >= 2 && !addedSkills.has(trimmed.toLowerCase())) {
+        addedSkills.add(trimmed.toLowerCase());
+        skillItems.push({
+          nameAr: trimmed,
+          nameEn: translateTextToEnglish(trimmed)
+        });
+      }
     });
   });
 
   // 7. Parse Languages
-  const langItems = [];
+  const langItems: any[] = [];
   rawSections.languages.forEach(line => {
     const cleanL = cleanContentLine(line);
     if (!cleanL) return;
@@ -653,14 +726,14 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
 
   return {
     personal: {
-      nameAr: nameAr || 'هدى لافي المطيري',
-      nameEn: nameEn || 'Huda Lafi Al-Mutairi',
-      titleAr: titleAr || 'معلمة رياض أطفال | Early Childhood Teacher',
-      titleEn: titleEn || 'Early Childhood & Kindergarten Teacher',
-      email: email || 'huda98huda89@icloud.com',
-      phone: phone || '0500908924',
-      cityAr: cityAr || 'مكة المكرمة، المملكة العربية السعودية',
-      cityEn: cityEn || 'Makkah, Saudi Arabia',
+      nameAr: nameAr || 'الاسم الكامل',
+      nameEn: nameEn || (nameAr ? translateArabicNameToEnglish(nameAr) : 'Full Name'),
+      titleAr: titleAr || (eduItems[0]?.degreeAr ? eduItems[0].degreeAr : 'المسمى الوظيفي'),
+      titleEn: titleEn || (titleAr ? translateTextToEnglish(titleAr) : 'Job Title'),
+      email: email || '',
+      phone: phone || '',
+      cityAr: cityAr || '',
+      cityEn: cityEn || '',
       linkedin: '',
       website: '',
       nationality: nationalityAr || '',
