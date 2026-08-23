@@ -1,7 +1,7 @@
-import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security.js'
-import { getDatabase } from './_lib/db.js'
-import { hashPassword } from './_lib/crypto.js'
-import { SpecialistCreateSchema, SpecialistStatusSchema } from '../shared/validation.js'
+import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from '../_lib/security.js'
+import { getDatabase } from '../_lib/db.js'
+import { hashPassword } from '../_lib/crypto.js'
+import { SpecialistCreateSchema, SpecialistStatusSchema } from '../../shared/validation.js'
 
 function generateAccessKey(): string {
   const chars = 'abcdefghjkmnpqrstuvwxyz23456789'

@@ -1,7 +1,7 @@
-import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security.js'
-import { getDatabase } from './_lib/db.js'
-import { ResumeSchema, sanitizeString } from '../shared/validation.js'
-import { bytesToHex } from './_lib/crypto.js'
+import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from '../_lib/security.js'
+import { getDatabase } from '../_lib/db.js'
+import { ResumeSchema, sanitizeString } from '../../shared/validation.js'
+import { bytesToHex } from '../_lib/crypto.js'
 
 function generateSlug(): string {
   const randomBytes = new Uint8Array(5)

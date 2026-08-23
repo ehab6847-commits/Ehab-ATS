@@ -1,6 +1,6 @@
-import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security.js'
-import { getDatabase } from './_lib/db.js'
-import { SettingsSchema } from '../shared/validation.js'
+import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from '../_lib/security.js'
+import { getDatabase } from '../_lib/db.js'
+import { SettingsSchema } from '../../shared/validation.js'
 
 export default async function handler(req: any, res: any) {
   if (applySecurityHeaders(req, res)) return
@@ -17,7 +17,6 @@ export default async function handler(req: any, res: any) {
     const list = await db.prepare('SELECT key, value FROM settings').all()
     const map: Record<string, string> = {}
     for (const item of list.results || []) {
-      // Exclude any sensitive key names
       if (!item.key.includes('secret') && !item.key.includes('key') && !item.key.includes('password')) {
         map[item.key] = item.value
       }

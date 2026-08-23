@@ -1,11 +1,11 @@
-import { applySecurityHeaders, authenticateRequest, checkRateLimit, getClientIP, parseJsonBody, logActivity } from './_lib/security.js'
-import { getDatabase } from './_lib/db.js'
-import { AISchema } from '../shared/validation.js'
+import { applySecurityHeaders, authenticateRequest, checkRateLimit, getClientIP, parseJsonBody, logActivity } from '../_lib/security.js'
+import { getDatabase } from '../_lib/db.js'
+import { AISchema } from '../../shared/validation.js'
 import {
   generateResumeFromSmartEngine,
   handleSmartAssist,
   generateCoverLetterFromSmartEngine
-} from '../src/aiEngine.js'
+} from '../../src/aiEngine.js'
 
 async function callDeepSeek(apiKey: string, system: string, prompt: string): Promise<string> {
   const controller = new AbortController()

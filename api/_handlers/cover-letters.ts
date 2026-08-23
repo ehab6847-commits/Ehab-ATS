@@ -1,6 +1,6 @@
-import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security.js'
-import { getDatabase } from './_lib/db.js'
-import { CoverLetterSchema } from '../shared/validation.js'
+import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from '../_lib/security.js'
+import { getDatabase } from '../_lib/db.js'
+import { CoverLetterSchema } from '../../shared/validation.js'
 
 export default async function handler(req: any, res: any) {
   if (applySecurityHeaders(req, res)) return

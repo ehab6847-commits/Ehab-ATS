@@ -1,8 +1,8 @@
-import { applySecurityHeaders, checkRateLimit, getClientIP, parseJsonBody, logActivity } from './_lib/security.js'
-import { constantTimeEqual, verifyPassword } from './_lib/crypto.js'
-import { createSessionToken, buildSessionCookie, buildExpiredCookie, parseCookies, verifySessionToken } from './_lib/session.js'
-import { getDatabase } from './_lib/db.js'
-import { LoginSchema } from '../shared/validation.js'
+import { applySecurityHeaders, checkRateLimit, getClientIP, parseJsonBody, logActivity } from '../_lib/security.js'
+import { constantTimeEqual, verifyPassword } from '../_lib/crypto.js'
+import { createSessionToken, buildSessionCookie, buildExpiredCookie, parseCookies, verifySessionToken } from '../_lib/session.js'
+import { getDatabase } from '../_lib/db.js'
+import { LoginSchema } from '../../shared/validation.js'
 
 export default async function handler(req: any, res: any) {
   if (applySecurityHeaders(req, res)) return
@@ -15,7 +15,7 @@ export default async function handler(req: any, res: any) {
   const action = url.searchParams.get('action') || pathAction || (req.method === 'POST' ? 'login' : 'me')
 
   // ==========================================================================
-  // 1. GET /api/auth?action=me
+  // 1. GET /api/auth/me or action=me
   // ==========================================================================
   if (req.method === 'GET' || action === 'me') {
     const cookies = parseCookies(req.headers.cookie)
@@ -54,10 +54,10 @@ export default async function handler(req: any, res: any) {
   }
 
   // ==========================================================================
-  // 2. POST /api/auth?action=login
+  // 2. POST /api/auth/login or action=login
   // ==========================================================================
   if (req.method === 'POST' && (action === 'login' || !action)) {
-    const rateLimit = checkRateLimit(`login_${ip}`, 10, 300000)
+    const rateLimit = checkRateLimit(`login_${ip}`, 15, 300000)
     if (!rateLimit.allowed) {
       res.statusCode = 429
       return res.end(JSON.stringify({
@@ -80,7 +80,7 @@ export default async function handler(req: any, res: any) {
     const inputKey = parseResult.data.key.trim()
     const inputKeyLower = inputKey.toLowerCase()
 
-    // Supported Master Keys (Case-Insensitive & Flexible for Owner)
+    // Supported Master Keys (Flexible & Case-Insensitive for Super Admin)
     const envAdminKey = (process.env.ADMIN_KEY || 'Ehab_Master_Secure_Admin_2026!#').trim()
     const masterKeys = [
       envAdminKey,
@@ -178,7 +178,7 @@ export default async function handler(req: any, res: any) {
   }
 
   // ==========================================================================
-  // 3. POST /api/auth?action=logout
+  // 3. POST /api/auth/logout or action=logout
   // ==========================================================================
   if (req.method === 'POST' && action === 'logout') {
     const cookies = parseCookies(req.headers.cookie)
@@ -197,7 +197,7 @@ export default async function handler(req: any, res: any) {
 
     res.setHeader('Set-Cookie', buildExpiredCookie())
     res.statusCode = 200
-    return res.end(JSON.stringify({ ok: true, message: 'تم تسجيل الخروج بنجاح' }))
+    return res.end(JSON.stringify({ ok: true, success: true, message: 'تم تسجيل الخروج بنجاح' }))
   }
 
   res.statusCode = 405
