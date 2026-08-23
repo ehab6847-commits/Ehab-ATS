@@ -11,6 +11,7 @@ import { TeamManager } from './components/TeamManager'
 import { SettingsModal } from './components/SettingsModal'
 import { CoverLetters } from './components/CoverLetters'
 import { ActivityLogs } from './components/ActivityLogs'
+import { AIGenerator } from './components/AIGenerator'
 import { Loader2, FileText, Plus, Trash2, Edit2, Star, CheckCircle2 } from 'lucide-react'
 import type { User, Resume } from '../../shared/types'
 
@@ -215,6 +216,7 @@ export const App: React.FC = () => {
 
           {currentView === 'clients' && <ClientsManager />}
           {currentView === 'ats' && <ATSAnalyzer />}
+          {currentView === 'ai' && <AIGenerator />}
           {currentView === 'covers' && <CoverLetters />}
           {currentView === 'team' && currentUser.role === 'super_admin' && <TeamManager />}
           {currentView === 'activity' && currentUser.role === 'super_admin' && <ActivityLogs />}
