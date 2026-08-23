@@ -34,9 +34,17 @@
     }
   ],
   "rewrites": [
-    {
-      "source": "/cv/:slug",
-      "destination": "/index.html"
-    }
+    { "source": "/api/auth/:action*", "destination": "/api/auth?action=:action*" },
+    { "source": "/api/stats", "destination": "/api/activity?action=stats" },
+    { "source": "/api/ai-history", "destination": "/api/activity" },
+    { "source": "/api/ai/:action*", "destination": "/api/ai" },
+    { "source": "/api/clients/:id", "destination": "/api/clients?id=:id" },
+    { "source": "/api/resumes/:id/duplicate", "destination": "/api/resumes?id=:id&action=duplicate" },
+    { "source": "/api/resumes/:id", "destination": "/api/resumes?id=:id" },
+    { "source": "/api/cover-letters/:id", "destination": "/api/cover-letters?id=:id" },
+    { "source": "/api/specialists/:id/status", "destination": "/api/specialists?id=:id&action=status" },
+    { "source": "/api/specialists/:id", "destination": "/api/specialists?id=:id" },
+    { "source": "/api/public/cv/:slug", "destination": "/api/resumes?slug=:slug" },
+    { "source": "/cv/:slug", "destination": "/index.html" }
   ]
 }

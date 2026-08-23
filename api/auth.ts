@@ -11,7 +11,8 @@ export default async function handler(req: any, res: any) {
   const ip = getClientIP(req)
   const db = getDatabase()
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
-  const action = url.searchParams.get('action') || (req.method === 'POST' ? 'login' : 'me')
+  const pathAction = url.pathname.endsWith('/login') ? 'login' : url.pathname.endsWith('/logout') ? 'logout' : url.pathname.endsWith('/me') ? 'me' : null
+  const action = url.searchParams.get('action') || pathAction || (req.method === 'POST' ? 'login' : 'me')
 
   // ==========================================================================
   // 1. GET /api/auth?action=me

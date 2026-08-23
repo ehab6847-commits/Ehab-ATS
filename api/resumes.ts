@@ -14,9 +14,12 @@ export default async function handler(req: any, res: any) {
 
   res.setHeader('Content-Type', 'application/json')
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
-  const idParam = url.searchParams.get('id')
-  const slugParam = url.searchParams.get('slug')
-  const actionParam = url.searchParams.get('action')
+  const pathMatch = url.pathname.match(/\/(\d+)(\/|$)/)
+  const idParam = url.searchParams.get('id') || (pathMatch ? pathMatch[1] : null)
+  const isDuplicate = url.pathname.endsWith('/duplicate') || url.searchParams.get('action') === 'duplicate'
+  const actionParam = isDuplicate ? 'duplicate' : url.searchParams.get('action')
+  const slugMatch = url.pathname.match(/\/public\/cv\/([^\/\?]+)/)
+  const slugParam = url.searchParams.get('slug') || (slugMatch ? slugMatch[1] : null)
   const db = getDatabase()
 
   // ==========================================================================

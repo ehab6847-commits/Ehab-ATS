@@ -11,7 +11,8 @@ export default async function handler(req: any, res: any) {
 
   const db = getDatabase()
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
-  const idParam = url.searchParams.get('id')
+  const pathMatch = url.pathname.match(/\/(\d+)(\/|$)/)
+  const idParam = url.searchParams.get('id') || (pathMatch ? pathMatch[1] : null)
 
   // 1. GET ALL OR ONE
   if (req.method === 'GET') {
