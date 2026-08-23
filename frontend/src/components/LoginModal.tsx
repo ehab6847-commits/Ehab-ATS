@@ -20,9 +20,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLoginSuccess }) => {
     setError('')
 
     try {
-      const { data } = await api.post('/auth?action=login', { key: key.trim() })
-      if (data && data.success && data.user) {
+      const { data } = await api.post('/auth/login', { key: key.trim() })
+      if (data && data.user) {
         onLoginSuccess(data.user)
+      } else {
+        setError('تعذر تسجيل الدخول، يرجى المحاولة مرة أخرى')
       }
     } catch (err: any) {
       setError(err.response?.data?.message || 'مفتاح الدخول غير صحيح أو الحساب مجمد')

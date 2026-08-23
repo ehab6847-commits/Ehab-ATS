@@ -35,8 +35,8 @@ export const App: React.FC = () => {
   const checkAuth = async () => {
     setCheckingAuth(true)
     try {
-      const { data } = await api.get('/auth?action=me')
-      if (data?.authenticated && data.user) {
+      const { data } = await api.get('/auth/me')
+      if (data && data.user) {
         setCurrentUser(data.user)
       } else {
         setCurrentUser(null)
@@ -50,7 +50,7 @@ export const App: React.FC = () => {
 
   const handleLogout = async () => {
     try {
-      await api.post('/auth?action=logout')
+      await api.post('/auth/logout')
     } catch {}
     setCurrentUser(null)
   }

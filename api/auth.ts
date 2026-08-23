@@ -41,6 +41,9 @@ export default async function handler(req: any, res: any) {
 
     res.statusCode = 200
     return res.end(JSON.stringify({
+      ok: true,
+      success: true,
+      authenticated: true,
       user: {
         id: session.id,
         name: session.name,
@@ -112,6 +115,8 @@ export default async function handler(req: any, res: any) {
       res.statusCode = 200
       return res.end(JSON.stringify({
         ok: true,
+        success: true,
+        authenticated: true,
         user: superAdminUser
       }))
     }
@@ -147,6 +152,8 @@ export default async function handler(req: any, res: any) {
       res.statusCode = 200
       return res.end(JSON.stringify({
         ok: true,
+        success: true,
+        authenticated: true,
         user: {
           id: matchedUser.id,
           name: matchedUser.name,
