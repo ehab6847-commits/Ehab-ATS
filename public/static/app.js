@@ -204,7 +204,7 @@ async function doLogin() {
 
   try {
     const { data } = await api.post('/auth/login', { key });
-    if (data && data.success && data.user) {
+    if (data && (data.success || data.ok || data.user) && data.user) {
       S.user = data.user;
       S.role = data.user.role;
       S.name = data.user.name;
@@ -1685,7 +1685,7 @@ async function initAppBoot() {
   }
   try {
     const { data } = await api.get('/auth/me');
-    if (data && data.authenticated && data.user) {
+    if (data && (data.authenticated || data.ok || data.user) && data.user) {
       S.user = data.user;
       S.role = data.user.role;
       S.name = data.user.name;
