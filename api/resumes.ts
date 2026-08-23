@@ -1,10 +1,12 @@
-import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security.ts'
-import { getDatabase } from './_lib/db.ts'
-import { ResumeSchema, sanitizeString } from '../shared/validation.ts'
-import { bytesToHex } from './_lib/crypto.ts'
+import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security'
+import { getDatabase } from './_lib/db'
+import { ResumeSchema, sanitizeString } from '../shared/validation'
+import { bytesToHex } from './_lib/crypto'
 
 function generateSlug(): string {
-  return 'cv_' + bytesToHex(crypto.getRandomValues(new Uint8Array(5)))
+  const randomBytes = new Uint8Array(5)
+  crypto.getRandomValues(randomBytes)
+  return 'cv_' + bytesToHex(randomBytes)
 }
 
 export default async function handler(req: any, res: any) {
@@ -13,170 +15,180 @@ export default async function handler(req: any, res: any) {
   res.setHeader('Content-Type', 'application/json')
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
   const idParam = url.searchParams.get('id')
-  const action = url.searchParams.get('action')
   const slugParam = url.searchParams.get('slug')
-
+  const actionParam = url.searchParams.get('action')
   const db = getDatabase()
 
-  // Public resume view endpoint
-  if (req.method === 'GET' && (slugParam || action === 'public')) {
-    const slug = slugParam || idParam
-    const r = await db.prepare('SELECT title,language,template,data,customization FROM resumes WHERE public_slug=?').bind(slug).first()
-    if (!r) {
+  // ==========================================================================
+  // Public Endpoint: View Published Resume by Slug
+  // ==========================================================================
+  if (req.method === 'GET' && slugParam) {
+    const resume = await db.prepare('SELECT * FROM resumes WHERE share_slug = ? AND is_published = 1').bind(slugParam).first()
+    if (!resume) {
       res.statusCode = 404
-      return res.end(JSON.stringify({ error: 'not_found' }))
+      return res.end(JSON.stringify({ error: 'not_found', message: 'السيرة الذاتية غير موجودة أو غير منشورة' }))
     }
+    // Increment view count
+    await db.prepare('UPDATE resumes SET views_count = views_count + 1 WHERE id = ?').bind(resume.id).run()
     res.statusCode = 200
-    return res.end(JSON.stringify(r))
+    return res.end(JSON.stringify(resume))
   }
 
-  // All other operations require authenticated session
+  // ==========================================================================
+  // Protected Endpoints: Require Authentication
+  // ==========================================================================
   const session = await authenticateRequest(req, res)
   if (!session) return
 
-  // 1. GET ALL or GET ONE
+  // 1. GET ALL OR ONE RESUME
   if (req.method === 'GET') {
     if (idParam) {
-      if (action === 'versions') {
-        const rs = await db.prepare('SELECT id,note,template,language,created_at FROM resume_versions WHERE resume_id=? ORDER BY id DESC').bind(idParam).all()
-        res.statusCode = 200
-        return res.end(JSON.stringify(rs.results || []))
-      }
-      const r = await db.prepare('SELECT r.*, c.name as client_name FROM resumes r LEFT JOIN clients c ON c.id=r.client_id WHERE r.id=?').bind(idParam).first()
-      if (!r) {
+      const resume = await db.prepare('SELECT * FROM resumes WHERE id = ?').bind(idParam).first()
+      if (!resume) {
         res.statusCode = 404
-        return res.end(JSON.stringify({ error: 'not_found' }))
+        return res.end(JSON.stringify({ error: 'not_found', message: 'السيرة الذاتية غير موجودة' }))
       }
       res.statusCode = 200
-      return res.end(JSON.stringify(r))
+      return res.end(JSON.stringify(resume))
     }
 
-    const q = sanitizeString(url.searchParams.get('q') || '', 100)
-    const status = url.searchParams.get('status')
-    const fav = url.searchParams.get('favorite')
-
-    let sql = 'SELECT r.id,r.client_id,r.title,r.language,r.template,r.status,r.is_favorite,r.ats_score,r.public_slug,r.created_by,r.created_by_role,r.created_at,r.updated_at,c.name as client_name FROM resumes r LEFT JOIN clients c ON c.id=r.client_id WHERE 1=1'
-    const params: any[] = []
-
-    if (q) {
-      sql += ' AND (r.title LIKE ? OR c.name LIKE ?)'
-      params.push(`%${q}%`, `%${q}%`)
-    }
-    if (status) {
-      sql += ' AND r.status=?'
-      params.push(status)
-    }
-    if (fav === '1') {
-      sql += ' AND r.is_favorite=1'
-    }
-    sql += ' ORDER BY r.updated_at DESC'
-
-    const rs = await db.prepare(sql).bind(...params).all()
+    const resumes = await db.prepare('SELECT * FROM resumes ORDER BY updated_at DESC').all()
     res.statusCode = 200
-    return res.end(JSON.stringify(rs.results || []))
+    return res.end(JSON.stringify(resumes.results || []))
   }
 
   // 2. CREATE RESUME
-  if (req.method === 'POST') {
+  if (req.method === 'POST' && (!actionParam || actionParam === 'create')) {
     const rawBody = await parseJsonBody(req)
-
-    // Handle Duplicate
-    if (action === 'duplicate' && idParam) {
-      const cur = await db.prepare('SELECT * FROM resumes WHERE id=?').bind(idParam).first()
-      if (!cur) {
-        res.statusCode = 404
-        return res.end(JSON.stringify({ error: 'not_found' }))
-      }
-      const s = generateSlug()
-      const r = await db.prepare('INSERT INTO resumes (client_id,title,language,template,data,customization,status,public_slug,created_by,created_by_role) VALUES (?,?,?,?,?,?,?,?,?,?)')
-        .bind(cur.client_id, cur.title + ' (نسخة)', cur.language, cur.template, cur.data, cur.customization, 'draft', s, session.name, session.role).run()
-      await logActivity('duplicate', 'resume', r.meta.last_row_id, `نسخ سيرة ذاتية: ${cur.title}`, session.name, session.role, session.id)
-      res.statusCode = 201
-      return res.end(JSON.stringify({ id: r.meta.last_row_id, public_slug: s }))
-    }
-
-    // Standard Create
     const parseResult = ResumeSchema.safeParse(rawBody)
+
     if (!parseResult.success) {
       res.statusCode = 400
-      return res.end(JSON.stringify({ error: 'validation_error', message: parseResult.error.errors[0]?.message }))
+      return res.end(JSON.stringify({
+        error: 'validation_error',
+        message: parseResult.error.errors[0]?.message || 'بيانات السيرة الذاتية غير صالحة'
+      }))
     }
 
     const b = parseResult.data
-    const s = generateSlug()
-    const dataStr = typeof b.data === 'string' ? b.data : JSON.stringify(b.data || {})
-    const custStr = typeof b.customization === 'string' ? b.customization : JSON.stringify(b.customization || {})
+    const slug = generateSlug()
+    const rawDataStr = typeof b.data === 'string' ? b.data : JSON.stringify(b.data)
 
-    const r = await db.prepare('INSERT INTO resumes (client_id,title,language,template,data,customization,status,public_slug,created_by,created_by_role) VALUES (?,?,?,?,?,?,?,?,?,?)')
-      .bind(b.client_id || null, b.title, b.language, b.template, dataStr, custStr, b.status, s, session.name, session.role).run()
+    const r = await db.prepare(
+      'INSERT INTO resumes (client_id, title, target_job, template_id, color_theme, language, data_json, share_slug, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind(
+      b.client_id || null,
+      sanitizeString(b.title),
+      sanitizeString(b.target_job || ''),
+      b.template_id || 'ats-classic',
+      b.color_theme || '#1e3a8a',
+      b.language || 'ar',
+      rawDataStr,
+      slug,
+      session.id
+    ).run()
 
     await logActivity('create', 'resume', r.meta.last_row_id, `إنشاء سيرة ذاتية: ${b.title}`, session.name, session.role, session.id)
 
     res.statusCode = 201
-    return res.end(JSON.stringify({ id: r.meta.last_row_id, public_slug: s }))
+    return res.end(JSON.stringify({
+      id: r.meta.last_row_id,
+      share_slug: slug,
+      ...b
+    }))
   }
 
-  // 3. UPDATE RESUME
+  // 3. DUPLICATE RESUME
+  if (req.method === 'POST' && actionParam === 'duplicate') {
+    if (!idParam) {
+      res.statusCode = 400
+      return res.end(JSON.stringify({ error: 'id_required', message: 'معرف السيرة الذاتية مطلوب' }))
+    }
+
+    const original = await db.prepare('SELECT * FROM resumes WHERE id = ?').bind(idParam).first()
+    if (!original) {
+      res.statusCode = 404
+      return res.end(JSON.stringify({ error: 'not_found', message: 'السيرة الذاتية الأصلية غير موجودة' }))
+    }
+
+    const newSlug = generateSlug()
+    const newTitle = `${original.title} (نسخة)`
+
+    const r = await db.prepare(
+      'INSERT INTO resumes (client_id, title, target_job, template_id, color_theme, language, data_json, share_slug, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind(
+      original.client_id,
+      newTitle,
+      original.target_job,
+      original.template_id,
+      original.color_theme,
+      original.language,
+      original.data_json,
+      newSlug,
+      session.id
+    ).run()
+
+    await logActivity('duplicate', 'resume', r.meta.last_row_id, `تكرار سيرة ذاتية: ${newTitle}`, session.name, session.role, session.id)
+
+    res.statusCode = 201
+    return res.end(JSON.stringify({
+      id: r.meta.last_row_id,
+      title: newTitle,
+      share_slug: newSlug
+    }))
+  }
+
+  // 4. UPDATE RESUME
   if (req.method === 'PUT') {
     if (!idParam) {
       res.statusCode = 400
-      return res.end(JSON.stringify({ error: 'id_required' }))
+      return res.end(JSON.stringify({ error: 'id_required', message: 'معرف السيرة الذاتية مطلوب' }))
     }
 
     const rawBody = await parseJsonBody(req)
+    const parseResult = ResumeSchema.safeParse(rawBody)
 
-    // Save version snapshot if requested
-    if (rawBody.save_version) {
-      const cur = await db.prepare('SELECT data,customization,template,language FROM resumes WHERE id=?').bind(idParam).first()
-      if (cur) {
-        await db.prepare('INSERT INTO resume_versions (resume_id,data,customization,template,language,note) VALUES (?,?,?,?,?,?)')
-          .bind(idParam, cur.data, cur.customization, cur.template, cur.language, sanitizeString(rawBody.version_note || 'نسخة محفوظة', 100)).run()
-      }
+    if (!parseResult.success) {
+      res.statusCode = 400
+      return res.end(JSON.stringify({
+        error: 'validation_error',
+        message: parseResult.error.errors[0]?.message || 'بيانات السيرة الذاتية غير صالحة'
+      }))
     }
 
-    const fields: string[] = []
-    const params: any[] = []
+    const b = parseResult.data
+    const rawDataStr = typeof b.data === 'string' ? b.data : JSON.stringify(b.data)
 
-    for (const f of ['title', 'language', 'template', 'status', 'client_id', 'is_favorite', 'ats_score']) {
-      if (rawBody[f] !== undefined) {
-        fields.push(`${f}=?`)
-        params.push(rawBody[f])
-      }
-    }
-    if (rawBody.data !== undefined) {
-      fields.push('data=?')
-      params.push(typeof rawBody.data === 'string' ? rawBody.data : JSON.stringify(rawBody.data))
-    }
-    if (rawBody.customization !== undefined) {
-      fields.push('customization=?')
-      params.push(typeof rawBody.customization === 'string' ? rawBody.customization : JSON.stringify(rawBody.customization))
-    }
+    await db.prepare(
+      'UPDATE resumes SET title=?, target_job=?, template_id=?, color_theme=?, language=?, data_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?'
+    ).bind(
+      sanitizeString(b.title),
+      sanitizeString(b.target_job || ''),
+      b.template_id || 'ats-classic',
+      b.color_theme || '#1e3a8a',
+      b.language || 'ar',
+      rawDataStr,
+      idParam
+    ).run()
 
-    if (fields.length) {
-      fields.push('updated_at=CURRENT_TIMESTAMP')
-      params.push(idParam)
-      await db.prepare(`UPDATE resumes SET ${fields.join(',')} WHERE id=?`).bind(...params).run()
-    }
-
-    await logActivity('update', 'resume', Number(idParam), `تعديل سيرة: ${rawBody.title || ''}`, session.name, session.role, session.id)
+    await logActivity('update', 'resume', Number(idParam), `تحديث سيرة ذاتية: ${b.title}`, session.name, session.role, session.id)
 
     res.statusCode = 200
-    return res.end(JSON.stringify({ ok: true }))
+    return res.end(JSON.stringify({ id: Number(idParam), ...b }))
   }
 
-  // 4. DELETE RESUME
+  // 5. DELETE RESUME
   if (req.method === 'DELETE') {
     if (!idParam) {
       res.statusCode = 400
-      return res.end(JSON.stringify({ error: 'id_required' }))
+      return res.end(JSON.stringify({ error: 'id_required', message: 'معرف السيرة الذاتية مطلوب' }))
     }
 
-    await db.prepare('DELETE FROM resume_versions WHERE resume_id=?').bind(idParam).run()
-    await db.prepare('DELETE FROM resumes WHERE id=?').bind(idParam).run()
-    await logActivity('delete', 'resume', Number(idParam), 'حذف سيرة ذاتية', session.name, session.role, session.id)
+    await db.prepare('DELETE FROM resumes WHERE id = ?').bind(idParam).run()
+    await logActivity('delete', 'resume', Number(idParam), `حذف سيرة ذاتية رقم: ${idParam}`, session.name, session.role, session.id)
 
     res.statusCode = 200
-    return res.end(JSON.stringify({ ok: true }))
+    return res.end(JSON.stringify({ ok: true, message: 'تم حذف السيرة الذاتية بنجاح' }))
   }
 
   res.statusCode = 405

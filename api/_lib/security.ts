@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http'
-import { parseCookies, verifySessionToken } from './session.ts'
-import { getDatabase } from './db.ts'
-import type { AuthSession } from '../../shared/types.ts'
+import { parseCookies, verifySessionToken } from './session'
+import { getDatabase } from './db'
+import type { AuthSession } from '../../shared/types'
 
 // ============================================================================
 // Rate Limiter
@@ -12,65 +12,63 @@ interface RateLimitRecord {
   resetAt: number
 }
 
-const rateLimitBuckets = new Map<string, RateLimitRecord>()
+const rateLimitStore = new Map<string, RateLimitRecord>()
 
-export function checkRateLimit(key: string, maxRequests: number, windowMs: number): boolean {
+export function checkRateLimit(ip: string, limit = 5, windowMs = 300000): { allowed: boolean; remaining: number; resetIn: number } {
   const now = Date.now()
-  const rec = rateLimitBuckets.get(key)
-  if (!rec || now > rec.resetAt) {
-    rateLimitBuckets.set(key, { count: 1, resetAt: now + windowMs })
-    return true
+  const record = rateLimitStore.get(ip)
+
+  if (!record || now > record.resetAt) {
+    rateLimitStore.set(ip, { count: 1, resetAt: now + windowMs })
+    return { allowed: true, remaining: limit - 1, resetIn: Math.ceil(windowMs / 1000) }
   }
-  if (rec.count >= maxRequests) {
-    return false
+
+  if (record.count >= limit) {
+    return { allowed: false, remaining: 0, resetIn: Math.ceil((record.resetAt - now) / 1000) }
   }
-  rec.count++
-  return true
+
+  record.count++
+  return { allowed: true, remaining: limit - record.count, resetIn: Math.ceil((record.resetAt - now) / 1000) }
 }
 
-export function getClientIP(req: any): string {
-  const headers = req.headers || {}
-  return (
-    headers['cf-connecting-ip'] ||
-    headers['x-real-ip'] ||
-    (headers['x-forwarded-for'] ? String(headers['x-forwarded-for']).split(',')[0].trim() : '') ||
-    '127.0.0.1'
-  )
+export function getClientIP(req: IncomingMessage): string {
+  const forwarded = req.headers['x-forwarded-for']
+  if (typeof forwarded === 'string') {
+    return forwarded.split(',')[0].trim()
+  }
+  if (Array.isArray(forwarded)) {
+    return forwarded[0].trim()
+  }
+  return req.socket?.remoteAddress || '127.0.0.1'
 }
 
 // ============================================================================
-// Security Headers & CORS Applicator
+// Security Headers & CORS
 // ============================================================================
 
-export function applySecurityHeaders(req: any, res: any): boolean {
+export function getCorsOrigin(originHeader?: string): string {
+  const allowed = (process.env.ALLOWED_ORIGINS || 'https://ehab-ats.vercel.app,http://localhost:3000,http://localhost:5173')
+    .split(',')
+    .map(o => o.trim())
+
+  if (originHeader && allowed.includes(originHeader)) {
+    return originHeader
+  }
+  return allowed[0] || 'https://ehab-ats.vercel.app'
+}
+
+export function applySecurityHeaders(req: IncomingMessage, res: ServerResponse): boolean {
+  const origin = getCorsOrigin(req.headers.origin as string)
+
+  res.setHeader('Access-Control-Allow-Origin', origin)
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With')
+  res.setHeader('Access-Control-Allow-Credentials', 'true')
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('X-Frame-Options', 'DENY')
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
-  res.setHeader(
-    'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https: blob:; connect-src 'self' https://api.deepseek.com https://generativelanguage.googleapis.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';"
-  )
-
-  if (process.env.NODE_ENV === 'production') {
-    res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload')
-  }
-
-  // Strict CORS Handling
-  const origin = req.headers?.origin
-  if (origin) {
-    const allowedConfig = process.env.ALLOWED_ORIGINS || process.env.CORS_ORIGIN
-    const allowed = allowedConfig
-      ? allowedConfig.split(',').map(s => s.trim())
-      : ['http://localhost:5173', 'http://localhost:3000', 'https://ehab-ats.vercel.app']
-
-    if (allowed.includes(origin) || origin.endsWith('.vercel.app')) {
-      res.setHeader('Access-Control-Allow-Origin', origin)
-      res.setHeader('Access-Control-Allow-Credentials', 'true')
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, X-CSRF-Token')
-    }
-  }
+  res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload')
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 204
@@ -82,18 +80,21 @@ export function applySecurityHeaders(req: any, res: any): boolean {
 }
 
 // ============================================================================
-// Auth & RBAC Middleware for Serverless Functions
+// Authentication & RBAC Middleware
 // ============================================================================
 
-export async function authenticateRequest(req: any, res: any, requiredRole?: 'super_admin'): Promise<AuthSession | null> {
-  const cookieHeader = req.headers?.cookie || ''
-  const cookies = parseCookies(cookieHeader)
-  const token = cookies['ehab_session'] || (req.headers?.authorization ? String(req.headers.authorization).replace('Bearer ', '') : '')
+export async function authenticateRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  requiredRole?: 'super_admin' | 'specialist'
+): Promise<AuthSession | null> {
+  const cookies = parseCookies(req.headers.cookie)
+  const token = cookies['ats_session']
 
   if (!token) {
     res.statusCode = 401
     res.setHeader('Content-Type', 'application/json')
-    res.end(JSON.stringify({ error: 'unauthorized', message: 'جلسة الدخول غير صالحة أو منتهية' }))
+    res.end(JSON.stringify({ error: 'unauthorized', message: 'يرجى تسجيل الدخول أولاً للوصول إلى هذا المورد' }))
     return null
   }
 
@@ -101,39 +102,37 @@ export async function authenticateRequest(req: any, res: any, requiredRole?: 'su
   if (!session) {
     res.statusCode = 401
     res.setHeader('Content-Type', 'application/json')
-    res.end(JSON.stringify({ error: 'unauthorized', message: 'جلسة الدخول غير صالحة أو منتهية' }))
+    res.end(JSON.stringify({ error: 'invalid_session', message: 'انتهت صلاحية الجلسة، يرجى إعادة تسجيل الدخول' }))
     return null
   }
 
-  // Check if session token was revoked
-  const db = getDatabase()
-  const revoked = await db.prepare('SELECT id FROM revoked_sessions WHERE token_id=?').bind(session.tokenId).first()
-  if (revoked) {
-    res.statusCode = 401
-    res.setHeader('Content-Type', 'application/json')
-    res.end(JSON.stringify({ error: 'unauthorized', message: 'تم إبطال هذه الجلسة' }))
-    return null
-  }
-
-  // Role check
-  if (requiredRole && session.role !== requiredRole) {
+  if (requiredRole && session.role !== requiredRole && session.role !== 'super_admin') {
     res.statusCode = 403
     res.setHeader('Content-Type', 'application/json')
-    res.end(JSON.stringify({ error: 'forbidden', message: 'غير مصرح بالوصول: خاص بمدير النظام فقط' }))
+    res.end(JSON.stringify({ error: 'forbidden', message: 'ليس لديك الصلاحية الكافية للقيام بهذا الإجراء' }))
     return null
   }
 
   return session
 }
 
-export async function parseJsonBody(req: any): Promise<any> {
-  if (req.body && typeof req.body === 'object') return req.body
+// ============================================================================
+// Helper: JSON Body Parser
+// ============================================================================
+
+export async function parseJsonBody(req: IncomingMessage): Promise<any> {
   return new Promise((resolve) => {
-    let data = ''
-    req.on('data', (chunk: any) => { data += chunk })
+    let body = ''
+    req.on('data', chunk => {
+      body += chunk
+      if (body.length > 5 * 1024 * 1024) { // 5MB limit
+        req.destroy()
+        resolve({})
+      }
+    })
     req.on('end', () => {
       try {
-        resolve(data ? JSON.parse(data) : {})
+        resolve(body ? JSON.parse(body) : {})
       } catch {
         resolve({})
       }
@@ -142,18 +141,24 @@ export async function parseJsonBody(req: any): Promise<any> {
   })
 }
 
+// ============================================================================
+// Activity Logger
+// ============================================================================
+
 export async function logActivity(
   action: string,
   entity: string,
   entityId: number | null,
   details: string,
-  userName = 'إيهاب شحيطير (Super Admin)',
-  userRole = 'super_admin',
-  userId = 1
+  userName = 'System',
+  userRole = 'system',
+  userId = 0
 ) {
-  const db = getDatabase()
   try {
+    const db = getDatabase()
     await db.prepare('INSERT INTO activity_log (action, entity, entity_id, details, user_name, user_role, user_id) VALUES (?,?,?,?,?,?,?)')
       .bind(action, entity, entityId, details, userName, userRole, userId).run()
-  } catch {}
+  } catch (e) {
+    console.error('Failed to log activity:', e)
+  }
 }

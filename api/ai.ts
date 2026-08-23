@@ -1,54 +1,63 @@
-import { applySecurityHeaders, authenticateRequest, checkRateLimit, getClientIP, parseJsonBody, logActivity } from './_lib/security.ts'
-import { getDatabase } from './_lib/db.ts'
-import { AISchema } from '../shared/validation.ts'
+import { applySecurityHeaders, authenticateRequest, checkRateLimit, getClientIP, parseJsonBody, logActivity } from './_lib/security'
+import { getDatabase } from './_lib/db'
+import { AISchema } from '../shared/validation'
 import {
   generateResumeFromSmartEngine,
   handleSmartAssist,
   generateCoverLetterFromSmartEngine
-} from '../src/aiEngine.ts'
+} from '../src/aiEngine'
 
 async function callDeepSeek(apiKey: string, system: string, prompt: string): Promise<string> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 10000)
+  const timeoutId = setTimeout(() => controller.abort(), 20000)
+
   try {
     const res = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
       body: JSON.stringify({
         model: 'deepseek-chat',
-        messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
-        temperature: 0.7,
-        max_tokens: 4000
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.2
       }),
       signal: controller.signal
     })
-    if (!res.ok) throw new Error(`DeepSeek ${res.status}`)
-    const j: any = await res.json()
-    return j.choices?.[0]?.message?.content || ''
+
+    if (!res.ok) throw new Error(`DeepSeek API error: ${res.status}`)
+    const data: any = await res.json()
+    return data.choices?.[0]?.message?.content || ''
   } finally {
-    clearTimeout(timer)
+    clearTimeout(timeoutId)
   }
 }
 
 async function callGemini(apiKey: string, system: string, prompt: string): Promise<string> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 10000)
+  const timeoutId = setTimeout(() => controller.abort(), 20000)
+
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        system_instruction: { parts: [{ text: system }] },
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.7, maxOutputTokens: 4000 }
+        contents: [
+          { role: 'user', parts: [{ text: `${system}\n\n${prompt}` }] }
+        ]
       }),
       signal: controller.signal
     })
-    if (!res.ok) throw new Error(`Gemini ${res.status}`)
-    const j: any = await res.json()
-    return j.candidates?.[0]?.content?.parts?.[0]?.text || ''
+
+    if (!res.ok) throw new Error(`Gemini API error: ${res.status}`)
+    const data: any = await res.json()
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || ''
   } finally {
-    clearTimeout(timer)
+    clearTimeout(timeoutId)
   }
 }
 
@@ -65,33 +74,43 @@ export default async function handler(req: any, res: any) {
   }
 
   const ip = getClientIP(req)
-  if (!checkRateLimit(`ai_${ip}`, 15, 60 * 1000)) {
+  const rateLimit = checkRateLimit(`ai_${session.id}_${ip}`, 20, 60000)
+  if (!rateLimit.allowed) {
     res.statusCode = 429
-    return res.end(JSON.stringify({ error: 'rate_limited', message: 'تجاوزت الحد المسموح من طلبات الذكاء الاصطناعي. يرجى الانتظار دقيقة.' }))
+    return res.end(JSON.stringify({
+      error: 'rate_limit_exceeded',
+      message: `تم تجاوز حد طلبات الذكاء الاصطناعي. يرجى الانتظار ${rateLimit.resetIn} ثانية.`
+    }))
   }
 
   const rawBody = await parseJsonBody(req)
   const parseResult = AISchema.safeParse(rawBody)
+
   if (!parseResult.success) {
     res.statusCode = 400
-    return res.end(JSON.stringify({ error: 'validation_error', message: parseResult.error.errors[0]?.message }))
+    return res.end(JSON.stringify({
+      error: 'validation_error',
+      message: parseResult.error.errors[0]?.message || 'بيانات الطلب غير صالحة'
+    }))
   }
 
-  const { prompt, task, language, provider, system, resume_id } = parseResult.data
-  const systemPrompt = system || 'أنت خبير صياغة وكتابة سير ذاتية احترافية لأنظمة ATS في السوق السعودي والخليجي.'
-
-  const dsKey = process.env.AI_PROVIDER_API_KEY || process.env.DEEPSEEK_API_KEY
-  const gmKey = process.env.GEMINI_API_KEY
+  const { task, prompt, language, resume_id } = parseResult.data
+  const systemPrompt = 'أنت خبير محترف في إعداد وفحص وتطوير السير الذاتية باللغتين العربية والإنجليزية وفق أعلى معايير أنظمة تتبع المتقدمين ATS.'
 
   let text = ''
-  let used = ''
+  let used = 'المحرك الذكي الداخلي'
 
-  if (provider === 'deepseek' && dsKey) {
+  const dsKey = process.env.DEEPSEEK_API_KEY
+  const gmKey = process.env.GEMINI_API_KEY
+
+  if (dsKey && dsKey.startsWith('sk-')) {
     try {
       text = await callDeepSeek(dsKey, systemPrompt, prompt)
       used = 'DeepSeek Cloud AI'
     } catch {}
-  } else if (provider === 'gemini' && gmKey) {
+  }
+
+  if (!text && gmKey && gmKey.length > 20) {
     try {
       text = await callGemini(gmKey, systemPrompt, prompt)
       used = 'Gemini Cloud AI'
@@ -126,9 +145,13 @@ export default async function handler(req: any, res: any) {
   try {
     await db.prepare('INSERT INTO ai_history (provider,task,prompt,response,resume_id) VALUES (?,?,?,?,?)')
       .bind(used, task, prompt.slice(0, 1000), text.slice(0, 10000), resume_id || null).run()
-    await logActivity('ai_generate', 'ai', resume_id || null, `توليد ذكاء اصطناعي (${task})`, session.name, session.role, session.id)
+    await logActivity('ai_generate', 'ai', resume_id || null, `توليد ذكاء اصطناعي (${task}) عبر: ${used}`, session.name, session.role, session.id)
   } catch {}
 
   res.statusCode = 200
-  return res.end(JSON.stringify({ text, provider: used }))
+  return res.end(JSON.stringify({
+    provider: used,
+    text,
+    task
+  }))
 }

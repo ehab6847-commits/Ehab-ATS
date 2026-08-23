@@ -1,41 +1,35 @@
 // ============================================================================
-// PBKDF2 & WebCrypto Security Layer
+// PBKDF2 & Crypto Security Layer (Node.js & Edge Runtime Compatible)
 // ============================================================================
+import crypto from 'node:crypto'
 
 export function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('')
+  return Buffer.from(bytes).toString('hex')
 }
 
 export function hexToBytes(hex: string): Uint8Array {
-  const bytes = new Uint8Array(hex.length / 2)
-  for (let i = 0; i < bytes.length; i++) {
-    bytes[i] = parseInt(hex.substr(i * 2, 2), 16)
-  }
-  return bytes
+  return new Uint8Array(Buffer.from(hex, 'hex'))
 }
 
 export function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false
-  let result = 0
-  for (let i = 0; i < a.length; i++) {
-    result |= a.charCodeAt(i) ^ b.charCodeAt(i)
-  }
-  return result === 0
+  if (typeof a !== 'string' || typeof b !== 'string') return false
+  const bufA = Buffer.from(a, 'utf8')
+  const bufB = Buffer.from(b, 'utf8')
+  if (bufA.length !== bufB.length) return false
+  return crypto.timingSafeEqual(bufA, bufB)
 }
 
 export async function hashPassword(password: string, existingSaltHex?: string): Promise<{ hash: string; salt: string }> {
-  const salt = existingSaltHex ? hexToBytes(existingSaltHex) : crypto.getRandomValues(new Uint8Array(16))
-  const enc = new TextEncoder()
-  const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits'])
-  const derivedBits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt: salt as BufferSource, iterations: 100000, hash: 'SHA-256' },
-    keyMaterial,
-    256
-  )
-  return {
-    hash: bytesToHex(new Uint8Array(derivedBits)),
-    salt: bytesToHex(salt)
-  }
+  const salt = existingSaltHex ? hexToBytes(existingSaltHex) : crypto.randomBytes(16)
+  return new Promise((resolve, reject) => {
+    crypto.pbkdf2(password, Buffer.from(salt), 100000, 32, 'sha256', (err, derivedKey) => {
+      if (err) return reject(err)
+      resolve({
+        hash: derivedKey.toString('hex'),
+        salt: Buffer.from(salt).toString('hex')
+      })
+    })
+  })
 }
 
 export async function verifyPassword(password: string, expectedHash: string, saltHex: string): Promise<boolean> {
@@ -45,8 +39,7 @@ export async function verifyPassword(password: string, expectedHash: string, sal
 }
 
 export async function hmacSign(msg: string, secret: string): Promise<string> {
-  const enc = new TextEncoder()
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(msg))
-  return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  const hmac = crypto.createHmac('sha256', secret)
+  hmac.update(msg)
+  return hmac.digest('base64url')
 }

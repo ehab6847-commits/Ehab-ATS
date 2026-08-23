@@ -48,6 +48,7 @@ export const ClientSchema = z.object({
   university: z.string().trim().max(100).optional().default(''),
   major: z.string().trim().max(100).optional().default(''),
   job_target: z.string().trim().max(100).optional().default(''),
+  target_job: z.string().trim().max(100).optional().default(''),
   notes: z.string().trim().max(1000).optional().default(''),
   tags: z.union([z.array(z.string().max(30)), z.string().max(500)]).optional().default([]),
   logo_url: z.string().trim().max(500).optional().default('')
@@ -56,34 +57,35 @@ export const ClientSchema = z.object({
 export const ResumeSchema = z.object({
   client_id: z.number().nullable().optional(),
   title: z.string().trim().min(1, 'عنوان السيرة مطلوب').max(150).default('سيرة ذاتية جديدة'),
+  target_job: z.string().trim().max(100).optional().default(''),
+  template: z.string().trim().max(50).optional().default('ats1'),
+  template_id: z.string().trim().max(50).optional().default('ats-classic'),
+  color_theme: z.string().trim().max(50).optional().default('#1e3a8a'),
   language: z.enum(['ar', 'en', 'bilingual']).default('ar'),
-  template: z.string().trim().max(50).default('ats1'),
   data: z.union([z.record(z.any()), z.string()]).default({}),
   customization: z.union([z.record(z.any()), z.string()]).default({}),
   status: z.enum(['draft', 'final', 'archived']).default('draft'),
   is_favorite: z.union([z.number(), z.boolean()]).optional().default(0),
   ats_score: z.number().min(0).max(100).optional().default(0),
-  save_version: z.boolean().optional(),
-  version_note: z.string().max(100).optional()
-})
-
-export const CoverLetterSchema = z.object({
-  client_id: z.number().nullable().optional(),
-  resume_id: z.number().nullable().optional(),
-  title: z.string().trim().min(1, 'عنوان الخطاب مطلوب').max(150).default('خطاب تقديم'),
-  language: z.enum(['ar', 'en', 'bilingual']).default('ar'),
-  content: z.string().max(15000).default('')
+  save_version: z.boolean().optional().default(false),
+  version_note: z.string().max(200).optional().default('')
 })
 
 export const AISchema = z.object({
-  prompt: z.string({ required_error: 'نص الطلب مطلوب' }).trim().min(1, 'نص الطلب مطلوب').max(10000),
-  task: z.string().max(50).optional().default('full_resume'),
-  language: z.enum(['ar', 'en']).optional(),
-  provider: z.enum(['smart', 'deepseek', 'gemini']).optional().default('smart'),
-  system: z.string().max(1000).optional(),
+  task: z.string().min(1).max(50),
+  prompt: z.string().min(1, 'نص الطلب مطلوب').max(15000),
+  language: z.enum(['ar', 'en', 'bilingual']).optional().default('ar'),
   resume_id: z.number().nullable().optional()
 })
 
 export const SettingsSchema = z.object({
   ai_provider: z.enum(['smart', 'deepseek', 'gemini']).default('smart')
+})
+
+export const CoverLetterSchema = z.object({
+  client_id: z.number().nullable().optional(),
+  resume_id: z.number().nullable().optional(),
+  title: z.string().trim().min(1, 'عنوان الخطاب مطلوب').max(150),
+  language: z.enum(['ar', 'en']).default('ar'),
+  content: z.string().min(10, 'محتوى الخطاب مطلوب').max(10000)
 })

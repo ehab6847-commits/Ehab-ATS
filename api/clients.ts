@@ -1,6 +1,6 @@
-import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security.ts'
-import { getDatabase } from './_lib/db.ts'
-import { ClientSchema, sanitizeString } from '../shared/validation.ts'
+import { applySecurityHeaders, authenticateRequest, parseJsonBody, logActivity } from './_lib/security'
+import { getDatabase } from './_lib/db'
+import { ClientSchema, sanitizeString } from '../shared/validation'
 
 export default async function handler(req: any, res: any) {
   if (applySecurityHeaders(req, res)) return
@@ -12,91 +12,117 @@ export default async function handler(req: any, res: any) {
   const db = getDatabase()
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
   const idParam = url.searchParams.get('id')
-  const query = sanitizeString(url.searchParams.get('q') || '', 100)
+  const searchParam = url.searchParams.get('q')
 
-  // 1. GET ALL or GET ONE
+  // 1. GET ALL OR ONE CLIENT
   if (req.method === 'GET') {
     if (idParam) {
-      const client = await db.prepare('SELECT * FROM clients WHERE id=?').bind(idParam).first()
+      const client = await db.prepare('SELECT * FROM clients WHERE id = ?').bind(idParam).first()
       if (!client) {
         res.statusCode = 404
         return res.end(JSON.stringify({ error: 'not_found', message: 'العميل غير موجود' }))
       }
-      const resumes = await db.prepare('SELECT id,title,language,template,status,is_favorite,ats_score,public_slug,updated_at FROM resumes WHERE client_id=? ORDER BY updated_at DESC').bind(idParam).all()
       res.statusCode = 200
-      return res.end(JSON.stringify({ ...client, resumes: resumes.results || [] }))
+      return res.end(JSON.stringify(client))
     }
 
-    let rs
-    if (query) {
-      const like = `%${query}%`
-      rs = await db.prepare('SELECT * FROM clients WHERE name LIKE ? OR phone LIKE ? OR email LIKE ? OR job_target LIKE ? ORDER BY updated_at DESC').bind(like, like, like, like).all()
-    } else {
-      rs = await db.prepare('SELECT * FROM clients ORDER BY updated_at DESC').all()
+    if (searchParam) {
+      const query = `%${searchParam}%`
+      const clients = await db.prepare('SELECT * FROM clients WHERE name LIKE ? OR email LIKE ? OR phone LIKE ? ORDER BY updated_at DESC')
+        .bind(query, query, query).all()
+      res.statusCode = 200
+      return res.end(JSON.stringify(clients.results || []))
     }
+
+    const clients = await db.prepare('SELECT * FROM clients ORDER BY updated_at DESC').all()
     res.statusCode = 200
-    return res.end(JSON.stringify(rs.results || []))
+    return res.end(JSON.stringify(clients.results || []))
   }
 
   // 2. CREATE CLIENT
   if (req.method === 'POST') {
     const rawBody = await parseJsonBody(req)
     const parseResult = ClientSchema.safeParse(rawBody)
+
     if (!parseResult.success) {
       res.statusCode = 400
-      return res.end(JSON.stringify({ error: 'validation_error', message: parseResult.error.errors[0]?.message }))
+      return res.end(JSON.stringify({
+        error: 'validation_error',
+        message: parseResult.error.errors[0]?.message || 'بيانات العميل غير صالحة'
+      }))
     }
 
-    const b = parseResult.data
-    const tagsStr = typeof b.tags === 'string' ? b.tags : JSON.stringify(b.tags || [])
+    const c = parseResult.data
+    const r = await db.prepare(
+      'INSERT INTO clients (name, email, phone, city, target_job, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).bind(
+      sanitizeString(c.name),
+      sanitizeString(c.email || ''),
+      sanitizeString(c.phone || ''),
+      sanitizeString(c.city || ''),
+      sanitizeString(c.target_job || ''),
+      sanitizeString(c.notes || ''),
+      session.id
+    ).run()
 
-    const r = await db.prepare('INSERT INTO clients (name,phone,email,city,university,major,job_target,notes,tags,logo_url) VALUES (?,?,?,?,?,?,?,?,?,?)')
-      .bind(b.name, b.phone, b.email, b.city, b.university, b.major, b.job_target, b.notes, tagsStr, b.logo_url).run()
-
-    await logActivity('create', 'client', r.meta.last_row_id, `إضافة عميل: ${b.name}`, session.name, session.role, session.id)
+    await logActivity('create', 'client', r.meta.last_row_id, `إضافة عميل جديد: ${c.name}`, session.name, session.role, session.id)
 
     res.statusCode = 201
-    return res.end(JSON.stringify({ id: r.meta.last_row_id, name: b.name }))
+    return res.end(JSON.stringify({
+      id: r.meta.last_row_id,
+      ...c
+    }))
   }
 
   // 3. UPDATE CLIENT
   if (req.method === 'PUT') {
     if (!idParam) {
       res.statusCode = 400
-      return res.end(JSON.stringify({ error: 'id_required' }))
+      return res.end(JSON.stringify({ error: 'id_required', message: 'معرف العميل مطلوب' }))
     }
 
     const rawBody = await parseJsonBody(req)
     const parseResult = ClientSchema.safeParse(rawBody)
+
     if (!parseResult.success) {
       res.statusCode = 400
-      return res.end(JSON.stringify({ error: 'validation_error', message: parseResult.error.errors[0]?.message }))
+      return res.end(JSON.stringify({
+        error: 'validation_error',
+        message: parseResult.error.errors[0]?.message || 'بيانات العميل غير صالحة'
+      }))
     }
 
-    const b = parseResult.data
-    const tagsStr = typeof b.tags === 'string' ? b.tags : JSON.stringify(b.tags || [])
+    const c = parseResult.data
+    await db.prepare(
+      'UPDATE clients SET name=?, email=?, phone=?, city=?, target_job=?, notes=?, updated_at=CURRENT_TIMESTAMP WHERE id=?'
+    ).bind(
+      sanitizeString(c.name),
+      sanitizeString(c.email || ''),
+      sanitizeString(c.phone || ''),
+      sanitizeString(c.city || ''),
+      sanitizeString(c.target_job || ''),
+      sanitizeString(c.notes || ''),
+      idParam
+    ).run()
 
-    await db.prepare('UPDATE clients SET name=?,phone=?,email=?,city=?,university=?,major=?,job_target=?,notes=?,tags=?,logo_url=?,updated_at=CURRENT_TIMESTAMP WHERE id=?')
-      .bind(b.name, b.phone, b.email, b.city, b.university, b.major, b.job_target, b.notes, tagsStr, b.logo_url, idParam).run()
-
-    await logActivity('update', 'client', Number(idParam), `تعديل عميل: ${b.name}`, session.name, session.role, session.id)
+    await logActivity('update', 'client', Number(idParam), `تعديل بيانات العميل: ${c.name}`, session.name, session.role, session.id)
 
     res.statusCode = 200
-    return res.end(JSON.stringify({ ok: true }))
+    return res.end(JSON.stringify({ id: Number(idParam), ...c }))
   }
 
   // 4. DELETE CLIENT
   if (req.method === 'DELETE') {
     if (!idParam) {
       res.statusCode = 400
-      return res.end(JSON.stringify({ error: 'id_required' }))
+      return res.end(JSON.stringify({ error: 'id_required', message: 'معرف العميل مطلوب' }))
     }
 
-    await db.prepare('DELETE FROM clients WHERE id=?').bind(idParam).run()
-    await logActivity('delete', 'client', Number(idParam), 'حذف عميل', session.name, session.role, session.id)
+    await db.prepare('DELETE FROM clients WHERE id = ?').bind(idParam).run()
+    await logActivity('delete', 'client', Number(idParam), `حذف العميل رقم: ${idParam}`, session.name, session.role, session.id)
 
     res.statusCode = 200
-    return res.end(JSON.stringify({ ok: true }))
+    return res.end(JSON.stringify({ ok: true, message: 'تم حذف العميل بنجاح' }))
   }
 
   res.statusCode = 405

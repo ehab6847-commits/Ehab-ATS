@@ -20,8 +20,10 @@ export interface AuthSession {
   id: number
   role: UserRole
   name: string
+  email?: string
   tokenId: string
   exp: number
+  iat?: number
 }
 
 export interface Client {
@@ -33,6 +35,7 @@ export interface Client {
   university?: string
   major?: string
   job_target?: string
+  target_job?: string
   notes?: string
   tags?: string[] | string
   logo_url?: string
@@ -53,11 +56,13 @@ export interface PersonalInfo {
   cityAr?: string
   cityEn?: string
   linkedin?: string
-  github?: string
   website?: string
-  summaryAr?: string
-  summaryEn?: string
+  nationality?: string
+  nationalityEn?: string
+  birthdate?: string
   photo?: string
+  logo?: string
+  signature?: string
 }
 
 export interface ResumeSectionItem {
@@ -66,25 +71,29 @@ export interface ResumeSectionItem {
   titleEn?: string
   subtitleAr?: string
   subtitleEn?: string
-  date?: string
   locationAr?: string
   locationEn?: string
-  descriptionAr?: string
-  descriptionEn?: string
+  dateAr?: string
+  dateEn?: string
   bulletsAr?: string[]
   bulletsEn?: string[]
-  level?: number
+  nameAr?: string
+  nameEn?: string
+  levelAr?: string
+  levelEn?: string
+  detailsAr?: string
+  detailsEn?: string
 }
 
 export interface ResumeSection {
   id: string
   type: string
   titleAr: string
-  titleEn?: string
+  titleEn: string
   visible: boolean
-  items?: ResumeSectionItem[]
   textAr?: string
   textEn?: string
+  items?: ResumeSectionItem[]
 }
 
 export interface ResumeData {
@@ -92,31 +101,37 @@ export interface ResumeData {
   sections: ResumeSection[]
 }
 
-export interface ResumeCustomization {
+export interface CustomizationSettings {
   primaryColor?: string
   secondaryColor?: string
-  fontSize?: number
   fontFamily?: string
-  lineSpacing?: number
-  margins?: number
-  sectionSpacing?: number
+  fontSize?: 'small' | 'medium' | 'large'
+  lineHeight?: 'tight' | 'normal' | 'relaxed'
+  marginSize?: 'compact' | 'normal' | 'spacious'
+  headerStyle?: string
+  showPhoto?: boolean
+  showIcons?: boolean
+  watermark?: boolean
+  activeVariant?: string
+  direction?: 'rtl' | 'ltr'
 }
 
 export interface Resume {
   id: number
-  client_id?: number | null
-  client_name?: string | null
+  client_id?: number
   title: string
+  target_job?: string
+  template_id: string
+  color_theme: string
   language: ResumeLanguage
-  template: string
-  data: ResumeData | string
-  customization?: ResumeCustomization | string
+  data_json: string | ResumeData
+  customization_json?: string | CustomizationSettings
   status: ResumeStatus
-  is_favorite: number | boolean
-  ats_score: number
-  public_slug: string
-  created_by: string
-  created_by_role: UserRole
+  share_slug: string
+  is_published: boolean
+  views_count: number
+  downloads_count: number
+  created_by?: number
   created_at: string
   updated_at: string
 }
@@ -124,68 +139,34 @@ export interface Resume {
 export interface ResumeVersion {
   id: number
   resume_id: number
-  data: string
-  customization?: string
-  template?: string
-  language?: string
+  version_number: number
+  data_json: string
   note?: string
   created_at: string
 }
 
 export interface CoverLetter {
   id: number
-  client_id?: number | null
-  resume_id?: number | null
-  client_name?: string | null
+  client_id?: number
+  resume_id?: number
   title: string
-  language: ResumeLanguage
+  language: 'ar' | 'en'
   content: string
+  recipient_name?: string
+  recipient_title?: string
+  company_name?: string
   created_at: string
   updated_at: string
 }
 
 export interface ActivityLog {
   id: number
-  user_id?: number
-  user_name?: string
-  user_role?: string
   action: string
   entity: string
-  entity_id?: number | null
-  details?: string
+  entity_id?: number
+  details: string
+  user_name: string
+  user_role: string
+  user_id?: number
   created_at: string
-}
-
-export interface AIHistoryRecord {
-  id: number
-  provider: string
-  task: string
-  prompt: string
-  response: string
-  resume_id?: number | null
-  created_at: string
-}
-
-export interface SystemStats {
-  clients: number
-  resumes: number
-  drafts: number
-  finals: number
-  favorites: number
-  ai_calls: number
-  recent: Array<{
-    id: number
-    title: string
-    status: string
-    ats_score: number
-    updated_at: string
-    client_name?: string
-  }>
-}
-
-export interface ApiResponse<T = any> {
-  success?: boolean
-  error?: string
-  message?: string
-  data?: T
 }

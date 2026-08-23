@@ -1,4 +1,4 @@
-import { applySecurityHeaders } from './_lib/security.ts'
+import { applySecurityHeaders } from './_lib/security'
 
 export default async function handler(req: any, res: any) {
   if (applySecurityHeaders(req, res)) return

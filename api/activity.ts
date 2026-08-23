@@ -1,5 +1,5 @@
-import { applySecurityHeaders, authenticateRequest } from './_lib/security.ts'
-import { getDatabase } from './_lib/db.ts'
+import { applySecurityHeaders, authenticateRequest } from './_lib/security'
+import { getDatabase } from './_lib/db'
 
 export default async function handler(req: any, res: any) {
   if (applySecurityHeaders(req, res)) return

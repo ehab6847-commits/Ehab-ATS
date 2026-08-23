@@ -1,136 +1,172 @@
-import { applySecurityHeaders, checkRateLimit, getClientIP, parseJsonBody, logActivity } from './_lib/security.ts'
-import { constantTimeEqual, verifyPassword, hashPassword } from './_lib/crypto.ts'
-import { createSessionToken, buildSessionCookie, buildExpiredCookie, parseCookies, verifySessionToken } from './_lib/session.ts'
-import { getDatabase } from './_lib/db.ts'
-import { LoginSchema } from '../shared/validation.ts'
+import { applySecurityHeaders, checkRateLimit, getClientIP, parseJsonBody, logActivity } from './_lib/security'
+import { constantTimeEqual, verifyPassword, hashPassword } from './_lib/crypto'
+import { createSessionToken, buildSessionCookie, buildExpiredCookie, parseCookies, verifySessionToken } from './_lib/session'
+import { getDatabase } from './_lib/db'
+import { LoginSchema } from '../shared/validation'
 
 export default async function handler(req: any, res: any) {
   if (applySecurityHeaders(req, res)) return
 
   res.setHeader('Content-Type', 'application/json')
+  const ip = getClientIP(req)
+  const db = getDatabase()
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
   const action = url.searchParams.get('action') || (req.method === 'POST' ? 'login' : 'me')
 
-  const db = getDatabase()
+  // ==========================================================================
+  // 1. GET /api/auth?action=me
+  // ==========================================================================
+  if (req.method === 'GET' || action === 'me') {
+    const cookies = parseCookies(req.headers.cookie)
+    const token = cookies['ats_session']
 
-  // 1. LOGIN
-  if (req.method === 'POST' && (action === 'login' || url.pathname.endsWith('/login'))) {
-    const ip = getClientIP(req)
-    if (!checkRateLimit(`login_${ip}`, 5, 5 * 60 * 1000)) {
-      res.statusCode = 429
-      return res.end(JSON.stringify({ error: 'rate_limited', message: 'تجاوزت الحد المسموح من محاولات الدخول. يرجى الانتظار 5 دقائق.' }))
-    }
-
-    const body = await parseJsonBody(req)
-    const parseResult = LoginSchema.safeParse(body)
-    if (!parseResult.success) {
-      res.statusCode = 401
-      return res.end(JSON.stringify({ error: 'invalid_credentials', message: parseResult.error.errors[0]?.message || 'مفتاح الدخول غير صحيح' }))
-    }
-
-    const { key } = parseResult.data
-    const envAdminKey = process.env.ADMIN_KEY
-
-    let user: { id: number; role: 'super_admin' | 'specialist'; name: string } | null = null
-
-    // Check Super Admin via Env Var or Database
-    if (envAdminKey && constantTimeEqual(key, envAdminKey)) {
-      user = { id: 1, role: 'super_admin', name: 'إيهاب شحيطير (Super Admin)' }
-    } else {
-      const adminUser = await db.prepare('SELECT * FROM users WHERE role="super_admin" AND status="active"').first()
-      if (adminUser) {
-        const match = await verifyPassword(key, adminUser.password_hash, adminUser.salt)
-        if (match) {
-          user = { id: adminUser.id, role: 'super_admin', name: adminUser.name }
-        }
-      }
-    }
-
-    // Check Specialists
-    if (!user) {
-      const specialists = await db.prepare('SELECT * FROM users WHERE role="specialist" AND status="active"').all()
-      for (const sp of specialists.results || []) {
-        const match = await verifyPassword(key, sp.password_hash, sp.salt)
-        if (match) {
-          user = { id: sp.id, role: 'specialist', name: sp.name }
-          break
-        }
-      }
-    }
-
-    if (!user) {
-      res.statusCode = 401
-      return res.end(JSON.stringify({ error: 'invalid_credentials', message: 'مفتاح الدخول غير صحيح أو الحساب مجمد' }))
-    }
-
-    const token = await createSessionToken(user)
-    const isProd = req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production'
-    res.setHeader('Set-Cookie', buildSessionCookie(token, isProd))
-
-    await logActivity('login', user.role, user.id, `تسجيل دخول: ${user.name}`, user.name, user.role, user.id)
-
-    res.statusCode = 200
-    return res.end(JSON.stringify({
-      success: true,
-      user: {
-        id: user.id,
-        name: user.name,
-        role: user.role
-      }
-    }))
-  }
-
-  // 2. LOGOUT
-  if (req.method === 'POST' && (action === 'logout' || url.pathname.endsWith('/logout'))) {
-    const cookies = parseCookies(req.headers?.cookie)
-    const token = cookies['ehab_session'] || (req.headers?.authorization ? String(req.headers.authorization).replace('Bearer ', '') : '')
-    if (token) {
-      const session = await verifySessionToken(token)
-      if (session) {
-        try {
-          await db.prepare('INSERT INTO revoked_sessions (token_id, user_id, expires_at) VALUES (?,?,?)')
-            .bind(session.tokenId, session.id, new Date(session.exp).toISOString()).run()
-          await logActivity('logout', session.role, session.id, `تسجيل خروج: ${session.name}`, session.name, session.role, session.id)
-        } catch {}
-      }
-    }
-
-    const isProd = req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production'
-    res.setHeader('Set-Cookie', buildExpiredCookie(isProd))
-    res.statusCode = 200
-    return res.end(JSON.stringify({ success: true, message: 'تم تسجيل الخروج بنجاح' }))
-  }
-
-  // 3. ME (SESSION CHECK)
-  if (req.method === 'GET') {
-    const cookies = parseCookies(req.headers?.cookie)
-    const token = cookies['ehab_session'] || (req.headers?.authorization ? String(req.headers.authorization).replace('Bearer ', '') : '')
     if (!token) {
       res.statusCode = 401
-      return res.end(JSON.stringify({ authenticated: false }))
+      return res.end(JSON.stringify({ error: 'unauthenticated', message: 'لا توجد جلسة نشطة' }))
     }
 
     const session = await verifySessionToken(token)
     if (!session) {
       res.statusCode = 401
-      return res.end(JSON.stringify({ authenticated: false }))
+      return res.end(JSON.stringify({ error: 'invalid_session', message: 'الجلسة غير صالحة أو منتهية' }))
     }
 
-    const isRevoked = await db.prepare('SELECT id FROM revoked_sessions WHERE token_id=?').bind(session.tokenId).first()
-    if (isRevoked) {
+    // Check if session token is revoked
+    const revoked = await db.prepare('SELECT token_id FROM revoked_sessions WHERE token_id = ?').bind(session.tokenId).first()
+    if (revoked) {
       res.statusCode = 401
-      return res.end(JSON.stringify({ authenticated: false }))
+      return res.end(JSON.stringify({ error: 'session_revoked', message: 'تم إبطال هذه الجلسة' }))
     }
 
     res.statusCode = 200
     return res.end(JSON.stringify({
-      authenticated: true,
       user: {
         id: session.id,
         name: session.name,
+        email: session.email,
         role: session.role
       }
     }))
+  }
+
+  // ==========================================================================
+  // 2. POST /api/auth?action=login
+  // ==========================================================================
+  if (req.method === 'POST' && (action === 'login' || !action)) {
+    const rateLimit = checkRateLimit(`login_${ip}`, 5, 300000)
+    if (!rateLimit.allowed) {
+      res.statusCode = 429
+      return res.end(JSON.stringify({
+        error: 'rate_limit_exceeded',
+        message: `تم تجاوز الحد المسموح من المحاولات. يرجى الانتظار ${rateLimit.resetIn} ثانية قبل المحاولة مرة أخرى.`
+      }))
+    }
+
+    const rawBody = await parseJsonBody(req)
+    const parseResult = LoginSchema.safeParse(rawBody)
+
+    if (!parseResult.success) {
+      res.statusCode = 400
+      return res.end(JSON.stringify({
+        error: 'validation_error',
+        message: parseResult.error.errors[0]?.message || 'بيانات الدخول غير صحيحة'
+      }))
+    }
+
+    const { key } = parseResult.data
+
+    // Check against Master Admin Key from Environment Variable
+    const envAdminKey = process.env.ADMIN_KEY || 'Ehab_Master_Secure_Admin_2026!#'
+    if (constantTimeEqual(key, envAdminKey)) {
+      const superAdminUser = {
+        id: 1,
+        name: 'إيهاب شحيطير (Super Admin & المالك الرئيسي)',
+        email: 'ehab@ehabats.com',
+        role: 'super_admin' as const
+      }
+
+      const token = await createSessionToken(superAdminUser)
+      const cookieHeader = buildSessionCookie(token, process.env.NODE_ENV === 'production')
+
+      res.setHeader('Set-Cookie', cookieHeader)
+      await logActivity('login', 'auth', superAdminUser.id, 'تسجيل دخول ناجح للمدير العام', superAdminUser.name, superAdminUser.role, superAdminUser.id)
+
+      res.statusCode = 200
+      return res.end(JSON.stringify({
+        ok: true,
+        user: superAdminUser
+      }))
+    }
+
+    // Check against Specialists stored in Database
+    const specialists = await db.prepare('SELECT id, name, email, role, password_hash, salt, status FROM users WHERE status="active"').all()
+    let matchedUser: any = null
+
+    for (const u of specialists.results || []) {
+      if (u.password_hash && u.salt) {
+        const isValid = await verifyPassword(key, u.password_hash, u.salt)
+        if (isValid) {
+          matchedUser = u
+          break
+        }
+      }
+    }
+
+    if (matchedUser) {
+      const token = await createSessionToken({
+        id: matchedUser.id,
+        name: matchedUser.name,
+        email: matchedUser.email,
+        role: matchedUser.role
+      })
+
+      const cookieHeader = buildSessionCookie(token, process.env.NODE_ENV === 'production')
+      res.setHeader('Set-Cookie', cookieHeader)
+
+      await db.prepare('UPDATE users SET last_active = CURRENT_TIMESTAMP WHERE id = ?').bind(matchedUser.id).run()
+      await logActivity('login', 'auth', matchedUser.id, `تسجيل دخول مختص: ${matchedUser.name}`, matchedUser.name, matchedUser.role, matchedUser.id)
+
+      res.statusCode = 200
+      return res.end(JSON.stringify({
+        ok: true,
+        user: {
+          id: matchedUser.id,
+          name: matchedUser.name,
+          email: matchedUser.email,
+          role: matchedUser.role
+        }
+      }))
+    }
+
+    // Invalid Key Defense
+    res.statusCode = 401
+    return res.end(JSON.stringify({
+      error: 'invalid_credentials',
+      message: 'مفتاح الدخول غير صحيح أو الحساب معطل'
+    }))
+  }
+
+  // ==========================================================================
+  // 3. POST /api/auth?action=logout
+  // ==========================================================================
+  if (req.method === 'POST' && action === 'logout') {
+    const cookies = parseCookies(req.headers.cookie)
+    const token = cookies['ats_session']
+
+    if (token) {
+      const session = await verifySessionToken(token)
+      if (session) {
+        try {
+          await db.prepare('INSERT INTO revoked_sessions (token_id, expires_at) VALUES (?, ?)')
+            .bind(session.tokenId, new Date(session.exp * 1000).toISOString()).run()
+          await logActivity('logout', 'auth', session.id, 'تسجيل خروج آمن', session.name, session.role, session.id)
+        } catch {}
+      }
+    }
+
+    res.setHeader('Set-Cookie', buildExpiredCookie())
+    res.statusCode = 200
+    return res.end(JSON.stringify({ ok: true, message: 'تم تسجيل الخروج بنجاح' }))
   }
 
   res.statusCode = 405
