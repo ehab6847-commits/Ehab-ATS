@@ -47,14 +47,35 @@ export function getClientIP(req: IncomingMessage): string {
 // ============================================================================
 
 export function getCorsOrigin(originHeader?: string): string {
-  const allowed = (process.env.ALLOWED_ORIGINS || 'https://ehab-ats.vercel.app,http://localhost:3000,http://localhost:5173')
+  const explicitAllowed = (process.env.ALLOWED_ORIGINS || '')
     .split(',')
     .map(o => o.trim())
+    .filter(Boolean)
 
-  if (originHeader && allowed.includes(originHeader)) {
-    return originHeader
+  // Always allow these base origins
+  const alwaysAllowed = [
+    'https://ehab-ats.vercel.app',
+    'https://ehab-ats-frontend.vercel.app',
+  ]
+
+  if (originHeader) {
+    // Allow any Vercel preview/deployment URL for this project
+    const isVercelPreview = /^https:\/\/ehab-ats[a-zA-Z0-9\-]*\.vercel\.app$/.test(originHeader)
+    // Allow localhost for local dev
+    const isLocalhost = /^http:\/\/localhost(:\d+)?$/.test(originHeader) || /^http:\/\/127\.0\.0\.1(:\d+)?$/.test(originHeader)
+
+    if (
+      explicitAllowed.includes(originHeader) ||
+      alwaysAllowed.includes(originHeader) ||
+      isVercelPreview ||
+      isLocalhost
+    ) {
+      return originHeader
+    }
   }
-  return allowed[0] || 'https://ehab-ats.vercel.app'
+
+  // Fallback to first allowed or default
+  return explicitAllowed[0] || alwaysAllowed[0]
 }
 
 export function applySecurityHeaders(req: IncomingMessage, res: ServerResponse): boolean {

@@ -12,10 +12,20 @@ import activityHandler from './_handlers/activity.js'
 export default async function handler(req: any, res: any) {
   if (applySecurityHeaders(req, res)) return
 
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
-  const path = url.pathname.replace(/^\/api\/?/, '').toLowerCase()
+  // Robust URL parsing for Vercel (host header may be undefined in some cases)
+  const host = req.headers?.host || req.headers?.['x-forwarded-host'] || 'localhost'
+  const rawUrl = req.url || '/'
+  let url: URL
+  try {
+    url = new URL(rawUrl, `https://${host}`)
+  } catch {
+    url = new URL(rawUrl.startsWith('/') ? rawUrl : `/${rawUrl}`, 'https://localhost')
+  }
 
-  if (path.startsWith('health')) {
+  // Normalize path: strip /api prefix
+  const path = url.pathname.replace(/^\/api\/?/, '').toLowerCase().replace(/^\/+/, '')
+
+  if (path.startsWith('health') || path === '') {
     return healthHandler(req, res)
   }
   if (path.startsWith('auth')) {

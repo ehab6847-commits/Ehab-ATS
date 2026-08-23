@@ -75,6 +75,7 @@ export async function verifySessionToken(token: string): Promise<AuthSession | n
 export function buildSessionCookie(token: string, isProduction = true): string {
   const maxAge = 7 * 24 * 60 * 60 // 7 days in seconds
   const secureFlag = isProduction ? '; Secure' : ''
+  // SameSite=Lax works when frontend & API are on the same domain (same Vercel deployment)
   return `ats_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secureFlag}`
 }
 
