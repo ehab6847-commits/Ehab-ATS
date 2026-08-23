@@ -111,8 +111,8 @@ class ServerlessMemoryDB {
           return { results: [] }
         },
         async first<T = any>(): Promise<T | null> {
-          const allRes = await this.all<T>()
-          return allRes.results[0] || null
+          const allRes = await this.all()
+          return (allRes.results[0] as T) || null
         },
         async run(): Promise<{ meta: { last_row_id: number } }> {
           const id = self.idCounter++

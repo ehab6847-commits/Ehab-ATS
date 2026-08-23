@@ -103,13 +103,11 @@ export default async function handler(req: any, res: any) {
     const lang = language || (prompt.toLowerCase().includes('english') ? 'en' : 'ar')
 
     if (task === 'full_resume') {
-      const jobMatch = prompt.match(/لوظيفة:\s*"([^"]+)"/) || prompt.match(/position:\s*"([^"]+)"/) || prompt.match(/لوظيفة:\s*([^\n\.]+)/)
-      const job = jobMatch ? jobMatch[1].trim() : 'أخصائي'
-      text = generateResumeFromSmartEngine(job, prompt, lang)
+      text = generateResumeFromSmartEngine(prompt, lang)
       used = 'المحرك الذكي الداخلي ⚡'
     } else if (task?.startsWith('assist_')) {
       const action = task.replace('assist_', '')
-      text = handleSmartAssist(action, prompt, resume_id)
+      text = handleSmartAssist(action, prompt)
       used = 'المحرك الذكي الداخلي ⚡'
     } else if (task === 'cover_letter') {
       const nameMatch = prompt.match(/للمتقدم "([^"]+)"/) || prompt.match(/for "([^"]+)"/)
@@ -119,7 +117,7 @@ export default async function handler(req: any, res: any) {
       text = generateCoverLetterFromSmartEngine(name, job, '', '', lang)
       used = 'المحرك الذكي الداخلي ⚡'
     } else {
-      text = generateResumeFromSmartEngine('أخصائي', prompt, lang)
+      text = generateResumeFromSmartEngine(prompt, lang)
       used = 'المحرك الذكي الداخلي ⚡'
     }
   }
