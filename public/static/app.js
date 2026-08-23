@@ -118,7 +118,7 @@ function renderLogin() {
       <h1 class="text-3xl font-black bg-gradient-to-r from-sky-400 via-teal-300 to-indigo-300 bg-clip-text text-transparent mb-1">CV-ATS</h1>
       <p class="text-slate-400 text-xs mb-6">ATS-Friendly Resume Builder — منصة السيرة الذاتية الذكية</p>
       <input id="login-key" type="password" class="input-field mb-4 text-center" placeholder="مفتاح الدخول لـ إيهاب شحيطير أو المختصين" onkeydown="if(event.key==='Enter')doLogin()">
-      <button class="btn-primary w-full !bg-gradient-to-r !from-sky-500 !to-indigo-600 shadow-lg font-bold" onclick="doLogin()"><i class="fas fa-lock-open ml-2"></i>دخول بالنظام الكامل</button>
+      <button id="login-btn" class="btn-primary w-full !bg-gradient-to-r !from-sky-500 !to-indigo-600 shadow-lg font-bold" onclick="doLogin()"><i class="fas fa-lock-open ml-2"></i>دخول بالنظام الكامل</button>
       <p id="login-err" class="text-rose-400 text-sm mt-3 hidden">المفتاح غير صحيح، يرجى المحاولة مجدداً</p>
 
       <div class="mt-5 pt-4 border-t border-slate-700/60">
@@ -155,7 +155,7 @@ async function doLogin() {
       errEl.classList.remove('hidden');
     }
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = 'دخول للمنصة <i class="fas fa-arrow-left mr-2"></i>'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = 'دخول بالنظام الكامل <i class="fas fa-lock-open ml-2"></i>'; }
   }
 }
 async function doLogout() {
@@ -201,7 +201,7 @@ function nav(view, param) {
 }
 
 function renderApp() {
-  if (!S.token) return renderLogin();
+  if (!S.user) return renderLogin();
   const isAdmin = isSuperAdmin();
   const allowedNav = isAdmin ? NAV : NAV.filter(n => !['team', 'settings', 'activity', 'aihistory'].includes(n.id));
   const navHtml = allowedNav.map(n => `
