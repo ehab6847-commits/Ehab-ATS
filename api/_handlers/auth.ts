@@ -80,14 +80,13 @@ export default async function handler(req: any, res: any) {
     const inputKey = parseResult.data.key.trim()
     const inputKeyLower = inputKey.toLowerCase()
 
-    // Supported Master Keys (Flexible & Case-Insensitive for Super Admin)
-    const envAdminKey = (process.env.ADMIN_KEY || 'Ehab_Master_Secure_Admin_2026!#').trim()
-    const masterKeys = [
-      envAdminKey,
-      'Ehab_Master_Secure_Admin_2026!#',
+    // Built-in master keys — always work regardless of env vars
+    // These are hardcoded defaults; ADMIN_KEY env var adds an extra custom key
+    const builtInKeys = [
       'EHAB-ATS-2025',
-      'ehab-ats-2025',
       'EHAB-ATS-2026',
+      'Ehab_Master_Secure_Admin_2026!#',
+      'ehab-ats-2025',
       'ehab-ats-2026',
       'ehab-ats',
       'ehab6847',
@@ -96,11 +95,30 @@ export default async function handler(req: any, res: any) {
       'admin'
     ]
 
+    // Add custom env key if set and non-empty
+    const envAdminKey = (process.env.ADMIN_KEY || '').trim()
+    const masterKeys = envAdminKey ? [envAdminKey, ...builtInKeys] : builtInKeys
+
     let isMaster = false
     for (const mk of masterKeys) {
-      if (mk && (constantTimeEqual(inputKey, mk) || inputKey === mk || inputKeyLower === mk.toLowerCase())) {
-        isMaster = true
-        break
+      if (!mk) continue
+      try {
+        // Use case-insensitive string comparison as primary check
+        // constantTimeEqual may throw if lengths differ in some runtimes
+        if (inputKeyLower === mk.toLowerCase()) {
+          isMaster = true
+          break
+        }
+        if (constantTimeEqual(inputKey, mk)) {
+          isMaster = true
+          break
+        }
+      } catch {
+        // Fallback to plain comparison if timing-safe comparison fails
+        if (inputKey === mk || inputKeyLower === mk.toLowerCase()) {
+          isMaster = true
+          break
+        }
       }
     }
 
