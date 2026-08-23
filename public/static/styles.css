@@ -117,51 +117,64 @@ label.fld { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6p
   margin: 0 auto; box-shadow: 0 6px 30px rgba(15,23,42,.18); position: relative;
 }
 
+@page {
+  size: A4 portrait;
+  margin: 0; /* إلغاء هوامش المتصفح الرأسية والأفقية الافتراضية */
+}
+
 @media print {
   html, body {
+    width: 210mm !important;
+    height: 297mm !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
     color: #0f172a !important;
-    width: 210mm !important;
-    min-height: 297mm !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     color-adjust: exact !important;
   }
+
+  /* إخفاء واجهة التطبيق بالكامل */
   body * {
     visibility: hidden !important;
   }
-  #b-preview-wrap, #b-preview-wrap *, #print-area, #print-area * {
+
+  /* إظهار ورقة السيرة الذاتية فقط */
+  #cv-paper, #cv-paper *,
+  #b-preview-wrap, #b-preview-wrap *,
+  .cv-page, .cv-page *,
+  #print-area, #print-area * {
     visibility: visible !important;
   }
-  #b-preview-wrap, #print-area {
-    position: absolute !important;
-    top: 0 !important;
+
+  #cv-paper, #b-preview-wrap, .cv-page, #print-area {
+    position: fixed !important;
     left: 0 !important;
-    right: 0 !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: transparent !important;
-  }
-  .cv-page {
+    top: 0 !important;
     width: 210mm !important;
     min-height: 297mm !important;
-    margin: 0 auto !important;
+    max-height: 297mm !important;
+    margin: 0 !important;
+    padding: var(--cv-margin, 15mm) !important;
+    box-sizing: border-box !important;
     box-shadow: none !important;
     border: none !important;
+    transform: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     color-adjust: exact !important;
-    page-break-after: avoid;
-    break-after: avoid;
   }
-  @page {
-    size: A4 portrait;
-    margin: 0;
+
+  /* منع تقسيم الفقرات والعناوين بين الصفحات */
+  .cv-section, .cv-item, .cv-header {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
-  header, aside, .glass-strong, button, .no-print, #b-form, .modal, #sidebar, .print-banner {
+
+  header, aside, .glass-strong, .glass, button, .no-print, #b-form, .modal, .modal-backdrop, #sidebar, .print-banner {
     display: none !important;
   }
 }

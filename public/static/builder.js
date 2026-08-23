@@ -112,7 +112,7 @@ function renderBuilder() {
         <span id="b-save-ind" class="text-xs text-slate-400"><i class="fas fa-check"></i> محفوظ</span>
         
         <!-- Prominent Download & Share Buttons -->
-        <button class="btn-primary !bg-gradient-to-r !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 !py-1.5 !px-3.5 text-xs font-bold shadow-lg flex items-center gap-1.5 text-white" onclick="printResumePDF()" title="طباعة وحفظ PDF فوري كنص حقيقي عالي الدقة (نص حقيقي وليس صورة)"><i class="fas fa-file-pdf text-amber-300"></i><span>طباعة / تنزيل PDF</span></button>
+        <button id="download-pdf-btn" class="btn-primary !bg-gradient-to-r !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 !py-1.5 !px-3.5 text-xs font-bold shadow-lg flex items-center gap-1.5 text-white" onclick="exportToVectorPDF()" title="طباعة وحفظ PDF فوري كنص حقيقي عالي الدقة (نص حقيقي 100% Vector)"><i class="fas fa-file-pdf text-amber-300"></i><span>طباعة / تنزيل PDF</span></button>
         <button class="btn-ghost !bg-slate-800 hover:!bg-slate-700 !py-1.5 !px-3 text-xs font-semibold flex items-center gap-1.5 text-emerald-400 border border-emerald-500/30" onclick="bShareModal()" title="مشاركة السيرة عبر واتساب وفيسبوك وتيليجرام"><i class="fa-brands fa-whatsapp text-emerald-400 text-sm"></i><i class="fas fa-share-nodes text-sky-400"></i><span>مشاركة</span></button>
 
         <button class="btn-primary !bg-gradient-to-r !from-purple-600 !to-indigo-600 !py-1.5 !px-3 text-xs shadow-md" onclick="bOneShotAIModal()" title="ضع معلومات السيرة دفعة واحدة ليقوم الذكاء الاصطناعي بتعبئتها وتوليدها بنفس القالب المختار حالياً"><i class="fas fa-wand-magic-sparkles text-amber-300 ml-1"></i>توليد من نص</button>
@@ -1402,35 +1402,41 @@ async function generateDirectPDF() {
   }
 }
 
-function printResumePDF() {
-  if (!B || !B.data) return toast('لا توجد سيرة مفتوحة للطباعة والتنزيل', 'err');
-  closeModal();
+async function exportToVectorPDF() {
+  try {
+    closeModal();
+    if (!B || !B.data) return toast('لا توجد سيرة مفتوحة للطباعة والتنزيل', 'err');
 
-  // 1. Ensure preview is refreshed with current data and fonts
-  bPreview();
+    // 1. Ensure preview is refreshed with current data and customization
+    bPreview();
 
-  // 2. Set document title so browser print dialog automatically names the file to the candidate's name
-  const p = B.data.personal || {};
-  const prevTitle = document.title;
-  const candName = p.nameAr || p.nameEn || B.resume.title || 'Resume';
-  document.title = candName + ' - ATS CV';
+    // 2. Set document title so browser print dialog automatically names the file to the candidate's name
+    const p = B.data.personal || {};
+    const prevTitle = document.title;
+    const candName = p.nameAr || p.nameEn || B.resume.title || 'Resume';
+    document.title = candName + ' - ATS CV';
 
-  // 3. Ensure fonts are fully loaded before print dialog opens
-  const doPrint = () => {
+    // 3. التأكد من اكتمال تحميل جميع الخطوط في المتصفح لمنع تشوه النصوص
+    if (document.fonts) {
+      await document.fonts.ready;
+    }
+
+    // Small delay to ensure CSS layout reflow is complete
+    await new Promise(r => setTimeout(r, 150));
+
+    // 4. إطلاق الطباعة الفيكتورية الأصلية للنظام
     window.print();
+
     setTimeout(() => {
       document.title = prevTitle;
     }, 1000);
-  };
-
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
-      setTimeout(doPrint, 200);
-    });
-  } else {
-    setTimeout(doPrint, 200);
+  } catch (error) {
+    console.error("فشل إعداد مستند الطباعة:", error);
+    toast('حدث خطأ أثناء إعداد الطباعة', 'err');
   }
 }
+
+const printResumePDF = exportToVectorPDF;
 
 function bRenderTemplateCarouselCards(activeTpl) {
   return Object.entries(TEMPLATE_DEFS).map(([key, tpl]) => {
@@ -1591,5 +1597,6 @@ if (typeof window !== 'undefined') {
   window.runOneShotAI = runOneShotAI;
   window.bPDFEditorModal = bPDFEditorModal;
   window.printResumePDF = printResumePDF;
+  window.exportToVectorPDF = exportToVectorPDF;
   window.generateDirectPDF = generateDirectPDF;
 }
