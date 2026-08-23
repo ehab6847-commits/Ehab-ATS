@@ -1,0 +1,57 @@
+name: CI & DevSecOps Security Pipeline
+
+on:
+  push:
+    branches: [main, security/**]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    name: Build, Test & Security Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: ⚙️ Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+
+      - name: 📦 Install Root Dependencies
+        run: npm ci
+
+      - name: 📦 Install Frontend Dependencies
+        working-directory: ./frontend
+        run: npm ci
+
+      - name: 🔍 Secret Scanning (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
+
+      - name: 🧹 Code Lint
+        run: npm run lint
+
+      - name: 🔎 TypeScript Typecheck
+        run: npm run typecheck
+
+      - name: 🧪 Security & Automated Unit Tests
+        run: npm test
+        env:
+          ADMIN_KEY: 'Secr3t_Adm1n_CI_Test_Key_2026!'
+          SESSION_SECRET: 'ci-jwt-test-secret-key-32characters!'
+          NODE_ENV: 'test'
+
+      - name: 🏗️ Production Build
+        run: npm run build
+
+      - name: 🛡️ NPM Audit Check
+        run: npm audit --audit-level=critical
+        continue-on-error: true

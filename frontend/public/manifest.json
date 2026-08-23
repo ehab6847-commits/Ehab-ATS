@@ -1,0 +1,70 @@
+{
+  "id": "/",
+  "name": "CV-ATS — ATS-Friendly Resume Builder",
+  "short_name": "CV-ATS",
+  "description": "منصة CV-ATS لتوليد وفحص السيرة الذاتية الاحترافية المتوافقة مع أنظمة ATS",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "window-controls-overlay"
+  ],
+  "background_color": "#0f172a",
+  "theme_color": "#0284c7",
+  "orientation": "portrait-primary",
+  "categories": [
+    "productivity",
+    "business",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/static/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/static/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "إنشاء سيرة جديدة",
+      "short_name": "سيرة جديدة",
+      "description": "إنشاء سيرة ذاتية جديدة بالذكاء الاصطناعي",
+      "url": "/?action=new_resume",
+      "icons": [{ "src": "/static/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "فاحص ATS الذكي",
+      "short_name": "فاحص ATS",
+      "description": "فحص توافق السيرة مع أنظمة التوظيف",
+      "url": "/?view=ats",
+      "icons": [{ "src": "/static/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

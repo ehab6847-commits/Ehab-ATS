@@ -1,370 +1,37 @@
-/* ============ Ehab ATS - SPA Core (app.js) ============ */
+/* ============ Ehab ATS - Secure SPA Core (app.js) ============ */
 const S = {
-  token: localStorage.getItem('ehab_token') || '',
-  role: localStorage.getItem('ehab_user_role') || (localStorage.getItem('ehab_token')?.includes('admin') ? 'super_admin' : 'specialist'),
-  name: localStorage.getItem('ehab_user_name') || 'إيهاب شحيطير (Super Admin)',
+  user: null,
+  role: 'specialist',
+  name: '',
   view: 'dashboard',
   viewParam: null,
   dark: localStorage.getItem('ehab_dark') === '1'
 };
 if (S.dark) document.documentElement.classList.add('dark');
 
-const api = axios.create({ baseURL: '/api' });
-
-/* ============ Client-Side API Mock Interceptor for Vercel Free Hosting ============ */
-const CLIENT_STORAGE_KEYS = {
-  resumes: 'ehab_resumes_db',
-  clients: 'ehab_clients_db',
-  specialists: 'ehab_specialists_db',
-  activity: 'ehab_activity_db',
-  aiHistory: 'ehab_ai_history_db',
-  covers: 'ehab_covers_db'
-};
-
-function getLocal(key, def = []) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : def;
-  } catch { return def; }
-}
-
-function setLocal(key, val) {
-  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
-}
-
-function logLocalActivity(action, entity, entityId, details, userCustom) {
-  const act = getLocal(CLIENT_STORAGE_KEYS.activity);
-  const userName = (userCustom && userCustom.name) || S.name || localStorage.getItem('ehab_user_name') || 'إيهاب شحيطير (Super Admin)';
-  const userRole = (userCustom && userCustom.role) || S.role || localStorage.getItem('ehab_user_role') || 'super_admin';
-  const sps = getLocal(CLIENT_STORAGE_KEYS.specialists, DEFAULT_SPECIALISTS);
-  const sp = sps.find(x => x.name === userName || (userName.includes('إيهاب') && x.id === 1));
-  const userId = (userCustom && userCustom.id) || (sp ? sp.id : (userRole === 'super_admin' ? 1 : 2));
-
-  // Update specialist's last_active timestamp
-  if (sp) {
-    sp.last_active = new Date().toISOString();
-    setLocal(CLIENT_STORAGE_KEYS.specialists, sps);
-  }
-
-  act.unshift({
-    id: Date.now(),
-    user_id: userId,
-    user_name: userName,
-    user_role: userRole,
-    action,
-    entity,
-    entity_id: entityId,
-    details,
-    created_at: new Date().toISOString()
-  });
-  setLocal(CLIENT_STORAGE_KEYS.activity, act);
-}
-
-const DEFAULT_SPECIALISTS = [
-  { id: 1, name: 'إيهاب شحيطير (Super Admin & المالك الرئيسي)', email: 'ehab@ehabats.com', phone: '0501234567', role: 'المالك والمدير الرئيسي (Super Admin)', access_key: 'wuda5U9u_Yk', status: 'active', created_at: '2026-01-01T00:00:00.000Z', last_active: new Date().toISOString() },
-  { id: 2, name: 'يزن سمير', email: 'yazan@ehabats.com', phone: '', role: 'مختص سير ذاتية معتمد (1)', access_key: 'sp_yzn_892k', status: 'active', created_at: '2026-01-01T00:00:00.000Z', last_active: new Date().toISOString() },
-  { id: 3, name: 'الشيخ غانم', email: 'ghanem@ehabats.com', phone: '', role: 'مختص استشارات مهنية وسير (2)', access_key: 'sp_ghnm_437m', status: 'active', created_at: '2026-01-01T00:00:00.000Z', last_active: new Date().toISOString() },
-  { id: 4, name: 'شهاب احمد عبدالله', email: 'shehab@ehabats.com', phone: '', role: 'مختص صياغة ومراجعة سير ATS (3)', access_key: 'sp_shhb_651v', status: 'active', created_at: '2026-01-01T00:00:00.000Z', last_active: new Date().toISOString() },
-  { id: 5, name: 'المهندس نصر', email: 'nasr@ehabats.com', phone: '', role: 'مختص هندسي وتقني (4)', access_key: 'sp_nsr_928t', status: 'active', created_at: '2026-01-01T00:00:00.000Z', last_active: new Date().toISOString() },
-  { id: 6, name: 'مختص 5 (متاح للتعيين)', email: 'slot5@ehabats.com', phone: '', role: 'مختص سير ذاتية (5)', access_key: 'sp_usr5_174w', status: 'active', created_at: '2026-01-01T00:00:00.000Z', last_active: new Date().toISOString() }
-];
-
-function ensureSpecialistsList() {
-  let list = getLocal(CLIENT_STORAGE_KEYS.specialists, []);
-  if (!list || list.length < 5) {
-    setLocal(CLIENT_STORAGE_KEYS.specialists, DEFAULT_SPECIALISTS);
-    return DEFAULT_SPECIALISTS;
-  }
-  // Ensure default specialists are present with their exact access keys
-  DEFAULT_SPECIALISTS.forEach(defSp => {
-    const idx = list.findIndex(x => x.id === defSp.id || x.access_key === defSp.access_key);
-    if (idx === -1) {
-      list.push(defSp);
-    } else {
-      list[idx] = { ...defSp, ...list[idx], access_key: defSp.access_key };
-    }
-  });
-  setLocal(CLIENT_STORAGE_KEYS.specialists, list);
-  return list;
-}
-
-ensureSpecialistsList();
-if (!localStorage.getItem(CLIENT_STORAGE_KEYS.clients)) {
-  setLocal(CLIENT_STORAGE_KEYS.clients, [
-    { id: 1, name: 'سارة خالد المنصور', phone: '0501122334', email: 'sara@example.com', city: 'الرياض', university: 'جامعة الملك سعود', major: 'إدارة أعمال', job_target: 'مديرة مشاريع PMP', notes: 'عميلة VIP', tags: '["VIP","تسليم سريع"]', created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
-  ]);
-}
-if (!localStorage.getItem(CLIENT_STORAGE_KEYS.resumes)) {
-  setLocal(CLIENT_STORAGE_KEYS.resumes, [
-    {
-      id: 1, client_id: 1, client_name: 'سارة خالد المنصور', title: 'سيرة ذاتية — مديرة مشاريع', language: 'ar', template: 'ats1',
-      data: JSON.stringify({ personal: { nameAr: 'سارة خالد المنصور', titleAr: 'مديرة مشاريع احترافية PMP', email: 'sara@example.com', phone: '0501122334', cityAr: 'الرياض' }, sections: [{ id: 's1', type: 'summary', titleAr: 'الملخص المهني', textAr: 'مديرة مشاريع حاصلة على PMP بخبرة أكثر من 6 سنوات في تحويل الأفكار الاستراتيجية إلى مشاريع ناجحة.', visible: true }] }),
-      customization: JSON.stringify({ primaryColor: '#111827', fontSize: 14 }),
-      status: 'final', is_favorite: 1, ats_score: 92, public_slug: 'sara-pm-2026', created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-    }
-  ]);
-}
-if (!localStorage.getItem(CLIENT_STORAGE_KEYS.activity)) {
-  setLocal(CLIENT_STORAGE_KEYS.activity, [
-    { id: 1, action: 'login', entity: 'admin', entity_id: 1, details: 'دخول المالك والمدير الرئيسي (إيهاب شحيطير)', user_name: 'إيهاب شحيطير (Super Admin)', user_role: 'super_admin', created_at: new Date().toISOString() },
-    { id: 2, action: 'create', entity: 'resume', entity_id: 1, details: 'إنشاء سيرة ذاتية جديدة بالذكاء الاصطناعي', user_name: 'إيهاب شحيطير (Super Admin)', user_role: 'super_admin', created_at: new Date().toISOString() }
-  ]);
-}
-
-api.defaults.adapter = async function (config) {
-  const url = (config.url || '').replace(/^\/api/, '');
-  const method = (config.method || 'get').toLowerCase();
-  const body = config.data ? (typeof config.data === 'string' ? JSON.parse(config.data) : config.data) : {};
-
-  // Auth login
-  if (url === '/auth/login' && method === 'post') {
-    const key = (body.key || '').trim();
-    if (key === 'wuda5U9u_Yk') {
-      logLocalActivity('login', 'admin', 1, 'دخول المالك والمدير الرئيسي (إيهاب شحيطير)', { name: 'إيهاب شحيطير (Super Admin)', role: 'super_admin', id: 1 });
-      return { data: { token: 'token_admin_' + Date.now(), role: 'super_admin', name: 'إيهاب شحيطير (Super Admin)' }, status: 200, headers: {}, config };
-    }
-    const sps = getLocal(CLIENT_STORAGE_KEYS.specialists, DEFAULT_SPECIALISTS);
-    const sp = sps.find(x => x.access_key === key && x.status === 'active');
-    if (sp) {
-      logLocalActivity('login', 'specialist', sp.id, `دخول المختص: ${sp.name}`, { name: sp.name, role: 'specialist', id: sp.id });
-      return { data: { token: 'token_sp_' + Date.now(), role: 'specialist', name: sp.name }, status: 200, headers: {}, config };
-    }
-    throw { response: { status: 401, data: { error: 'المفتاح غير صحيح أو الحساب مجمد' } } };
-  }
-
-  // Admin-only endpoints check
-  if (url === '/specialists' || url.startsWith('/specialists/') || url === '/settings' || url.startsWith('/settings/') || url === '/activity' || url === '/ai-history' || url === '/ai/history') {
-    const currentRole = S.role || localStorage.getItem('ehab_user_role');
-    const currentTok = S.token || localStorage.getItem('ehab_token') || '';
-    const isAdmin = currentRole === 'super_admin' || currentTok.includes('admin');
-    if (!isAdmin) {
-      throw { response: { status: 403, data: { error: 'غير مصرح بالوصول: خاص بمدير النظام فقط (Super Admin)' } } };
-    }
-  }
-
-  // Stats
-  if (url === '/stats' && method === 'get') {
-    const cls = getLocal(CLIENT_STORAGE_KEYS.clients);
-    const rs = getLocal(CLIENT_STORAGE_KEYS.resumes);
-    const ai = getLocal(CLIENT_STORAGE_KEYS.aiHistory);
-    return {
-      data: {
-        clients: cls.length, resumes: rs.length, drafts: rs.filter(r => r.status === 'draft').length,
-        finals: rs.filter(r => r.status === 'final').length, favorites: rs.filter(r => r.is_favorite).length,
-        ai_calls: ai.length || 12, recent: rs.slice(0, 5)
-      }, status: 200, headers: {}, config
-    };
-  }
-
-  // Specialists
-  if (url === '/specialists') {
-    if (method === 'get') return { data: getLocal(CLIENT_STORAGE_KEYS.specialists), status: 200, headers: {}, config };
-    if (method === 'post') {
-      const sps = getLocal(CLIENT_STORAGE_KEYS.specialists);
-      const newSp = {
-        id: Date.now(), name: body.name || 'مختص جديد', email: body.email || '', phone: body.phone || '',
-        role: body.role || 'مختص سير ذاتية', access_key: 'sp_' + Math.random().toString(36).slice(2, 10),
-        status: 'active', created_at: new Date().toISOString(), last_active: new Date().toISOString()
-      };
-      sps.unshift(newSp);
-      setLocal(CLIENT_STORAGE_KEYS.specialists, sps);
-      logLocalActivity('create', 'specialist', newSp.id, `إضافة مختص: ${newSp.name}`);
-      return { data: newSp, status: 200, headers: {}, config };
-    }
-  }
-  if (url.startsWith('/specialists/')) {
-    const parts = url.split('/');
-    const spId = Number(parts[2]);
-    const sps = getLocal(CLIENT_STORAGE_KEYS.specialists);
-    if (parts[3] === 'status' && method === 'put') {
-      const sp = sps.find(x => x.id === spId);
-      if (sp) { sp.status = body.status; setLocal(CLIENT_STORAGE_KEYS.specialists, sps); }
-      return { data: { ok: true }, status: 200, headers: {}, config };
-    }
-    if (method === 'delete') {
-      setLocal(CLIENT_STORAGE_KEYS.specialists, sps.filter(x => x.id !== spId));
-      return { data: { ok: true }, status: 200, headers: {}, config };
-    }
-  }
-
-  // Activity Log
-  if (url === '/activity' && method === 'get') {
-    return { data: getLocal(CLIENT_STORAGE_KEYS.activity), status: 200, headers: {}, config };
-  }
-
-  // AI History
-  if ((url === '/ai/history' || url === '/ai-history') && method === 'get') {
-    return { data: getLocal(CLIENT_STORAGE_KEYS.aiHistory, []), status: 200, headers: {}, config };
-  }
-
-  // Clients
-  if (url.startsWith('/clients')) {
-    let cls = getLocal(CLIENT_STORAGE_KEYS.clients);
-    if (url === '/clients' && method === 'get') {
-      const q = (config.params && config.params.q) || '';
-      if (q) cls = cls.filter(c => (c.name || '').includes(q) || (c.phone || '').includes(q));
-      return { data: cls, status: 200, headers: {}, config };
-    }
-    if (url === '/clients' && method === 'post') {
-      const newC = { id: Date.now(), name: body.name, phone: body.phone, email: body.email, city: body.city, university: body.university, major: body.major, job_target: body.job_target, notes: body.notes, tags: body.tags || '[]', created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
-      cls.unshift(newC);
-      setLocal(CLIENT_STORAGE_KEYS.clients, cls);
-      logLocalActivity('create', 'client', newC.id, `إضافة عميل: ${newC.name}`);
-      return { data: newC, status: 200, headers: {}, config };
-    }
-    const cId = Number(url.replace('/clients/', ''));
-    if (method === 'get') return { data: cls.find(x => x.id === cId) || {}, status: 200, headers: {}, config };
-    if (method === 'put') {
-      const idx = cls.findIndex(x => x.id === cId);
-      if (idx !== -1) { cls[idx] = { ...cls[idx], ...body, updated_at: new Date().toISOString() }; setLocal(CLIENT_STORAGE_KEYS.clients, cls); }
-      return { data: { ok: true }, status: 200, headers: {}, config };
-    }
-    if (method === 'delete') {
-      setLocal(CLIENT_STORAGE_KEYS.clients, cls.filter(x => x.id !== cId));
-      return { data: { ok: true }, status: 200, headers: {}, config };
-    }
-  }
-
-  // Resumes
-  if (url.startsWith('/resumes')) {
-    let rs = getLocal(CLIENT_STORAGE_KEYS.resumes);
-    if (url === '/resumes' && method === 'get') {
-      const q = (config.params && config.params.q) || '';
-      if (q) rs = rs.filter(r => (r.title || '').includes(q) || (r.client_name || '').includes(q));
-      return { data: rs, status: 200, headers: {}, config };
-    }
-    if (url === '/resumes' && method === 'post') {
-      const cls = getLocal(CLIENT_STORAGE_KEYS.clients);
-      const client = cls.find(c => c.id == body.client_id) || {};
-      const newR = {
-        id: Date.now(), client_id: body.client_id, client_name: client.name || 'عميل جديد', title: body.title || 'سيرة ذاتية جديدة',
-        language: body.language || 'ar', template: body.template || 'ats1',
-        data: body.data || JSON.stringify({ personal: { nameAr: client.name || 'الاسم الكامل', titleAr: client.job_target || 'المسمى الوظيفي', email: client.email || '', phone: client.phone || '', cityAr: client.city || '' }, sections: [{ id: 's1', type: 'summary', titleAr: 'الملخص المهني', textAr: 'نبذة عن الخبرة والمهارات.', visible: true }] }),
-        customization: body.customization || '{}', status: 'draft', is_favorite: 0, ats_score: 85, public_slug: 'cv-' + Math.random().toString(36).slice(2, 9),
-        created_by: S.name || localStorage.getItem('ehab_user_name') || 'إيهاب شحيطير (Super Admin)',
-        created_by_role: S.role || localStorage.getItem('ehab_user_role') || 'super_admin',
-        created_at: new Date().toISOString(), updated_at: new Date().toISOString()
-      };
-      rs.unshift(newR);
-      setLocal(CLIENT_STORAGE_KEYS.resumes, rs);
-      logLocalActivity('create', 'resume', newR.id, `إنشاء سيرة ذاتية: ${newR.title}`);
-      return { data: newR, status: 200, headers: {}, config };
-    }
-
-    const rParts = url.split('/');
-    const rId = Number(rParts[2]);
-    const rObj = rs.find(x => x.id === rId);
-
-    if (rParts[3] === 'versions') {
-      return { data: [{ id: 1, resume_id: rId, note: 'النسخة المحفوظة', created_at: new Date().toISOString() }], status: 200, headers: {}, config };
-    }
-    if (rParts[3] === 'duplicate' && method === 'post') {
-      if (rObj) {
-        const dup = { ...rObj, id: Date.now(), title: rObj.title + ' (نسخة)', public_slug: 'cv-' + Math.random().toString(36).slice(2, 9), created_by: S.name || localStorage.getItem('ehab_user_name') || rObj.created_by || 'إيهاب شحيطير', created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
-        rs.unshift(dup);
-        setLocal(CLIENT_STORAGE_KEYS.resumes, rs);
-      }
-      return { data: { ok: true }, status: 200, headers: {}, config };
-    }
-    if (rParts[3] === 'favorite' && method === 'post') {
-      if (rObj) { rObj.is_favorite = rObj.is_favorite ? 0 : 1; setLocal(CLIENT_STORAGE_KEYS.resumes, rs); }
-      return { data: { is_favorite: rObj ? rObj.is_favorite : 0 }, status: 200, headers: {}, config };
-    }
-    if (method === 'get') return { data: rObj || {}, status: 200, headers: {}, config };
-    if (method === 'put') {
-      const idx = rs.findIndex(x => x.id === rId);
-      if (idx !== -1) { rs[idx] = { ...rs[idx], ...body, updated_at: new Date().toISOString() }; setLocal(CLIENT_STORAGE_KEYS.resumes, rs); }
-      return { data: { ok: true }, status: 200, headers: {}, config };
-    }
-    if (method === 'delete') {
-      setLocal(CLIENT_STORAGE_KEYS.resumes, rs.filter(x => x.id !== rId));
-      return { data: { ok: true }, status: 200, headers: {}, config };
-    }
-  }
-
-  // Cover Letters
-  if (url.startsWith('/cover-letters')) {
-    let cvs = getLocal(CLIENT_STORAGE_KEYS.covers);
-    if (method === 'get') return { data: cvs, status: 200, headers: {}, config };
-    if (method === 'post') {
-      const newCv = { id: Date.now(), client_id: body.client_id, resume_id: body.resume_id, title: body.title || 'خطاب تقديم جديد', language: body.language || 'ar', content: body.content || '', created_at: new Date().toISOString() };
-      cvs.unshift(newCv);
-      setLocal(CLIENT_STORAGE_KEYS.covers, cvs);
-      return { data: newCv, status: 200, headers: {}, config };
-    }
-  }
-
-  // AI Generation (Offline Smart AI Engine)
-  if (url === '/ai/generate' && method === 'post') {
-    const task = body.task || 'full_resume';
-    const rawPrompt = body.prompt != null ? body.prompt : '';
-    const lang = body.language || 'ar';
-
-    const promptStr = typeof rawPrompt === 'string' ? rawPrompt : (typeof rawPrompt === 'object' ? JSON.stringify(rawPrompt) : String(rawPrompt));
-
-    // Strip out prompt instructions if present to isolate clean user text
-    let cleanPrompt = promptStr;
-    const matchQuotes = promptStr.match(/"([^"]{10,})"/);
-    if (matchQuotes) {
-      cleanPrompt = matchQuotes[1];
-    } else {
-      cleanPrompt = promptStr
-        .replace(/^استخرج ونظم[\s\S]*?:\s*/gi, '')
-        .replace(/\*\*تعليمات مهمة[\s\S]*$/gi, '')
-        .replace(/أرجع البيانات كـ JSON[\s\S]*$/gi, '')
-        .trim();
-    }
-    if (!cleanPrompt) cleanPrompt = promptStr;
-
-    let resultText = '';
-
-    if (window.smartAIEngine) {
-      if (task.startsWith('assist_')) {
-        const action = task.replace('assist_', '');
-        resultText = window.smartAIEngine.handleSmartAssist(action, cleanPrompt);
-      } else if (task === 'cover_letter') {
-        resultText = window.smartAIEngine.generateCoverLetterFromSmartEngine('المتقدم', cleanPrompt || 'مطور برمجيات', '', '', lang);
-      } else {
-        resultText = window.smartAIEngine.generateResumeFromSmartEngine(cleanPrompt || 'أخصائي', lang);
-      }
-    } else {
-      resultText = JSON.stringify({
-        personal: { nameAr: 'إيهاب شحيطير', nameEn: 'Ehab Shohaiter', titleAr: 'المالك والمدير الرئيسي — Super Admin', titleEn: 'Owner & Super Admin', email: 'ehab@ehabats.com', phone: '0501234567', cityAr: 'جدة', cityEn: 'Jeddah' },
-        sections: [
-          { id: 's1', type: 'summary', titleAr: 'الملخص المهني', titleEn: 'Professional Summary', textAr: 'مطور برمجيات بخبرة أكثر من 5 سنوات في بناء وتطوير التطبيقات السحابية والنظم الموزعة.', textEn: 'Full Stack Engineer with 5+ years of experience in building cloud applications.', visible: true },
-          { id: 's2', type: 'experience', titleAr: 'الخبرات العملية', titleEn: 'Work Experience', visible: true, items: [{ roleAr: 'مطور برمجيات أول', roleEn: 'Senior Software Engineer', orgAr: 'شركة التقنية المتقدمة', orgEn: 'Advanced Tech Co', start: '2021', end: 'الحالي', descAr: '• قمت بتطوير وإدارة المنصات السحابية بنجاح.\n• رفعت كفاءة النظام بنسبة 30%.', descEn: '• Developed high throughput microservices.\n• Improved performance by 30%.' }] },
-          { id: 's3', type: 'education', titleAr: 'التعليم', titleEn: 'Education', visible: true, items: [{ degreeAr: 'بكالوريوس علوم الحاسب', degreeEn: 'Bachelor of Computer Science', schoolAr: 'جامعة الملك سعود', schoolEn: 'King Saud University', year: '2020', gpa: '4.8 / 5' }] },
-          { id: 's4', type: 'skills', titleAr: 'المهارات', titleEn: 'Skills', visible: true, items: [{ nameAr: 'تطوير البرمجيات (Full Stack)', nameEn: 'Full Stack Development', level: 5 }, { nameAr: 'إدارة قواعد البيانات', nameEn: 'Database Management', level: 4 }] },
-          { id: 's5', type: 'languages', titleAr: 'اللغات', titleEn: 'Languages', visible: true, items: [{ nameAr: 'العربية', nameEn: 'Arabic', levelAr: 'اللغة الأم', levelEn: 'Native' }, { nameAr: 'الإنجليزية', nameEn: 'English', levelAr: 'متقدم', levelEn: 'Full Professional' }] }
-        ]
-      });
-    }
-
-    const safeResultText = typeof resultText === 'string' ? resultText : JSON.stringify(resultText || '');
-
-    const aiHist = getLocal(CLIENT_STORAGE_KEYS.aiHistory);
-    aiHist.unshift({ id: Date.now(), provider: 'Smart AI Engine 🚀', task, prompt: promptStr.slice(0, 100), response: safeResultText.slice(0, 200), created_at: new Date().toISOString() });
-    setLocal(CLIENT_STORAGE_KEYS.aiHistory, aiHist);
-
-    logLocalActivity('ai_generate', 'ai', body.resume_id || null, `توليد الذكاء الاصطناعي: ${task}`);
-    return { data: { text: safeResultText, provider: 'Smart AI Engine 🚀' }, status: 200, headers: {}, config };
-  }
-
-  return { data: { ok: true }, status: 200, headers: {}, config };
-};
-
-api.interceptors.request.use(cfg => { if (S.token) cfg.headers.Authorization = 'Bearer ' + S.token; return cfg; });
-api.interceptors.response.use(r => r, err => {
-  if (err.response && err.response.status === 401) { localStorage.removeItem('ehab_token'); S.token = ''; renderLogin(); }
-  return Promise.reject(err);
+const api = axios.create({
+  baseURL: '/api',
+  withCredentials: true
 });
+
+api.interceptors.response.use(
+  r => r,
+  err => {
+    if (err.response && err.response.status === 401) {
+      S.user = null;
+      S.role = 'specialist';
+      S.name = '';
+      if (!new URLSearchParams(window.location.search).get('cv')) {
+        renderLogin();
+      }
+    }
+    return Promise.reject(err);
+  }
+);
 
 /* ---------- helpers ---------- */
 function isSuperAdmin() {
-  const tok = S.token || localStorage.getItem('ehab_token') || '';
-  const role = S.role || localStorage.getItem('ehab_user_role') || '';
-  const name = S.name || localStorage.getItem('ehab_user_name') || '';
-  return role === 'super_admin' || tok.includes('admin') || (name.includes('إيهاب') && name.includes('Super'));
+  return S.role === 'super_admin';
 }
 function el(id) { return document.getElementById(id); }
 function h(html) { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; }
@@ -465,70 +132,41 @@ async function doLogin() {
   const key = (el('login-key') ? el('login-key').value : '').trim();
   if (!key) return;
 
-  const validAdminKey = 'wuda5U9u_Yk';
+  const btn = el('login-btn');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin ml-2"></i>جاري التحقق...'; }
+  const errEl = el('login-err');
+  if (errEl) errEl.classList.add('hidden');
 
-  // 1. Super Admin key check
-  if (key === validAdminKey) {
-    const token = 'ehab_admin_token_' + Date.now();
-    S.token = token;
-    S.role = 'super_admin';
-    S.name = 'إيهاب شحيطير (Super Admin)';
-    localStorage.setItem('ehab_token', token);
-    localStorage.setItem('ehab_user_role', 'super_admin');
-    localStorage.setItem('ehab_user_name', 'إيهاب شحيطير (Super Admin)');
-    S.view = 'dashboard';
-    renderApp();
-    toast('أهلاً بك يا إيهاب شحيطير (Super Admin — المالك والمدير الرئيسي) 👋');
-    return;
-  }
-
-  // 2. Exact Specialist key match check
-  const sps = getLocal(CLIENT_STORAGE_KEYS.specialists, DEFAULT_SPECIALISTS);
-  const matched = sps.find(x => x.access_key === key && x.status === 'active');
-  if (matched) {
-    const token = 'ehab_sp_token_' + Date.now();
-    S.token = token;
-    S.role = 'specialist';
-    S.name = matched.name;
-    localStorage.setItem('ehab_token', token);
-    localStorage.setItem('ehab_user_role', 'specialist');
-    localStorage.setItem('ehab_user_name', matched.name);
-    S.view = 'dashboard';
-    renderApp();
-    toast(`مرحباً بك يا ${matched.name}! تم تسجيل الدخول بنجاح 👋`);
-    return;
-  }
-
-  // 3. Fallback attempt via API if backend is active
   try {
-    const { data } = await axios.post('/api/auth/login', { key });
-    if (data && data.token) {
-      S.token = data.token;
-      S.role = data.role || 'specialist';
-      S.name = data.name || (data.role === 'super_admin' ? 'إيهاب شحيطير (Super Admin)' : 'مختص معتمد');
-      localStorage.setItem('ehab_token', data.token);
-      localStorage.setItem('ehab_user_role', S.role);
-      localStorage.setItem('ehab_user_name', S.name);
+    const { data } = await api.post('/auth/login', { key });
+    if (data && data.success && data.user) {
+      S.user = data.user;
+      S.role = data.user.role;
+      S.name = data.user.name;
       S.view = 'dashboard';
       renderApp();
-      toast(`أهلاً بك يا ${S.name} 👋`);
+      toast('أهلاً بك يا ' + esc(S.name) + ' 👋');
       return;
     }
-  } catch (e) {
-    if (el('login-err')) el('login-err').classList.remove('hidden');
-    return;
+  } catch (err) {
+    const msg = err.response?.data?.message || 'مفتاح الدخول غير صحيح أو الحساب مجمد';
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    }
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = 'دخول للمنصة <i class="fas fa-arrow-left mr-2"></i>'; }
   }
-
-  if (el('login-err')) el('login-err').classList.remove('hidden');
 }
-function doLogout() {
-  localStorage.removeItem('ehab_token');
-  localStorage.removeItem('ehab_user_role');
-  localStorage.removeItem('ehab_user_name');
-  S.token = '';
+async function doLogout() {
+  try {
+    await api.post('/auth/logout');
+  } catch {}
+  S.user = null;
   S.role = 'specialist';
   S.name = '';
   renderLogin();
+  toast('تم تسجيل الخروج بنجاح', 'info');
 }
 
 /* ---------- nav / shell ---------- */
@@ -1454,11 +1092,11 @@ async function viewSettings() {
   let st = {};
   try { st = (await api.get('/settings')).data; } catch (e) {}
   el('main').innerHTML = `
-    <h2 class="text-xl font-bold mb-4"><i class="fas fa-gear text-slate-400 ml-2"></i>الإعدادات</h2>
+    <h2 class="text-xl font-bold mb-4"><i class="fas fa-gear text-slate-400 ml-2"></i>إعدادات النظام والأمان</h2>
     <div class="grid lg:grid-cols-2 gap-4">
       <div class="glass rounded-2xl p-5">
-        <h3 class="font-bold mb-3"><i class="fas fa-robot text-violet-400 ml-1"></i> مفاتيح ومزوّد الذكاء الاصطناعي</h3>
-        <p class="text-xs text-slate-400 mb-4">المفاتيح تتخزن بأمان. يمكنك اختيار المحرك الذكي الداخلي كـ مجاني ومستقر 100%، أو إدخال مفتاح API خارجي (DeepSeek / Gemini).</p>
+        <h3 class="font-bold mb-3"><i class="fas fa-robot text-violet-400 ml-1"></i> مزوّد الذكاء الاصطناعي</h3>
+        <p class="text-xs text-slate-400 mb-4">يتم استخدام المحرك الذكي الداخلي كـ مجاني ومستقر 100%، أو ربط الذكاء الاصطناعي السحابي.</p>
         <div class="space-y-3">
           <div><label class="fld">المزوّد الافتراضي</label>
             <select id="set-provider" class="input-field">
@@ -1466,11 +1104,8 @@ async function viewSettings() {
               <option value="deepseek" ${st.ai_provider === 'deepseek' ? 'selected' : ''}>DeepSeek API (السحابي)</option>
               <option value="gemini" ${st.ai_provider === 'gemini' ? 'selected' : ''}>Gemini API (السحابي)</option>
             </select>
-            <p class="text-xs text-emerald-400 mt-1"><i class="fas fa-shield-check ml-1"></i> إذا حدث أي انقطاع أو انتهت حصة الـ API الخارجي، يتحول النظام فوراً للمحرك الذكي التلقائي.</p></div>
-          <div><label class="fld"><i class="fas fa-key ml-1"></i> DeepSeek API Key (اختياري)</label>
-            <input id="set-deepseek" type="text" class="input-field" dir="ltr" placeholder="sk-..." value="${esc(st.deepseek_api_key || '')}"></div>
-          <div><label class="fld"><i class="fas fa-key ml-1"></i> Gemini API Key (اختياري)</label>
-            <input id="set-gemini" type="text" class="input-field" dir="ltr" placeholder="AIza..." value="${esc(st.gemini_api_key || '')}"></div>
+            <p class="text-xs text-emerald-400 mt-2"><i class="fas fa-shield-check ml-1"></i> مفاتيح API تدار بأمان تام عبر متغيرات البيئة في الخادم (Environment Variables) لحماية حسابك ورصيدك من أي تسريب.</p>
+          </div>
         </div>
         <div class="flex gap-2 mt-4">
           <button class="btn-primary flex-1" onclick="saveSettings()"><i class="fas fa-save ml-1"></i>حفظ الإعدادات</button>
@@ -1479,15 +1114,12 @@ async function viewSettings() {
         <div id="ai-test-result" class="text-xs text-slate-400 mt-3"></div>
       </div>
       <div class="glass rounded-2xl p-5">
-        <h3 class="font-bold mb-3"><i class="fas fa-circle-info text-sky-400 ml-1"></i> عن منصة Ehab ATS</h3>
-        <div class="space-y-2 text-sm text-slate-400">
-          <p><i class="fas fa-check text-emerald-400 ml-1"></i> Ehab ATS — منصة توليد السير الذاتية الاحترافية</p>
-          <p><i class="fas fa-check text-emerald-400 ml-1"></i> نظام المحرك الذكي المزدوج (Cloud + Local Smart AI Engine)</p>
-          <p><i class="fas fa-check text-emerald-400 ml-1"></i> 15 قالب ATS متوافق مع أنظمة الفرز الآلي</p>
-          <p><i class="fas fa-check text-emerald-400 ml-1"></i> دعم كامل باللغة العربية والإنجليزية وثنائي اللغة</p>
-          <p><i class="fas fa-check text-emerald-400 ml-1"></i> فاحص وتحليل مؤشرات ATS بدقة من 100</p>
-          <p><i class="fas fa-check text-emerald-400 ml-1"></i> تصدير متعدد: PDF (A4), DOCX (Word), JSON, TXT</p>
-          <p><i class="fas fa-check text-emerald-400 ml-1"></i> حفظ وتوليد كود QR للسير الذاتية والصفحات العامة</p>
+        <h3 class="font-bold mb-3"><i class="fas fa-shield-halved text-emerald-400 ml-1"></i> حالة الأمان والحماية</h3>
+        <div class="space-y-2 text-sm text-slate-300">
+          <p><i class="fas fa-check-circle text-emerald-400 ml-1"></i> الجلسات محمية بـ HttpOnly & Secure Cookies</p>
+          <p><i class="fas fa-check-circle text-emerald-400 ml-1"></i> تجزئة كلمات المرور عبر خوارزميات PBKDF2 المشفرة</p>
+          <p><i class="fas fa-check-circle text-emerald-400 ml-1"></i> رؤوس الحماية مفعلة (CSP, X-Content-Type, X-Frame-Options)</p>
+          <p><i class="fas fa-check-circle text-emerald-400 ml-1"></i> جدار حماية لمنع هجمات التخمين (Rate Limiting)</p>
         </div>
       </div>
     </div>`;
@@ -1495,11 +1127,9 @@ async function viewSettings() {
 
 async function saveSettings() {
   const body = {
-    deepseek_api_key: el('set-deepseek').value.trim(),
-    gemini_api_key: el('set-gemini').value.trim(),
     ai_provider: el('set-provider').value
   };
-  try { await api.put('/settings', body); toast('الإعدادات اتحفظت ✅'); viewSettings(); }
+  try { await api.put('/settings', body); toast('تم حفظ الإعدادات بنجاح ✅'); viewSettings(); }
   catch (e) { toast('مشكلة في الحفظ', 'err'); }
 }
 
@@ -1982,49 +1612,23 @@ async function renderPublicResumeView(slug) {
   };
 }
 
-(function checkDirectKeyAccess() {
-  const params = new URLSearchParams(window.location.search);
-  const key = params.get('key') || params.get('auth') || params.get('token');
-  if (key) {
-    const cleanKey = key.trim();
-    if (cleanKey === 'wuda5U9u_Yk') {
-      const mockToken = 'ehab_admin_token_' + Date.now();
-      S.token = mockToken;
-      S.role = 'super_admin';
-      S.name = 'إيهاب شحيطير (Super Admin)';
-      localStorage.setItem('ehab_token', mockToken);
-      localStorage.setItem('ehab_user_role', 'super_admin');
-      localStorage.setItem('ehab_user_name', 'إيهاب شحيطير (Super Admin)');
-      history.replaceState(null, '', window.location.pathname);
-      toast('أهلاً بك يا إيهاب شحيطير (Super Admin — المالك والمدير الرئيسي) 👋');
-    } else {
-      const sps = getLocal(CLIENT_STORAGE_KEYS.specialists, DEFAULT_SPECIALISTS);
-      const matched = sps.find(x => x.access_key === cleanKey && x.status === 'active');
-      if (matched) {
-        const mockToken = 'ehab_sp_token_' + Date.now();
-        S.token = mockToken;
-        S.role = 'specialist';
-        S.name = matched.name;
-        localStorage.setItem('ehab_token', mockToken);
-        localStorage.setItem('ehab_user_role', 'specialist');
-        localStorage.setItem('ehab_user_name', matched.name);
-        history.replaceState(null, '', window.location.pathname);
-        toast(`مرحباً بك يا ${matched.name}! تم تسجيل الدخول المباشر للمنصة بنجاح ✅`);
-      } else {
-        history.replaceState(null, '', window.location.pathname);
-        toast('مفتاح الدخول غير صالح أو الحساب مجمد', 'err');
-      }
-    }
-  }
-})();
-
-function initAppBoot() {
+async function initAppBoot() {
   const params = new URLSearchParams(window.location.search);
   const cvSlug = params.get('cv') || params.get('view');
   if (cvSlug) {
     return renderPublicResumeView(cvSlug);
   }
-  S.token ? renderApp() : renderLogin();
+  try {
+    const { data } = await api.get('/auth/me');
+    if (data && data.authenticated && data.user) {
+      S.user = data.user;
+      S.role = data.user.role;
+      S.name = data.user.name;
+      renderApp();
+      return;
+    }
+  } catch {}
+  renderLogin();
 }
 
 document.addEventListener('DOMContentLoaded', initAppBoot);
