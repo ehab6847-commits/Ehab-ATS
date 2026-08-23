@@ -9,6 +9,19 @@ function generateSlug(): string {
   return 'cv_' + bytesToHex(randomBytes)
 }
 
+function normalizeResume(r: any) {
+  if (!r) return r
+  const dataVal = r.data || r.data_json || '{}'
+  const tplVal = r.template || r.template_id || 'ats1'
+  return {
+    ...r,
+    data: dataVal,
+    data_json: dataVal,
+    template: tplVal,
+    template_id: tplVal
+  }
+}
+
 export default async function handler(req: any, res: any) {
   if (applySecurityHeaders(req, res)) return
 
@@ -34,7 +47,7 @@ export default async function handler(req: any, res: any) {
     // Increment view count
     await db.prepare('UPDATE resumes SET views_count = views_count + 1 WHERE id = ?').bind(resume.id).run()
     res.statusCode = 200
-    return res.end(JSON.stringify(resume))
+    return res.end(JSON.stringify(normalizeResume(resume)))
   }
 
   // ==========================================================================
@@ -52,12 +65,12 @@ export default async function handler(req: any, res: any) {
         return res.end(JSON.stringify({ error: 'not_found', message: 'السيرة الذاتية غير موجودة' }))
       }
       res.statusCode = 200
-      return res.end(JSON.stringify(resume))
+      return res.end(JSON.stringify(normalizeResume(resume)))
     }
 
     const resumes = await db.prepare('SELECT * FROM resumes ORDER BY updated_at DESC').all()
     res.statusCode = 200
-    return res.end(JSON.stringify(resumes.results || []))
+    return res.end(JSON.stringify((resumes.results || []).map(normalizeResume)))
   }
 
   // 2. CREATE RESUME
@@ -75,7 +88,8 @@ export default async function handler(req: any, res: any) {
 
     const b = parseResult.data
     const slug = generateSlug()
-    const rawDataStr = typeof b.data === 'string' ? b.data : JSON.stringify(b.data)
+    const rawDataStr = typeof b.data === 'string' ? b.data : JSON.stringify(b.data || {})
+    const tpl = b.template_id || b.template || 'ats1'
 
     const r = await db.prepare(
       'INSERT INTO resumes (client_id, title, target_job, template_id, color_theme, language, data_json, share_slug, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
@@ -83,7 +97,7 @@ export default async function handler(req: any, res: any) {
       b.client_id || null,
       sanitizeString(b.title),
       sanitizeString(b.target_job || ''),
-      b.template_id || b.template || 'ats-classic',
+      tpl,
       b.color_theme || '#1e3a8a',
       b.language || 'ar',
       rawDataStr,
@@ -94,11 +108,15 @@ export default async function handler(req: any, res: any) {
     await logActivity('create', 'resume', r.meta.last_row_id, `إنشاء سيرة ذاتية: ${b.title}`, session.name, session.role, session.id)
 
     res.statusCode = 201
-    return res.end(JSON.stringify({
+    return res.end(JSON.stringify(normalizeResume({
       id: r.meta.last_row_id,
       share_slug: slug,
-      ...b
-    }))
+      ...b,
+      data: rawDataStr,
+      data_json: rawDataStr,
+      template: tpl,
+      template_id: tpl
+    })))
   }
 
   // 3. DUPLICATE RESUME
@@ -134,11 +152,14 @@ export default async function handler(req: any, res: any) {
     await logActivity('duplicate', 'resume', r.meta.last_row_id, `تكرار سيرة ذاتية: ${newTitle}`, session.name, session.role, session.id)
 
     res.statusCode = 201
-    return res.end(JSON.stringify({
+    return res.end(JSON.stringify(normalizeResume({
       id: r.meta.last_row_id,
       title: newTitle,
-      share_slug: newSlug
-    }))
+      share_slug: newSlug,
+      ...original,
+      data: original.data_json,
+      data_json: original.data_json
+    })))
   }
 
   // 4. UPDATE RESUME
@@ -160,14 +181,15 @@ export default async function handler(req: any, res: any) {
     }
 
     const b = parseResult.data
-    const rawDataStr = typeof b.data === 'string' ? b.data : JSON.stringify(b.data)
+    const rawDataStr = typeof b.data === 'string' ? b.data : JSON.stringify(b.data || {})
+    const tpl = b.template_id || b.template || 'ats1'
 
     await db.prepare(
       'UPDATE resumes SET title=?, target_job=?, template_id=?, color_theme=?, language=?, data_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?'
     ).bind(
       sanitizeString(b.title),
       sanitizeString(b.target_job || ''),
-      b.template_id || b.template || 'ats-classic',
+      tpl,
       b.color_theme || '#1e3a8a',
       b.language || 'ar',
       rawDataStr,
@@ -177,7 +199,14 @@ export default async function handler(req: any, res: any) {
     await logActivity('update', 'resume', Number(idParam), `تحديث سيرة ذاتية: ${b.title}`, session.name, session.role, session.id)
 
     res.statusCode = 200
-    return res.end(JSON.stringify({ id: Number(idParam), ...b }))
+    return res.end(JSON.stringify(normalizeResume({
+      id: Number(idParam),
+      ...b,
+      data: rawDataStr,
+      data_json: rawDataStr,
+      template: tpl,
+      template_id: tpl
+    })))
   }
 
   // 5. DELETE RESUME

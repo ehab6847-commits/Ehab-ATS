@@ -53,14 +53,17 @@ async function openBuilder(id) {
     const r = (await api.get('/resumes/' + id)).data;
     B.id = id;
     B.resume = r;
-    B.data = JSON.parse(r.data || '{}');
+    const rawData = r.data || r.data_json || '{}';
+    B.data = typeof rawData === 'object' ? rawData : JSON.parse(rawData);
     if (!B.data.personal) B.data = defaultResumeData();
     if (!B.data.sections) B.data.sections = [];
-    B.cust = JSON.parse(r.customization || '{}');
+    const rawCust = r.customization || '{}';
+    B.cust = typeof rawCust === 'object' ? rawCust : JSON.parse(rawCust);
+    B.resume.template = r.template || r.template_id || 'ats1';
     B.dirty = false;
     B.verCounter = 0;
     renderBuilder();
-  } catch (e) { toast('مش مش لاقي السيرة دي', 'err'); }
+  } catch (e) { toast('تعذر فتح السيرة الذاتية', 'err'); }
 }
 
 function renderBuilder() {
@@ -929,6 +932,7 @@ async function runOneShotAI() {
     bTouched();
     renderBuilderForm();
     bPreview();
+    await bSave();
     closeModal();
     toast('تم تعبئة وتوليد السيرة الذاتية بنجاح على القالب المختار ✅');
   } catch (e) {
