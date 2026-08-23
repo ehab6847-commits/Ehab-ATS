@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { api } from '../lib/apiClient'
-import { KeyRound, Lock, ShieldCheck, ArrowLeft, Loader2 } from 'lucide-react'
+import { KeyRound, Lock, ShieldCheck, ArrowLeft, Loader2, Eye, EyeOff } from 'lucide-react'
 import type { User } from '../../../shared/types'
 
 interface LoginModalProps {
@@ -9,6 +9,7 @@ interface LoginModalProps {
 
 export const LoginModal: React.FC<LoginModalProps> = ({ onLoginSuccess }) => {
   const [key, setKey] = useState('')
+  const [showKey, setShowKey] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -55,15 +56,25 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLoginSuccess }) => {
               <KeyRound className="w-4 h-4 text-sky-400" />
               <span>أدخل مفتاح الدخول المعتمد:</span>
             </label>
-            <input
-              type="password"
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-              placeholder="••••••••••••"
-              dir="ltr"
-              required
-              className="w-full px-4 py-3 bg-slate-950/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 text-sm font-mono tracking-widest"
-            />
+            <div className="relative">
+              <input
+                type={showKey ? 'text' : 'password'}
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+                placeholder="أدخل مفتاح الدخول أو كلمة المرور..."
+                dir="ltr"
+                required
+                className="w-full pl-10 pr-4 py-3 bg-slate-950/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-400 text-sm font-mono tracking-wider"
+              />
+              <button
+                type="button"
+                onClick={() => setShowKey(!showKey)}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors p-1"
+                title={showKey ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+              >
+                {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           {error && (
@@ -76,7 +87,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLoginSuccess }) => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 px-4 bg-gradient-to-r from-sky-500 via-indigo-600 to-blue-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-sky-500/20 transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-50"
+            className="w-full py-3 px-4 bg-gradient-to-r from-sky-500 via-indigo-600 to-blue-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-sky-500/20 transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-50 cursor-pointer"
           >
             {loading ? (
               <>

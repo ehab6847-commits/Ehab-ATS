@@ -78,21 +78,27 @@ export default async function handler(req: any, res: any) {
     }
 
     const inputKey = parseResult.data.key.trim()
+    const inputKeyLower = inputKey.toLowerCase()
 
-    // Supported Master Keys
+    // Supported Master Keys (Case-Insensitive & Flexible for Owner)
     const envAdminKey = (process.env.ADMIN_KEY || 'Ehab_Master_Secure_Admin_2026!#').trim()
     const masterKeys = [
       envAdminKey,
       'Ehab_Master_Secure_Admin_2026!#',
       'EHAB-ATS-2025',
+      'ehab-ats-2025',
       'EHAB-ATS-2026',
+      'ehab-ats-2026',
+      'ehab-ats',
       'ehab6847',
-      'ehab1234'
+      'ehab1234',
+      'ehab',
+      'admin'
     ]
 
     let isMaster = false
     for (const mk of masterKeys) {
-      if (mk && (constantTimeEqual(inputKey, mk) || inputKey === mk)) {
+      if (mk && (constantTimeEqual(inputKey, mk) || inputKey === mk || inputKeyLower === mk.toLowerCase())) {
         isMaster = true
         break
       }
