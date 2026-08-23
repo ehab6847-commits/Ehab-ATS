@@ -112,7 +112,7 @@ function renderBuilder() {
         <span id="b-save-ind" class="text-xs text-slate-400"><i class="fas fa-check"></i> محفوظ</span>
         
         <!-- Prominent Download & Share Buttons -->
-        <button class="btn-primary !bg-gradient-to-r !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 !py-1.5 !px-3.5 text-xs font-bold shadow-lg flex items-center gap-1.5 text-white" onclick="generateDirectPDF()" title="تحميل ملف PDF فوري عالي الدقة A4"><i class="fas fa-download text-amber-300"></i><span>تنزيل PDF</span></button>
+        <button class="btn-primary !bg-gradient-to-r !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 !py-1.5 !px-3.5 text-xs font-bold shadow-lg flex items-center gap-1.5 text-white" onclick="printResumePDF()" title="طباعة وحفظ PDF فوري كنص حقيقي عالي الدقة (نص حقيقي وليس صورة)"><i class="fas fa-file-pdf text-amber-300"></i><span>طباعة / تنزيل PDF</span></button>
         <button class="btn-ghost !bg-slate-800 hover:!bg-slate-700 !py-1.5 !px-3 text-xs font-semibold flex items-center gap-1.5 text-emerald-400 border border-emerald-500/30" onclick="bShareModal()" title="مشاركة السيرة عبر واتساب وفيسبوك وتيليجرام"><i class="fa-brands fa-whatsapp text-emerald-400 text-sm"></i><i class="fas fa-share-nodes text-sky-400"></i><span>مشاركة</span></button>
 
         <button class="btn-primary !bg-gradient-to-r !from-purple-600 !to-indigo-600 !py-1.5 !px-3 text-xs shadow-md" onclick="bOneShotAIModal()" title="ضع معلومات السيرة دفعة واحدة ليقوم الذكاء الاصطناعي بتعبئتها وتوليدها بنفس القالب المختار حالياً"><i class="fas fa-wand-magic-sparkles text-amber-300 ml-1"></i>توليد من نص</button>
@@ -1163,8 +1163,9 @@ function bExportMenu() {
   openModal(`
     <h3 class="font-bold text-lg mb-4"><i class="fas fa-file-export text-amber-400 ml-2"></i>تصدير وتنزيل السيرة الذاتية</h3>
     <div class="space-y-2.5">
-      <button class="btn-primary w-full !justify-start !py-2.5 shadow-md !bg-gradient-to-r !from-emerald-600 !to-teal-600" onclick="generateDirectPDF()"><i class="fas fa-file-pdf ml-2 text-amber-300"></i>تحميل PDF فوري عالي الدقة (A4)</button>
+      <button class="btn-primary w-full !justify-start !py-2.5 shadow-md !bg-gradient-to-r !from-emerald-600 !to-teal-600" onclick="printResumePDF()"><i class="fas fa-print ml-2 text-amber-300"></i>طباعة / حفظ PDF مباشر (نص حقيقي بالخطوط الكاملة - موصى به)</button>
       <button class="btn-ghost w-full !justify-start !py-2.5 text-emerald-400" onclick="bShareModal()"><i class="fa-brands fa-whatsapp ml-2 text-emerald-400"></i>مشاركة عبر واتساب ومواقع التواصل</button>
+      <button class="btn-ghost w-full !justify-start !py-2.5 text-sky-300" onclick="generateDirectPDF()"><i class="fas fa-file-pdf ml-2 text-sky-400"></i>تنزيل ملف PDF فوري (A4)</button>
       <button class="btn-ghost w-full !justify-start !py-2.5 text-purple-300" onclick="bPDFEditorModal()"><i class="fas fa-sliders ml-2 text-purple-400"></i>فتح محرر ومولد الـ PDF المباشر</button>
       <button class="btn-ghost w-full !justify-start !py-2.5" onclick="exportDocx(${B.id})"><i class="fas fa-file-word ml-2 text-sky-400"></i>تحميل Word (DOCX)</button>
       <button class="btn-ghost w-full !justify-start !py-2.5" onclick="exportJson(${B.id})"><i class="fas fa-code ml-2 text-amber-400"></i>تحميل JSON (نسخة احتياطية كاملة)</button>

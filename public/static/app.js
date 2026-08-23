@@ -1257,32 +1257,34 @@ async function viewTeam() {
 
     // Calculate live dynamic metrics for each specialist accurately
     specialists.forEach(sp => {
-      const spKeywords = [sp.name, sp.access_key, sp.email].filter(Boolean);
+      const spKeywords = [sp.name, sp.access_key, sp.email].filter(Boolean).map(k => String(k).toLowerCase());
       const isSpMatch = (str) => {
         if (!str) return false;
-        return spKeywords.some(k => str === k || str.includes(k));
+        const s = String(str).toLowerCase();
+        return spKeywords.some(k => s === k || s.includes(k));
       };
 
       sp.resumesCount = resumes.filter(r => {
-        const creator = r.created_by || r.specialist_name || '';
+        const creator = String(r.created_by || r.specialist_name || '');
         if (isSpMatch(creator)) return true;
-        if (sp.id === 1 && (!creator || creator.includes('إيهاب'))) return true;
+        if (sp.id === 1 && (!creator || creator.includes('إيهاب') || creator === '1')) return true;
         return false;
       }).length;
 
       sp.aiCallsCount = activity.filter(a => {
-        const isAI = a.action?.includes('ai') || a.action === 'ai_generate' || a.entity === 'ai';
+        const actionStr = String(a.action || '');
+        const isAI = actionStr.includes('ai') || actionStr === 'ai_generate' || String(a.entity || '') === 'ai';
         if (!isAI) return false;
-        const user = a.user_name || '';
-        const details = a.details || '';
+        const user = String(a.user_name || '');
+        const details = String(a.details || '');
         if (isSpMatch(user) || isSpMatch(details)) return true;
         if (sp.id === 1 && (!user || user.includes('إيهاب')) && !details.includes('يزن') && !details.includes('شهاب') && !details.includes('غانم') && !details.includes('نصر')) return true;
         return false;
       }).length + (Array.isArray(aiHistory) ? aiHistory.filter(h => isSpMatch(h.user_name) || isSpMatch(h.prompt)).length : 0);
 
       sp.totalActions = activity.filter(a => {
-        const user = a.user_name || '';
-        const details = a.details || '';
+        const user = String(a.user_name || '');
+        const details = String(a.details || '');
         if (isSpMatch(user) || isSpMatch(details)) return true;
         if (sp.id === 1 && (!user || user.includes('إيهاب')) && !details.includes('يزن') && !details.includes('شهاب') && !details.includes('غانم') && !details.includes('نصر')) return true;
         return false;
@@ -1292,12 +1294,12 @@ async function viewTeam() {
     const canManage = isSuperAdmin();
 
     const totalTeamResumes = resumes.length;
-    const totalTeamAICalls = activity.filter(a => a.action?.includes('ai') || a.action === 'ai_generate').length + (Array.isArray(aiHistory) ? aiHistory.length : 0);
+    const totalTeamAICalls = activity.filter(a => String(a.action || '').includes('ai') || a.action === 'ai_generate').length + (Array.isArray(aiHistory) ? aiHistory.length : 0);
 
   const rows = specialists.map((sp, idx) => {
     const directUrl = (window.location.origin || '') + '/?key=' + sp.access_key;
     const isAct = sp.status === 'active';
-    const isAdmin = sp.id === 1 || sp.role?.includes('Admin') || sp.role?.includes('المدير الرئيسي');
+    const isAdmin = sp.id === 1 || String(sp.role || '').includes('Admin') || String(sp.role || '').includes('المدير الرئيسي');
     const waText = encodeURIComponent(`مرحباً أستاذ ${sp.name}،\nإليك رابط دخولك المباشر لمنصة السير الذاتية ATS Resume Builder:\n${directUrl}\nالمفتاح السري الخاص بك: ${sp.access_key}\nيمكنك الآن الدخول وإنشاء وتنزيل السير الذاتية بالذكاء الاصطناعي.`);
     const waUrl = `https://api.whatsapp.com/send?text=${waText}`;
 
@@ -1309,16 +1311,10 @@ async function viewTeam() {
               <i class="fas ${isAdmin ? 'fa-crown text-amber-300' : 'fa-user-tie'}"></i>
             </div>
             <div class="min-w-0 flex-1">
-              <div class="font-bold text-base flex items-center gap-2 flex-wrap">
-                <span>${esc(sp.name)}</span>
-                <span class="tag ${isAct ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-400'}">${isAct ? 'نشط' : 'مجمد'}</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-sm text-white truncate">${esc(sp.name)}</span>
+                ${isAdmin ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30"><i class="fas fa-crown ml-1"></i>المالك والمدير</span>' : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/20">مختص معتمد</span>'}
               </div>
-              <div class="text-xs text-slate-300 font-semibold mt-0.5">${esc(sp.role || 'مختص سير ذاتية')} ${sp.email ? `• <span class="text-slate-400">${esc(sp.email)}</span>` : ''}</div>
-            </div>
-          </div>
-
-          <!-- Live Specialist Stats -->
-          <div class="grid grid-cols-3 gap-1.5 my-3 p-2 rounded-xl bg-slate-950/70 border border-slate-700/60 text-center">
             <div>
               <div class="text-[10px] text-slate-400 font-semibold">السير الذاتية</div>
               <div class="text-sm font-black text-sky-400 mt-0.5"><i class="fas fa-file-lines text-[11px] ml-1"></i>${sp.resumesCount}</div>
@@ -1369,8 +1365,9 @@ async function viewTeam() {
     let filtered = window._teamActivityList || [];
     if (spName && spName !== 'all') {
       filtered = filtered.filter(a => {
-        const u = a.user_name || (a.details?.includes('إيهاب') ? 'إيهاب شحيطير (Super Admin)' : (a.details?.includes('يزن') ? 'يزن سمير' : 'إيهاب شحيطير (Super Admin)'));
-        return u === spName || (spName.includes('إيهاب') && u.includes('إيهاب'));
+        const detailsStr = String(a.details || '');
+        const u = a.user_name || (detailsStr.includes('إيهاب') ? 'إيهاب شحيطير (Super Admin)' : (detailsStr.includes('يزن') ? 'يزن سمير' : 'إيهاب شحيطير (Super Admin)'));
+        return u === spName || (String(spName).includes('إيهاب') && String(u).includes('إيهاب'));
       });
     }
     const container = el('team-act-rows-wrap');
