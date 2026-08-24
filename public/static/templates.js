@@ -647,6 +647,9 @@ function renderTemplate(templateId, data, cust, language) {
   }
   const dir = lang === 'en' ? 'ltr' : 'rtl';
   const color = cust.themeColor || tpl.color;
+  const accent = cust.accentColor || tpl.accent || color;
+  const secGap = cust.secGap != null ? cust.secGap : 24;
+  const itemGap = cust.itemGap != null ? cust.itemGap : 14;
   const selectedFont = lang === 'en' ? (cust.fontEn || 'Times New Roman') : (cust.fontAr || 'Cairo');
   const vars = [
     `--cv-color:${color}`, `--cv-accent:${accent}`,
