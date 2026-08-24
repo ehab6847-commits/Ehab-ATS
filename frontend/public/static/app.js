@@ -2143,6 +2143,91 @@ async function renderPublicResumeView(slug) {
   };
 }
 
+async function renderPrintView(idOrSlug) {
+  const root = el('root');
+  root.innerHTML = '<div class="min-h-screen bg-slate-900 flex items-center justify-center text-white"><div class="spinner mr-2"></div> جاري تجهيز صفحة الطباعة A4...</div>';
+  
+  let r = null;
+  try {
+    const res = await api.get('/resumes/' + idOrSlug);
+    r = res.data;
+  } catch(e) {
+    try {
+      const res = await api.get('/cv/' + idOrSlug);
+      r = res.data;
+    } catch(err) {}
+  }
+  
+  if (!r) {
+    root.innerHTML = '<div class="p-8 text-center text-rose-400 font-bold">تعذر العثور على السيرة الذاتية أو غير مصرح بعرضها</div>';
+    return;
+  }
+  
+  const rawData = r.data || r.data_json || '{}';
+  const data = typeof rawData === 'object' ? rawData : JSON.parse(rawData);
+  const rawCust = r.customization || '{}';
+  const cust = typeof rawCust === 'object' ? rawCust : JSON.parse(rawCust);
+  const tpl = r.template || r.template_id || 'ats1';
+  const lang = r.language || 'ar';
+  const candName = data.personal?.nameAr || data.personal?.nameEn || r.title || 'Resume';
+  
+  const cvHtml = renderTemplate(tpl, data, cust, lang);
+  document.title = candName + ' - ATS CV';
+  
+  root.innerHTML = `
+  <div class="print-page-wrapper" dir="${lang === 'en' ? 'ltr' : 'rtl'}" style="background:#0b0f19; min-height:100vh; padding:12px 0 60px 0;">
+    <!-- Top Floating Action Toolbar (Hidden during Print) -->
+    <div class="no-print sticky top-3 z-50 max-w-2xl mx-auto mb-4 px-3">
+      <div class="glass-strong p-3 rounded-2xl border border-slate-700/80 shadow-2xl flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2">
+          <button class="btn-ghost !py-1.5 !px-3 text-xs text-slate-300 font-bold border border-slate-700 hover:bg-slate-800" onclick="window.history.length > 1 ? window.history.back() : window.location.href='/'"><i class="fas fa-arrow-right ml-1"></i>رجوع</button>
+          <span class="font-bold text-xs text-white truncate max-w-[160px]">${esc(candName)}</span>
+        </div>
+        
+        <div class="flex items-center gap-2 flex-wrap">
+          <button class="btn-primary !bg-emerald-600 hover:!bg-emerald-500 !py-1.5 !px-3 text-xs font-bold shadow-md flex items-center gap-1.5 text-white" onclick="sharePublicWhatsApp('${esc(candName)}')"><i class="fab fa-whatsapp text-sm"></i><span>مشاركة واتساب</span></button>
+          <button id="btn-dl-pdf" class="btn-primary !py-1.5 !px-3.5 text-xs font-bold !bg-gradient-to-r !from-teal-600 !to-emerald-600 shadow-md flex items-center gap-1.5 text-white" onclick="downloadDirectPDFFromPrint('${esc(candName)}')"><i class="fas fa-file-arrow-down text-amber-300"></i><span>تنزيل PDF ⚡</span></button>
+          <button class="btn-primary !py-1.5 !px-3.5 text-xs font-bold !bg-sky-600 hover:!bg-sky-500 shadow-md flex items-center gap-1.5 text-white" onclick="window.print()"><i class="fas fa-print"></i><span>طباعة A4</span></button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Exact A4 Viewport Container -->
+    <div class="flex justify-center px-2">
+      <div id="print-cv-container" class="shadow-2xl overflow-hidden bg-white" style="width:794px; min-height:1123px; box-sizing:border-box;">
+        ${cvHtml}
+      </div>
+    </div>
+  </div>`;
+  
+  window.downloadDirectPDFFromPrint = async function(name) {
+    const btn = el('btn-dl-pdf');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<div class="spinner !w-3.5 !h-3.5 !border-2 inline-block ml-1"></div> جاري التنزيل...'; }
+    toast('جاري تجهيز وتنزيل ملف PDF عالي الجودة... 📄');
+    try {
+      const jsPDFClass = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+      const html2canvasFunc = window.html2canvas;
+      const targetEl = document.getElementById('print-cv-container');
+      const canvas = await html2canvasFunc(targetEl, {
+        scale: 2.2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        width: 794
+      });
+      const imgData = canvas.toDataURL('image/jpeg', 0.98);
+      const pdf = new jsPDFClass({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+      pdf.save((name || 'Resume') + '.pdf');
+      toast('تم تنزيل السيرة بنجاح ✅');
+    } catch(e) {
+      window.print();
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-file-arrow-down text-amber-300 ml-1"></i><span>تنزيل PDF ⚡</span>'; }
+    }
+  };
+}
+
 async function initAppBoot() {
   const root = el('root');
   if (!root) {
@@ -2150,6 +2235,10 @@ async function initAppBoot() {
     return;
   }
   const params = new URLSearchParams(window.location.search);
+  const printId = params.get('print');
+  if (printId) {
+    return renderPrintView(printId);
+  }
   const cvSlug = params.get('cv') || params.get('view');
   if (cvSlug) {
     return renderPublicResumeView(cvSlug);

@@ -1510,8 +1510,21 @@ async function printInCleanA4Iframe() {
   try {
     closeModal();
     if (!B || !B.data) return toast('لا توجد سيرة مفتوحة للطباعة', 'err');
-    toast('جاري تجهيز صفحة الطباعة القياسية A4... 🖨️');
+    
+    // Auto-save changes first so print view always has latest candidate data
+    if (B.dirty) {
+      await bSave(false);
+    }
 
+    // On both mobile and desktop, opening the dedicated standalone print page gives the cleanest 100% accurate A4 output
+    const printUrl = window.location.origin + '/?print=' + (B.id || B.resume?.id);
+    const win = window.open(printUrl, '_blank');
+    if (win) {
+      toast('تم فتح صفحة الطباعة القياسية A4 في نافذة مستقلة بنجاح 🖨️');
+      return;
+    }
+
+    toast('جاري تجهيز صفحة الطباعة القياسية A4... 🖨️');
     const p = B.data.personal || {};
     const candName = p.nameAr || p.nameEn || (B.resume && B.resume.title) || 'Resume';
     const tpl = (B.resume && B.resume.template) || 'ats1';
@@ -1519,7 +1532,7 @@ async function printInCleanA4Iframe() {
     const cust = B.cust || {};
     const cvHtml = renderTemplate(tpl, B.data, cust, lang);
 
-    // Create isolated sandbox iframe for 100% clean A4 print on all mobile & desktop browsers
+    // Create isolated sandbox iframe fallback for 100% clean A4 print
     let iframe = document.getElementById('cv-print-iframe');
     if (iframe) iframe.remove();
 
@@ -1545,9 +1558,6 @@ async function printInCleanA4Iframe() {
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/templates.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&family=Almarai:wght@400;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     @page {
