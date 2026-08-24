@@ -807,9 +807,9 @@ function renderTemplate(templateId, data, cust, language) {
         `).join('');
       } else if (isCerts) {
         arContent = (s.items || []).map(it => `
-          <div style="display:flex;align-items:baseline;gap:5px;line-height:var(--cv-lh, 1.35);margin-bottom:calc(var(--cv-item-gap, 3px) * 0.5);font-size:var(--cv-fs, 11px);">
-            <span class="cv-bullet-dot" style="display:inline-block;width:4.5px;height:4.5px;min-width:4.5px;min-height:4.5px;border-radius:50%!important;background-color:#000000!important;flex-shrink:0;margin-top:0.45em;"></span>
-            <span style="font-weight:600;color:#0f172a;">${tplEsc(it.nameAr || it.nameEn || '')}${(it.issuerAr || it.issuerEn) ? ' (' + tplEsc(it.issuerAr || it.issuerEn) + ')' : ''}</span>
+          <div style="display:flex;align-items:flex-start;gap:4px;line-height:var(--cv-lh, 1.35);margin-bottom:calc(var(--cv-item-gap, 3px) * 0.4);font-size:var(--cv-fs, 11px);color:#0f172a;">
+            <span style="color:#b91c1c;font-weight:900;line-height:1.2;font-size:1.15em;flex-shrink:0;">•</span>
+            <span style="font-weight:600;">${tplEsc(it.nameAr || it.nameEn || '')}${(it.issuerAr || it.issuerEn) ? ' (' + tplEsc(it.issuerAr || it.issuerEn) + ')' : ''}</span>
           </div>
         `).join('');
       } else {
@@ -856,9 +856,9 @@ function renderTemplate(templateId, data, cust, language) {
         `).join('');
       } else if (isCerts) {
         enContent = (s.items || []).map(it => `
-          <div style="display:flex;align-items:baseline;gap:5px;line-height:var(--cv-lh, 1.35);margin-bottom:calc(var(--cv-item-gap, 3px) * 0.5);font-size:var(--cv-fs, 11px);">
-            <span class="cv-bullet-dot" style="display:inline-block;width:4.5px;height:4.5px;min-width:4.5px;min-height:4.5px;border-radius:50%!important;background-color:#000000!important;flex-shrink:0;margin-top:0.45em;"></span>
-            <span style="font-weight:600;color:#0f172a;">${tplEsc(it.nameEn || it.nameAr || '')}${(it.issuerEn || it.issuerAr) ? ' (' + tplEsc(it.issuerEn || it.issuerAr) + ')' : ''}</span>
+          <div style="display:flex;align-items:flex-start;gap:4px;line-height:var(--cv-lh, 1.35);margin-bottom:calc(var(--cv-item-gap, 3px) * 0.4);font-size:var(--cv-fs, 11px);color:#0f172a;">
+            <span style="color:#b91c1c;font-weight:900;line-height:1.2;font-size:1.15em;flex-shrink:0;">•</span>
+            <span style="font-weight:600;">${tplEsc(it.nameEn || it.nameAr || '')}${(it.issuerEn || it.issuerAr) ? ' (' + tplEsc(it.issuerEn || it.issuerAr) + ')' : ''}</span>
           </div>
         `).join('');
       } else {
@@ -881,13 +881,13 @@ function renderTemplate(templateId, data, cust, language) {
       const isLast = sIdx === sections.length - 1;
 
       return `
-        <div class="cv-merged-section-block" style="margin-bottom:var(--cv-sec-gap, 6px);">
+        <div class="cv-merged-section-block" style="margin-bottom:var(--cv-sec-gap, 4px);">
           <!-- Dual Column Table Row: LTR container ensures English is strictly on the LEFT and Arabic is strictly on the RIGHT -->
           <div style="display:table;width:100%;table-layout:fixed;direction:ltr;border-collapse:collapse;box-sizing:border-box;">
             <div style="display:table-row;">
               <!-- English Left Column (flush with left margin, spaced from divider) -->
-              <div class="cv-merged-col-en" dir="ltr" style="display:table-cell;width:49%;vertical-align:top;padding-right:12px;padding-left:0;text-align:left;box-sizing:border-box;">
-                <div style="font-weight:800;font-size:calc(var(--cv-fs, 11px) * 1.05);color:#000000;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:2px;">${tplEsc(enTitle)}</div>
+              <div class="cv-merged-col-en" dir="ltr" style="display:table-cell;width:49%;vertical-align:top;padding-right:10px;padding-left:0;text-align:left;box-sizing:border-box;">
+                <div style="font-weight:900;font-size:calc(var(--cv-fs, 11px) * 1.08);color:#000000;letter-spacing:0.5px;text-transform:uppercase;padding-bottom:2px;border-bottom:1.5px solid #475569;margin-bottom:3px;">${tplEsc(enTitle)}</div>
                 ${enContent}
               </div>
 
@@ -895,21 +895,19 @@ function renderTemplate(templateId, data, cust, language) {
               <div class="cv-merged-divider-col" style="display:table-cell;width:2%;border-left:1.5px solid #cbd5e1;vertical-align:top;box-sizing:border-box;"></div>
 
               <!-- Arabic Right Column (flush with right margin, spaced from divider) -->
-              <div class="cv-merged-col-ar" dir="rtl" style="display:table-cell;width:49%;vertical-align:top;padding-left:12px;padding-right:0;text-align:right;box-sizing:border-box;">
-                <div style="font-weight:800;font-size:calc(var(--cv-fs, 11px) * 1.05);color:#000000;margin-bottom:2px;">${tplEsc(arTitle)}</div>
+              <div class="cv-merged-col-ar" dir="rtl" style="display:table-cell;width:49%;vertical-align:top;padding-left:10px;padding-right:0;text-align:right;box-sizing:border-box;">
+                <div style="font-weight:900;font-size:calc(var(--cv-fs, 11px) * 1.08);color:#000000;padding-bottom:2px;border-bottom:1.5px solid #475569;margin-bottom:3px;">${tplEsc(arTitle)}</div>
                 ${arContent}
               </div>
             </div>
           </div>
-          <!-- Remaining horizontal section dividers: clean gray line -->
-          ${!isLast ? '<div style="border-bottom:1px solid #e2e8f0;margin-top:var(--cv-sec-gap, 6px);width:100%;"></div>' : ''}
         </div>
       `;
     }).join('');
 
     return `
       <div class="${cls} cv-merged-bilingual-page" dir="rtl" ${styleAttr}>
-        <div class="cv-inner" style="padding:var(--cv-margin, 12px 18px);width:100%;box-sizing:border-box;">
+        <div class="cv-inner" style="padding:var(--cv-margin, 10px 16px);width:100%;box-sizing:border-box;">
           ${headerHtml}
           <div class="cv-merged-sections-wrap" style="width:100%;box-sizing:border-box;">
             ${sectionPairs}
