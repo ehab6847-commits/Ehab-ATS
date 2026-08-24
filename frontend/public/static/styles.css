@@ -117,12 +117,95 @@ label.fld { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6p
   margin: 0 auto; box-shadow: 0 6px 30px rgba(15,23,42,.18); position: relative;
 }
 
+@page {
+  size: A4 portrait;
+  margin: 0 !important; /* إزالة هوامش المتصفح بالكامل لتثبيت صفحة واحدة A4 */
+}
+
 @media print {
-  body * { visibility: hidden; }
-  #print-area, #print-area * { visibility: visible; }
-  #print-area { position: absolute; top: 0; left: 0; right: 0; }
-  #print-area .cv-page { margin: 0; box-shadow: none; }
-  @page { size: A4; margin: 0; }
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    max-height: 297mm !important;
+    overflow: hidden !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  /* Hide app navigation and controls only (keep CV template header visible) */
+  header.glass, header.sticky, #builder-header, #app-header, nav, aside, #sidebar, #b-form, .modal, .modal-backdrop, .glass-strong, button, .no-print, .print-banner, #toasts, .fld, #b-dock-wrap, #b-cust-strip, .tpl-dock-card, .mini-btn, .modal-box {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  /* Ensure resume template headers are 100% visible */
+  header.cv-header-center, header.cv-header-formal, header.cv-header-band, .cv-header, .cv-header * {
+    display: block !important;
+    visibility: visible !important;
+  }
+  header.cv-header-split, .cv-header-split {
+    display: flex !important;
+    visibility: visible !important;
+  }
+
+  /* Workspace reset */
+  #root, .builder-grid, .builder-preview-col, #b-preview-outer {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+
+  #b-preview-wrap {
+    display: block !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+
+  .cv-page, #cv-paper, #print-area {
+    display: block !important;
+    visibility: visible !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
+    max-width: 210mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    box-shadow: none !important;
+    border: none !important;
+    transform: none !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    page-break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  /* Prevent awkward page break cuts inside sections */
+  .cv-section, .cv-item {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
 }
 
 .builder-grid { display: grid; grid-template-columns: 420px 1fr; gap: 0; height: calc(100vh - 58px); }

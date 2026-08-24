@@ -943,7 +943,7 @@ async function viewClientDetail() {
           <div><div class="font-bold text-lg">${esc(c.name)}</div><div class="text-xs text-slate-400">${esc(c.job_target || '')}</div></div>
         </div>
         <div class="space-y-2 mb-4">${info || '<p class="text-slate-400 text-sm">مفيش بيانات إضافية</p>'}</div>
-        ${c.notes ? `<div class="text-sm bg-slate-500/10 rounded-xl p-3 mb-4">${esc(c.notes)}</div>' : ''}
+        ${c.notes ? `<div class="text-sm bg-slate-500/10 rounded-xl p-3 mb-4">${esc(c.notes)}</div>` : ''}
         <div class="flex gap-2">
           <button class="btn-primary flex-1" onclick='newClientModal(window._curClientDetail)'><i class="fas fa-pen ml-1"></i>تعديل</button>
           <button class="btn-danger" onclick="confirmDialog('متأكد من حذف العميل وكل سيره؟', async()=>{await api.delete('/clients/${c.id}'); toast('اتحذف'); nav('clients');})"><i class="fas fa-trash"></i></button>
@@ -1229,76 +1229,25 @@ async function extractFileText(file) {
   }
   if (file.type.startsWith('image/')) {
     await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
-    const st = el('ai-file-status') || el('imp-status');
+    const st = el('cv-file-status') || el('imp-status');
     if (st) st.textContent = 'جاري قراءة الصورة (OCR)... ممكن ياخد دقيقة';
     const res = await window.Tesseract.recognize(file, 'ara+eng');
     return res.data.text;
   }
   throw new Error('نوع ملف غير مدعوم');
 }
-    el('ai-info').value = (el('ai-info').value + '\n\n' + text).trim();
-    st.textContent = '✅ تم استخراج ' + text.length + ' حرف';
-    toast('اتقرا الملف ✅');
-  } catch (e) { st.textContent = '❌ ' + (e.message || 'فشل الاستخراج'); toast('فشل قراءة الملف', 'err'); }
-}
-async function runAIGenerate() {
-  const job = el('ai-job').value.trim();
-  const info = el('ai-info').value.trim();
-  if (!job && !info) return toast('ضع معلومات صاحب السيرة الذاتية في المربع أولاً', 'err');
-  const lang = el('ai-lang').value;
-  const btn = el('ai-go');
-  btn.disabled = true; btn.innerHTML = '<div class="spinner !w-5 !h-5 !border-2 inline-block ml-2"></div> جاري التوليد...';
-  el('ai-result').innerHTML = '<div class="text-center"><div class="spinner mx-auto mb-3"></div><p class="text-slate-400 text-sm">الذكاء الاصطناعي شغال... استنى شوية</p></div>';
 
-  const prompt = info ? (job ? `المسمى: ${job}\n\n${info}` : info) : job;
-  try {
-    const { data } = await api.post('/ai/generate', {
-      prompt, task: 'full_resume', language: lang,
-      provider: el('ai-provider').value || undefined
-    });
-    const m = data.text.match(/\{[\s\S]*\}/);
-    if (!m) throw new Error('الرد مش JSON');
-    const resumeData = JSON.parse(m[0]);
-    if (!resumeData.sections) throw new Error('بنية غير صحيحة');
-    
-    // Ensure job title is strictly empty if not specified
-    if (!job && (!info || !info.includes('المسمى الوظيفي'))) {
-      if (resumeData.personal) {
-        resumeData.personal.titleAr = '';
-        resumeData.personal.titleEn = '';
-        resumeData.personal.jobTitle = '';
-        resumeData.personal.jobTitleEn = '';
-      }
-    }
-
-    resumeData.sections.forEach((s, i) => { if (!s.id) s.id = 's' + (i + 1); if (s.visible === undefined) s.visible = true; });
-    const created = (await api.post('/resumes', {
-      client_id: el('ai-client').value || undefined,
-      title: (resumeData.personal?.nameAr || 'سيرة ذاتية') + (job ? ' — ' + job : ''),
-      language: lang,
-      template: 'ats1',
-      data: JSON.stringify(resumeData)
-    })).data;
-
-    toast('تم توليد السيرة الذاتية بنجاح 🚀');
-    openBuilder(created.id);
-  } catch (e) {
-    btn.disabled = false; btn.innerHTML = '<i class="fas fa-wand-magic-sparkles ml-2"></i>ولّد السيرة الذاتية';
-    el('ai-result').innerHTML = '<div class="text-rose-400 text-center p-4"><i class="fas fa-circle-xmark text-2xl mb-2"></i><div>' + esc(e.message || 'فشل التوليد') + '</div></div>';
-  }
-}
-
-/* ---------- import ---------- */
+/* ---------- import modal helper ---------- */
 function importResumeModal() {
   openModal(`
     <h3 class="font-bold text-lg mb-4"><i class="fas fa-file-import text-sky-400 ml-2"></i>استيراد CV قديم</h3>
-    <p class="text-sm text-slate-400 mb-3">الصق النص أو ارفع ملف، وهننقله لمولّد AI عشان يعيد صياغته باحتراف.</p>
+    <p class="text-sm text-slate-400 mb-3">الصق النص أو ارفع ملف، وهننقله لصفحة إنشاء السيرة الذاتية.</p>
     <textarea id="imp-text" class="input-field mb-3" rows="7" placeholder="الصق نص الـ CV هنا..."></textarea>
     <input id="imp-file" type="file" class="input-field mb-2" accept=".pdf,.docx,.txt,image/*" onchange="handleImportFile(this)">
     <div id="imp-status" class="text-xs text-slate-400 mb-4"></div>
     <div class="flex gap-3 justify-end">
       <button class="btn-ghost" onclick="closeModal()">إلغاء</button>
-      <button class="btn-primary" onclick="doImport()"><i class="fas fa-arrow-left ml-1"></i>كمّل في مولّد AI</button>
+      <button class="btn-primary" onclick="doImport()"><i class="fas fa-arrow-left ml-1"></i>كمّل في إنشاء السيرة</button>
     </div>`, true);
 }
 async function handleImportFile(input) {
@@ -1315,7 +1264,7 @@ function doImport() {
   const text = el('imp-text').value.trim();
   if (!text) return toast('مفيش نص للاستيراد', 'err');
   closeModal();
-  nav('ai', { importedText: text });
+  nav('create_cv', { importedText: text });
 }
 
 /* ---------- cover letters ---------- */

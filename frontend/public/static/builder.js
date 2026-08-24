@@ -53,14 +53,17 @@ async function openBuilder(id) {
     const r = (await api.get('/resumes/' + id)).data;
     B.id = id;
     B.resume = r;
-    B.data = JSON.parse(r.data || '{}');
+    const rawData = r.data || r.data_json || '{}';
+    B.data = typeof rawData === 'object' ? rawData : JSON.parse(rawData);
     if (!B.data.personal) B.data = defaultResumeData();
     if (!B.data.sections) B.data.sections = [];
-    B.cust = JSON.parse(r.customization || '{}');
+    const rawCust = r.customization || '{}';
+    B.cust = typeof rawCust === 'object' ? rawCust : JSON.parse(rawCust);
+    B.resume.template = r.template || r.template_id || 'ats1';
     B.dirty = false;
     B.verCounter = 0;
     renderBuilder();
-  } catch (e) { toast('مش مش لاقي السيرة دي', 'err'); }
+  } catch (e) { toast('تعذر فتح السيرة الذاتية', 'err'); }
 }
 
 function renderBuilder() {
@@ -108,14 +111,13 @@ function renderBuilder() {
       <div class="mr-auto flex items-center gap-1.5 flex-wrap">
         <span id="b-save-ind" class="text-xs text-slate-400"><i class="fas fa-check"></i> محفوظ</span>
         
-        <!-- Prominent Download & Share Buttons -->
-        <button class="btn-primary !bg-gradient-to-r !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 !py-1.5 !px-3.5 text-xs font-bold shadow-lg flex items-center gap-1.5 text-white" onclick="generateDirectPDF()" title="تحميل ملف PDF فوري عالي الدقة A4"><i class="fas fa-download text-amber-300"></i><span>تنزيل PDF</span></button>
-        <button class="btn-ghost !bg-slate-800 hover:!bg-slate-700 !py-1.5 !px-3 text-xs font-semibold flex items-center gap-1.5 text-emerald-400 border border-emerald-500/30" onclick="bShareModal()" title="مشاركة السيرة عبر واتساب وفيسبوك وتيليجرام"><i class="fa-brands fa-whatsapp text-emerald-400 text-sm"></i><i class="fas fa-share-nodes text-sky-400"></i><span>مشاركة</span></button>
+        <!-- Instant 1-Click Vector PDF Download Button -->
+        <button id="download-pdf-btn" class="btn-primary !bg-gradient-to-r !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 !py-1.5 !px-3.5 text-xs font-bold shadow-lg flex items-center gap-1.5 text-white" onclick="exportToVectorPDF()" title="تنزيل فوري وطباعة للسيرة بنفس المعاينة تماماً وبأعلى دقة (Vector)"><i class="fas fa-file-pdf text-amber-300"></i><span>تنزيل فوري PDF ⚡</span></button>
 
         <button class="btn-primary !bg-gradient-to-r !from-purple-600 !to-indigo-600 !py-1.5 !px-3 text-xs shadow-md" onclick="bOneShotAIModal()" title="ضع معلومات السيرة دفعة واحدة ليقوم الذكاء الاصطناعي بتعبئتها وتوليدها بنفس القالب المختار حالياً"><i class="fas fa-wand-magic-sparkles text-amber-300 ml-1"></i>توليد من نص</button>
         <button class="btn-ghost !py-1.5 !px-2.5 text-xs" onclick="bVersionsModal()" title="الإصدارات"><i class="fas fa-clock-rotate-left"></i></button>
         <button class="btn-ghost !py-1.5 !px-2.5 text-xs" onclick="bAIModal()" title="مساعد AI الشامل"><i class="fas fa-wand-magic-sparkles text-violet-400 ml-1"></i>AI</button>
-        <button class="btn-ghost !py-1.5 !px-2.5 text-xs" onclick="bExportMenu()" title="تصدير وتنسيقات أخرى"><i class="fas fa-file-export ml-1"></i>تصدير</button>
+        <button class="btn-ghost !py-1.5 !px-3 text-xs font-bold text-sky-300 border border-sky-500/40 hover:!bg-slate-800" onclick="bExportMenu()" title="تصدير ومشاركة وطباعة السيرة"><i class="fas fa-file-export ml-1 text-emerald-400"></i>تصدير</button>
         <button class="btn-primary !py-1.5 text-xs" onclick="bSave(true)"><i class="fas fa-save ml-1"></i>حفظ</button>
       </div>
     </header>
@@ -730,9 +732,11 @@ function bCustomizationPanel() {
         <div><label class="fld">لون التمييز</label><input type="color" class="input-field !p-1 !h-9" value="${bEsc(c.accentColor || '#2d6da3')}" oninput="bCust('accentColor', this.value)"></div>
         <div><label class="fld">خط النص العربي (20 خط)</label><select class="input-field !py-1.5 text-xs" onchange="bCust('fontAr', this.value)">${fontOptsAr}</select></div>
         <div><label class="fld">خط النص الإنجليزي (15 خط)</label><select class="input-field !py-1.5 text-xs" onchange="bCust('fontEn', this.value)">${fontOptsEn}</select></div>
-        <div><label class="fld">حجم الخط: <span id="cs-fs">${c.fontSize || 14}</span>px</label><input type="range" min="10" max="24" value="${c.fontSize || 14}" class="w-full" oninput="document.getElementById('cs-fs').textContent=this.value; bCust('fontSize', +this.value)"></div>
-        <div><label class="fld">تباعد الأسطر: <span id="cs-lh">${c.lineHeight || 1.55}</span></label><input type="range" min="1.2" max="2.2" step="0.05" value="${c.lineHeight || 1.55}" class="w-full" oninput="document.getElementById('cs-lh').textContent=this.value; bCust('lineHeight', +this.value)"></div>
-        <div><label class="fld">الهوامش الخارجية: <span id="cs-mg">${c.margin || 40}</span>px</label><input type="range" min="15" max="80" value="${c.margin || 40}" class="w-full" oninput="document.getElementById('cs-mg').textContent=this.value; bCust('margin', +this.value)"></div>
+        <div><label class="fld">حجم الخط: <span id="cs-fs">${c.fontSize || 14}</span>px</label><input type="range" min="9" max="24" value="${c.fontSize || 14}" class="w-full" oninput="document.getElementById('cs-fs').textContent=this.value; bCust('fontSize', +this.value)"></div>
+        <div><label class="fld">تباعد الأسطر: <span id="cs-lh">${c.lineHeight || 1.55}</span></label><input type="range" min="1.1" max="2.2" step="0.05" value="${c.lineHeight || 1.55}" class="w-full" oninput="document.getElementById('cs-lh').textContent=this.value; bCust('lineHeight', +this.value)"></div>
+        <div><label class="fld">التباعد بين الأقسام: <span id="cs-sg">${c.secGap || 16}</span>px</label><input type="range" min="2" max="40" value="${c.secGap || 16}" class="w-full" oninput="document.getElementById('cs-sg').textContent=this.value; bCust('secGap', +this.value)"></div>
+        <div><label class="fld">التباعد بين العناصر: <span id="cs-ig">${c.itemGap || 8}</span>px</label><input type="range" min="1" max="24" value="${c.itemGap || 8}" class="w-full" oninput="document.getElementById('cs-ig').textContent=this.value; bCust('itemGap', +this.value)"></div>
+        <div><label class="fld">الهوامش الخارجية: <span id="cs-mg">${c.margin || 40}</span>px</label><input type="range" min="10" max="80" value="${c.margin || 40}" class="w-full" oninput="document.getElementById('cs-mg').textContent=this.value; bCust('margin', +this.value)"></div>
         <div class="flex flex-col justify-end gap-1">
           <label class="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" ${c.showIcons !== false ? 'checked' : ''} onchange="bCust('showIcons', this.checked)"> إظهار أيقونات الأقسام</label>
           <label class="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" ${c.showPhoto !== false ? 'checked' : ''} onchange="bCust('showPhoto', this.checked)"> إظهار الصورة الشخصية</label>
@@ -795,7 +799,13 @@ function bAutoFitSinglePage(silent = false) {
   }
 }
 
-function bCust(k, v) { B.cust[k] = v; bTouched(); bPreviewDebounced(); }
+function bCust(k, v) {
+  if (!B) return;
+  if (!B.cust) B.cust = {};
+  B.cust[k] = v;
+  bTouched();
+  bPreview();
+}
 
 async function bGenQR() {
   try {
@@ -929,6 +939,7 @@ async function runOneShotAI() {
     bTouched();
     renderBuilderForm();
     bPreview();
+    await bSave();
     closeModal();
     toast('تم تعبئة وتوليد السيرة الذاتية بنجاح على القالب المختار ✅');
   } catch (e) {
@@ -1154,20 +1165,88 @@ function bShareModal(pdfBlobUrl) {
 }
 
 /* ---------- export menu & print PDF ---------- */
+/* ---------- export menu & print PDF ---------- */
 function bExportMenu() {
-  const slug = B ? B.resume.public_slug : '';
+  if (!B) return toast('لا توجد سيرة مفتوحة للتصدير', 'err');
+  const slug = B.resume?.public_slug || '';
+  
   openModal(`
-    <h3 class="font-bold text-lg mb-4"><i class="fas fa-file-export text-amber-400 ml-2"></i>تصدير وتنزيل السيرة الذاتية</h3>
-    <div class="space-y-2.5">
-      <button class="btn-primary w-full !justify-start !py-2.5 shadow-md !bg-gradient-to-r !from-emerald-600 !to-teal-600" onclick="generateDirectPDF()"><i class="fas fa-file-pdf ml-2 text-amber-300"></i>تحميل PDF فوري عالي الدقة (A4)</button>
-      <button class="btn-ghost w-full !justify-start !py-2.5 text-emerald-400" onclick="bShareModal()"><i class="fa-brands fa-whatsapp ml-2 text-emerald-400"></i>مشاركة عبر واتساب ومواقع التواصل</button>
-      <button class="btn-ghost w-full !justify-start !py-2.5 text-purple-300" onclick="bPDFEditorModal()"><i class="fas fa-sliders ml-2 text-purple-400"></i>فتح محرر ومولد الـ PDF المباشر</button>
-      <button class="btn-ghost w-full !justify-start !py-2.5" onclick="exportDocx(${B.id})"><i class="fas fa-file-word ml-2 text-sky-400"></i>تحميل Word (DOCX)</button>
-      <button class="btn-ghost w-full !justify-start !py-2.5" onclick="exportJson(${B.id})"><i class="fas fa-code ml-2 text-amber-400"></i>تحميل JSON (نسخة احتياطية كاملة)</button>
-      <button class="btn-ghost w-full !justify-start !py-2.5" onclick="exportTxt(${B.id})"><i class="fas fa-file-lines ml-2 text-slate-400"></i>تحميل TXT (نص خام للـ ATS)</button>
-      ${slug ? `<button class="btn-ghost w-full !justify-start !py-2.5" onclick="navigator.clipboard.writeText(location.origin+'/?cv=${slug}'); toast('الرابط اتنسخ ✅')"><i class="fas fa-link ml-2 text-emerald-400"></i>نسخ الرابط العام للسيرة</button>` : ''}
+    <div class="flex items-center justify-between border-b border-slate-700/50 pb-3 mb-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg shadow-inner">
+          <i class="fas fa-file-export"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-base text-white">تصدير وحفظ السيرة الذاتية</h3>
+          <p class="text-xs text-slate-400">تصدير وطباعة السيرة بأعلى دقة متوافقة مع أنظمة الـ ATS</p>
+        </div>
+      </div>
+      <button class="mini-btn text-slate-400 hover:text-white" onclick="closeModal()"><i class="fas fa-xmark text-lg"></i></button>
     </div>
-    <div class="flex justify-end mt-4"><button class="btn-ghost" onclick="closeModal()">إغلاق</button></div>`, true);
+
+    <!-- Primary Hero PDF Action -->
+    <div class="bg-gradient-to-br from-emerald-950/80 via-slate-900 to-slate-900 border-2 border-emerald-500/40 rounded-2xl p-4 mb-4 shadow-xl">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center text-xl font-bold shadow-lg shadow-emerald-500/30 shrink-0">
+            <i class="fas fa-print"></i>
+          </div>
+          <div>
+            <div class="font-bold text-sm text-white flex items-center gap-1.5 flex-wrap">
+              <span>طباعة وحفظ PDF</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">نص حقيقي 100% Vector</span>
+            </div>
+            <div class="text-[11px] text-slate-300 mt-0.5">تصدير فيكتوري نقي بالخط المختار كامل وبنصوص قابلة للنسخ ومطابقة للمعاينة</div>
+          </div>
+        </div>
+      </div>
+      <button class="btn-primary w-full !py-2.5 !bg-gradient-to-r !from-emerald-500 !to-teal-500 hover:!from-emerald-400 hover:!to-teal-400 text-white font-bold text-sm shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2" onclick="exportToVectorPDF()">
+        <i class="fas fa-file-pdf text-amber-200 text-base"></i>
+        <span>طباعة / حفظ بتنسيق PDF الآن</span>
+      </button>
+    </div>
+
+    <!-- Secondary Options Grid -->
+    <div class="grid grid-cols-2 gap-2.5 mb-4">
+      <button class="glass p-3 rounded-xl border border-slate-700/60 hover:border-emerald-500/50 hover:bg-slate-800/80 text-right transition-all flex items-center gap-3" onclick="bShareModal()">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-base shrink-0"><i class="fa-brands fa-whatsapp"></i></div>
+        <div class="min-w-0">
+          <div class="font-bold text-xs text-white truncate">مشاركة السيرة</div>
+          <div class="text-[10px] text-slate-400 truncate">واتساب ورابط مباشر</div>
+        </div>
+      </button>
+
+      <button class="glass p-3 rounded-xl border border-slate-700/60 hover:border-sky-500/50 hover:bg-slate-800/80 text-right transition-all flex items-center gap-3" onclick="exportDocx(${B.id})">
+        <div class="w-9 h-9 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center text-base shrink-0"><i class="fas fa-file-word"></i></div>
+        <div class="min-w-0">
+          <div class="font-bold text-xs text-white truncate">ملف Word (DOCX)</div>
+          <div class="text-[10px] text-slate-400 truncate">مستند وورد قابل للتعديل</div>
+        </div>
+      </button>
+
+      <button class="glass p-3 rounded-xl border border-slate-700/60 hover:border-slate-500/50 hover:bg-slate-800/80 text-right transition-all flex items-center gap-3" onclick="exportTxt(${B.id})">
+        <div class="w-9 h-9 rounded-lg bg-slate-500/15 text-slate-300 flex items-center justify-center text-base shrink-0"><i class="fas fa-file-lines"></i></div>
+        <div class="min-w-0">
+          <div class="font-bold text-xs text-white truncate">نص خام (TXT)</div>
+          <div class="text-[10px] text-slate-400 truncate">نص نقي لأنظمة الـ ATS</div>
+        </div>
+      </button>
+
+      <button class="glass p-3 rounded-xl border border-slate-700/60 hover:border-amber-500/50 hover:bg-slate-800/80 text-right transition-all flex items-center gap-3" onclick="exportJson(${B.id})">
+        <div class="w-9 h-9 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center text-base shrink-0"><i class="fas fa-code"></i></div>
+        <div class="min-w-0">
+          <div class="font-bold text-xs text-white truncate">نسخة احتياطية (JSON)</div>
+          <div class="text-[10px] text-slate-400 truncate">حفظ واستيراد البيانات</div>
+        </div>
+      </button>
+    </div>
+
+    ${slug ? `
+    <div class="pt-3 border-t border-slate-700/50 flex items-center justify-between gap-2">
+      <span class="text-xs text-slate-400 truncate">رابط العرض العام: <span class="text-sky-300 font-mono">${esc(location.origin + '/?cv=' + slug)}</span></span>
+      <button class="mini-btn text-xs text-sky-300 hover:text-white font-bold shrink-0" onclick="navigator.clipboard.writeText(location.origin+'/?cv=${slug}'); toast('تم نسخ الرابط العام بنجاح ✅')"><i class="fas fa-copy ml-1"></i>نسخ</button>
+    </div>` : ''}
+  `, true);
 }
 
 function bPDFEditorModal() {
@@ -1177,38 +1256,106 @@ function bPDFEditorModal() {
   const p = B.data.personal || {};
   const tpl = B.resume.template || 'ats1';
   const lang = B.resume.language || 'ar';
-  const cust = B.customization || {};
+  const cust = B.cust || {};
   const cvHtml = renderTemplate(tpl, B.data, cust, lang);
 
+  const fontOptsAr = ARABIC_FONTS.map(f => `<option value="${f.name}" ${(cust.fontAr || 'Cairo') === f.name ? 'selected' : ''}>${bEsc(f.ar)}</option>`).join('');
+  const fontOptsEn = ENGLISH_FONTS.map(f => `<option value="${f.name}" ${(cust.fontEn || 'Inter') === f.name ? 'selected' : ''}>${bEsc(f.en)}</option>`).join('');
+
   openModal(`
-    <div class="flex items-center justify-between border-b border-slate-700/50 pb-3 mb-4">
-      <h3 class="font-bold text-lg flex items-center gap-2">
-        <i class="fas fa-file-pdf text-rose-500 text-xl"></i>
-        <span>محرر الـ PDF المباشر (Built-in PDF Editor)</span>
-      </h3>
-      <button class="mini-btn" onclick="closeModal()"><i class="fas fa-xmark"></i></button>
+    <div class="flex items-center justify-between border-b border-slate-700/50 pb-3 mb-3">
+      <div class="flex items-center gap-2">
+        <div class="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-lg font-bold">
+          <i class="fas fa-file-pdf"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-base text-white">المحرر الداخلي للـ PDF (Built-in PDF Editor & Real-Text Printing)</h3>
+          <p class="text-[11px] text-slate-400">تعديل شكل الخط، الحجم، والألوان ومعاينة وطباعة السيرة كنص حقيقي 100% بدقة فيكتورية عالية</p>
+        </div>
+      </div>
+      <button class="mini-btn text-slate-400 hover:text-white" onclick="closeModal()"><i class="fas fa-xmark text-lg"></i></button>
     </div>
 
-    <div class="bg-slate-900/80 p-3 rounded-xl mb-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-      <div class="flex items-center gap-2">
-        <span class="text-slate-400 font-bold">حجم المعاينة:</span>
-        <button class="mini-btn" onclick="document.querySelector('#pdf-editor-canvas').style.transform='scale(0.85)'">85%</button>
-        <button class="mini-btn !bg-indigo-600 !text-white" onclick="document.querySelector('#pdf-editor-canvas').style.transform='scale(1)'">100%</button>
-        <button class="mini-btn" onclick="document.querySelector('#pdf-editor-canvas').style.transform='scale(1.15)'">115%</button>
+    <!-- PDF Editor Live Control Strip -->
+    <div class="bg-slate-900/90 p-3 rounded-2xl mb-4 border border-slate-700/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2 flex-wrap">
+        <label class="font-bold text-slate-300 flex items-center gap-1"><i class="fas fa-font text-sky-400"></i>نوع الخط:</label>
+        <select id="pdf-font-select" class="input-field !py-1 !px-2 text-xs !w-auto font-semibold bg-slate-800 border-slate-700" onchange="bSetPDFFont(this.value)" title="تغيير نوع الخط فوراً">
+          ${fontOptsAr}
+        </select>
+
+        <label class="font-bold text-slate-300 mr-2 flex items-center gap-1"><i class="fas fa-text-height text-indigo-400"></i>حجم الخط:</label>
+        <select id="pdf-size-select" class="input-field !py-1 !px-2 text-xs !w-auto bg-slate-800 border-slate-700" onchange="bSetPDFFontSize(this.value)">
+          <option value="12" ${cust.fontSize == 12 ? 'selected' : ''}>12px (مدمج)</option>
+          <option value="13" ${cust.fontSize == 13 ? 'selected' : ''}>13px (متوسط خفيف)</option>
+          <option value="14" ${(!cust.fontSize || cust.fontSize == 14) ? 'selected' : ''}>14px (قياسي - موصى به)</option>
+          <option value="15" ${cust.fontSize == 15 ? 'selected' : ''}>15px (واضح كبير)</option>
+          <option value="16" ${cust.fontSize == 16 ? 'selected' : ''}>16px (عريض جداً)</option>
+        </select>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button class="btn-primary !py-2 shadow-lg !bg-gradient-to-r !from-rose-600 !to-indigo-600" onclick="generateDirectPDF()"><i class="fas fa-download ml-1.5"></i>تحميل PDF عالي الدقة (Single-Click)</button>
-        <button class="btn-ghost !py-2" onclick="printResumePDF()"><i class="fas fa-print ml-1.5"></i>طباعة النافذة</button>
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700">
+          <span class="text-slate-400 px-1 text-[11px]">المعاينة:</span>
+          <button class="mini-btn !py-0.5 !px-2 text-[11px]" onclick="bScalePDFCanvas(0.85)">85%</button>
+          <button class="mini-btn !py-0.5 !px-2 text-[11px] !bg-indigo-600 !text-white font-bold" id="pdf-zoom-100" onclick="bScalePDFCanvas(1)">100%</button>
+          <button class="mini-btn !py-0.5 !px-2 text-[11px]" onclick="bScalePDFCanvas(1.15)">115%</button>
+        </div>
+
+        <button class="btn-primary !py-2 !px-4 shadow-xl !bg-gradient-to-r !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 font-bold text-xs flex items-center gap-1.5 text-white" onclick="printFromPDFEditor()"><i class="fas fa-print text-amber-300"></i><span>طباعة / حفظ PDF نص حقيقي (100% Vector)</span></button>
+        <button class="btn-ghost !py-2 !px-3 text-xs text-sky-300 hover:bg-sky-500/10 border border-sky-500/30 font-semibold" onclick="generateDirectPDF()"><i class="fas fa-download ml-1 text-sky-400"></i>تنزيل فوري</button>
       </div>
     </div>
 
-    <div class="pdf-editor-viewport bg-slate-950 p-6 rounded-2xl overflow-auto max-h-[70vh] flex justify-center">
-      <div id="pdf-editor-canvas" class="transition-transform origin-top duration-200">
+    <!-- PDF Canvas Viewport -->
+    <div class="pdf-editor-viewport bg-slate-950 p-4 md:p-6 rounded-2xl overflow-auto max-h-[65vh] flex justify-center border border-slate-800">
+      <div id="pdf-editor-canvas" class="transition-transform origin-top duration-200 shadow-2xl">
         ${cvHtml}
       </div>
     </div>
   `, true);
+}
+
+function bSetPDFFont(fontName) {
+  if (!B) return;
+  if (!B.cust) B.cust = {};
+  B.cust.fontAr = fontName;
+  bTouched();
+  const fontSelect = document.getElementById('b-font-ar');
+  if (fontSelect) fontSelect.value = fontName;
+  updatePDFEditorCanvas();
+  bPreview();
+}
+
+function bSetPDFFontSize(sz) {
+  if (!B) return;
+  if (!B.cust) B.cust = {};
+  B.cust.fontSize = parseInt(sz, 10) || 14;
+  bTouched();
+  updatePDFEditorCanvas();
+  bPreview();
+}
+
+function bScalePDFCanvas(sc) {
+  const canvas = document.getElementById('pdf-editor-canvas');
+  if (canvas) {
+    canvas.style.transform = 'scale(' + sc + ')';
+  }
+}
+
+function updatePDFEditorCanvas() {
+  const canvas = document.getElementById('pdf-editor-canvas');
+  if (!canvas || !B || !B.data) return;
+  const tpl = B.resume.template || 'ats1';
+  const lang = B.resume.language || 'ar';
+  canvas.innerHTML = renderTemplate(tpl, B.data, B.cust, lang);
+}
+
+function printFromPDFEditor() {
+  closeModal();
+  setTimeout(() => {
+    printResumePDF();
+  }, 100);
 }
 
 async function generateDirectPDF() {
@@ -1329,143 +1476,41 @@ async function generateDirectPDF() {
   }
 }
 
-function printResumePDF() {
-  if (!B || !B.data) return toast('لا توجد سيرة مفتوحة للتنزيل', 'err');
-  closeModal();
+async function exportToVectorPDF() {
+  try {
+    closeModal();
+    if (!B || !B.data) return toast('لا توجد سيرة مفتوحة للطباعة والتنزيل', 'err');
 
-  // On mobile devices, direct PDF rendering is 100% reliable and doesn't rely on popup windows
-  if (window.innerWidth <= 768 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-    return generateDirectPDF();
-  }
+    // 1. Ensure preview is freshly rendered with current candidate data, fonts, colors, and margins
+    bPreview();
 
-  const p = B.data.personal || {};
-  const tpl = B.resume.template || 'ats1';
-  const lang = B.resume.language || 'ar';
-  const cust = B.customization || {};
-  const title = (p.nameAr || p.nameEn || B.resume.title || 'Sira') + ' - CV';
+    // 2. Set document title so browser print dialog automatically names the file to candidate's name
+    const p = B.data.personal || {};
+    const prevTitle = document.title;
+    const candName = p.nameAr || p.nameEn || B.resume.title || 'Resume';
+    document.title = candName + ' - ATS CV';
 
-  const cvHtml = renderTemplate(tpl, B.data, cust, lang);
+    // 3. Ensure all Google Web Fonts are fully loaded and glyphs parsed before print dialog opens
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
 
-  const printWin = window.open('', '_blank', 'width=950,height=1150');
-  if (!printWin) {
-    return generateDirectPDF();
-  }
+    // Wait a brief tick for browser layout & styles reflow
+    await new Promise(r => setTimeout(r, 150));
 
-  printWin.document.write(`<!DOCTYPE html>
-<html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}">
-<head>
-<meta charset="UTF-8">
-<title>${bEsc(title)}</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700&family=Almarai:wght@300;400;700&family=Amiri:wght@400;700&family=Cairo:wght@300;400;600;700;800&family=Changa:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;600;700&family=Inter:wght@300;400;600;700&family=Kufam:wght@400;600;700&family=Montserrat:wght@300;400;600;700&family=Noto+Sans+Arabic:wght@300;400;600;700&family=Outfit:wght@300;400;600;700&family=Readex+Pro:wght@300;400;600;700&family=Roboto:wght@300;400;600;700&family=Rubik:wght@300;400;500;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
-<link href="/static/styles.css" rel="stylesheet">
-<link href="/static/templates.css" rel="stylesheet">
-<style>
-@page { size: A4 portrait; margin: 0; }
-* {
-  -webkit-print-color-adjust: exact !important;
-  print-color-adjust: exact !important;
-  color-adjust: exact !important;
-}
-html, body {
-  margin: 0 !important;
-  padding: 0 !important;
-  width: 210mm !important;
-  min-height: 297mm !important;
-  background: #ffffff !important;
-  -webkit-print-color-adjust: exact !important;
-  print-color-adjust: exact !important;
-}
-.cv-page {
-  width: 210mm !important;
-  height: 297mm !important;
-  max-height: 297mm !important;
-  overflow: hidden !important;
-  margin: 0 auto !important;
-  box-shadow: none !important;
-  border: none !important;
-  -webkit-print-color-adjust: exact !important;
-  print-color-adjust: exact !important;
-}
-@media print {
-  .no-print { display: none !important; }
-  html, body {
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 210mm !important;
-    height: 297mm !important;
-    overflow: hidden !important;
-    background: #ffffff !important;
-  }
-  .cv-page {
-    margin: 0 !important;
-    width: 210mm !important;
-    height: 297mm !important;
-    max-height: 297mm !important;
-    overflow: hidden !important;
-    box-shadow: none !important;
-    border: none !important;
-  .cv-sec-title,
-  .cv-formal-pro .cv-sec-title,
-  .cv-bilingual-split-page .cv-sec-title {
-    padding-bottom: 10px !important;
-    margin-bottom: 14px !important;
-    line-height: 1.6 !important;
-    display: block !important;
-    box-sizing: border-box !important;
-  }
-  [dir="rtl"] * {
-    letter-spacing: normal !important;
-    text-transform: none !important;
+    // 4. Trigger the native vector print engine (100% Real Text, No Image Rasterization)
+    window.print();
+
+    setTimeout(() => {
+      document.title = prevTitle;
+    }, 1000);
+  } catch (error) {
+    console.error("Vector PDF Print Error:", error);
+    toast('حدث خطأ أثناء إعداد الطباعة', 'err');
   }
 }
-.cv-sec-title,
-.cv-formal-pro .cv-sec-title,
-.cv-bilingual-split-page .cv-sec-title {
-  padding-bottom: 10px !important;
-  margin-bottom: 14px !important;
-  line-height: 1.6 !important;
-  display: block !important;
-  box-sizing: border-box !important;
-}
-[dir="rtl"] .cv-sec-title,
-[dir="rtl"] .cv-name-ar,
-[dir="rtl"] .cv-name,
-[dir="rtl"] .cv-item-role,
-[dir="rtl"] .cv-item-desc {
-  letter-spacing: normal !important;
-  text-transform: none !important;
-  font-feature-settings: "kern" 1, "liga" 1;
-}
-body { background: #0f172a; padding: 20px; font-family: 'Cairo', sans-serif; display: flex; flex-direction: column; align-items: center; }
-.print-banner { background: #1e293b; color: #fff; padding: 12px 24px; border-radius: 12px; margin-bottom: 20px; text-align: center; max-width: 800px; width: 100%; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
-.print-btn { background: linear-gradient(135deg, #6366f1, #4f46e5); color: white; padding: 8px 20px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; margin-top: 8px; font-family: inherit; }
-</style>
-</head>
-<body>
-<div class="print-banner no-print">
-  <div><b>اختر "حفظ بتنسيق PDF" (Save as PDF) من نافذة الطباعة لتنزيل الملف بالتنسيق والخط والرموز كاملة في صفحة واحدة A4</b></div>
-  <button class="print-btn" onclick="window.print()"><i class="fas fa-file-pdf ml-1"></i>حفظ / تنزيل PDF الآن</button>
-</div>
-${cvHtml}
-<script>
-window.onload = function() {
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(function() {
-      setTimeout(function() { window.print(); }, 300);
-    });
-  } else {
-    setTimeout(function() { window.print(); }, 600);
-  }
-};
-</script>
-</body>
-</html>`);
-  printWin.document.close();
-  toast('جاري فتح نافذة تنزيل ملف الـ PDF... 📄');
-}
 
+const printResumePDF = exportToVectorPDF;
 
 function bRenderTemplateCarouselCards(activeTpl) {
   return Object.entries(TEMPLATE_DEFS).map(([key, tpl]) => {
@@ -1618,4 +1663,14 @@ function bToggleAllSections(expand) {
       if (chev) chev.style.transform = 'rotate(0deg)';
     }
   });
+}
+
+if (typeof window !== 'undefined') {
+  window.openBuilder = openBuilder;
+  window.bOneShotAIModal = bOneShotAIModal;
+  window.runOneShotAI = runOneShotAI;
+  window.bPDFEditorModal = bPDFEditorModal;
+  window.printResumePDF = printResumePDF;
+  window.exportToVectorPDF = exportToVectorPDF;
+  window.generateDirectPDF = generateDirectPDF;
 }

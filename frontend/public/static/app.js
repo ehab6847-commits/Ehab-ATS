@@ -60,35 +60,71 @@ function ensureSpecialistsList() {
       name: 'إيهاب شحيطير (Super Admin)',
       role: 'المدير العام والمالك الرئيسي',
       access_key: 'EHAB-ATS-2025',
+      username: 'admin',
       email: 'ehab@ehabats.com',
-      phone: '0500000000',
+      phone: '0501234567',
       status: 'active',
-      created_at: new Date().toISOString()
+      created_at: '2026-01-01T00:00:00.000Z'
     },
     {
       id: 2,
       name: 'يزن سمير',
       role: 'مختص سير ذاتية معتمد',
       access_key: 'yazan-ats-2026',
+      username: 'yazan_samir',
       email: 'yazan@ehabats.com',
-      phone: '0555555555',
+      phone: '0551000001',
       status: 'active',
       created_at: new Date().toISOString()
     },
     {
       id: 3,
-      name: 'شهاب أحمد',
-      role: 'مختص تدقيق وفحص ATS',
-      access_key: 'shehab-ats-2026',
-      email: 'shehab@ehabats.com',
-      phone: '0544444444',
+      name: 'الشيخ غانم',
+      role: 'مختص سير ذاتية معتمد',
+      access_key: 'ghanem-ats-2026',
+      username: 'sheikh_ghanem',
+      email: 'ghanem@ehabats.com',
+      phone: '0551000002',
       status: 'active',
+      created_at: new Date().toISOString()
+    },
+    {
+      id: 4,
+      name: 'المهندس نصر',
+      role: 'مختص سير ذاتية معتمد',
+      access_key: 'nasr-ats-2026',
+      username: 'eng_nasr',
+      email: 'nasr@ehabats.com',
+      phone: '0551000003',
+      status: 'active',
+      created_at: new Date().toISOString()
+    },
+    {
+      id: 5,
+      name: 'رعد شحيطير',
+      role: 'مختص سير ذاتية معتمد',
+      access_key: 'raad-ats-2026',
+      username: 'raad_shehaiter',
+      email: 'raad@ehabats.com',
+      phone: '0551000004',
+      status: 'active',
+      created_at: new Date().toISOString()
+    },
+    {
+      id: 6,
+      name: '[مقعد شاغر - متاح للإضافة والتفعيل]',
+      role: 'مختص سير ذاتية (شاغر)',
+      access_key: 'vacant-slot-2026',
+      username: 'vacant_slot',
+      email: 'vacant@ehabats.com',
+      phone: '—',
+      status: 'vacant',
       created_at: new Date().toISOString()
     }
   ];
 
   let list = getLocal(CLIENT_STORAGE_KEYS.specialists, null);
-  if (!Array.isArray(list) || list.length === 0) {
+  if (!Array.isArray(list) || list.length < 5 || !list.some(u => u.name.includes('يزن سمير')) || !list.some(u => u.name.includes('الشيخ غانم'))) {
     list = defaults;
     setLocal(CLIENT_STORAGE_KEYS.specialists, list);
   }
@@ -204,7 +240,7 @@ async function doLogin() {
 
   try {
     const { data } = await api.post('/auth/login', { key });
-    if (data && data.success && data.user) {
+    if (data && (data.success || data.ok || data.user) && data.user) {
       S.user = data.user;
       S.role = data.user.role;
       S.name = data.user.name;
@@ -236,26 +272,21 @@ async function doLogout() {
 
 /* ---------- nav / shell ---------- */
 const NAV = [
-  { id: 'dashboard', icon: 'fa-gauge-high', label: 'لوحة التحكم' },
-  { id: 'team', icon: 'fa-user-shield', label: 'إدارة المستخدمين والمصرح لهم' },
-  { id: 'clients', icon: 'fa-users', label: 'العملاء' },
-  { id: 'resumes', icon: 'fa-file-lines', label: 'السير الذاتية' },
-  { id: 'templates', icon: 'fa-swatchbook', label: 'القوالب (21 قالب)' },
-  { id: 'ats', icon: 'fa-magnifying-glass-chart', label: 'فاحص ATS' },
-  { id: 'ai', icon: 'fa-wand-magic-sparkles', label: 'مولّد AI' },
-  { id: 'covers', icon: 'fa-envelope-open-text', label: 'خطابات التقديم' },
-  { id: 'drafts', icon: 'fa-pen-ruler', label: 'المسودات' },
-  { id: 'export', icon: 'fa-file-export', label: 'مركز التصدير' },
-  { id: 'activity', icon: 'fa-clock-rotate-left', label: 'سجل النشاط والأمان' },
-  { id: 'aihistory', icon: 'fa-robot', label: 'سجل الـ AI' },
-  { id: 'settings', icon: 'fa-gear', label: 'إعدادات النظام والأمان' }
+  { id: 'dashboard', icon: 'fa-shield-halved', label: 'لوحة التحكم (للأدمن)', adminOnly: true },
+  { id: 'create_cv', icon: 'fa-wand-magic-sparkles', label: 'إنشاء سيرة ذاتية' },
+  { id: 'resumes', icon: 'fa-folder-open', label: 'أرشيف السير السابقة' },
+  { id: 'templates', icon: 'fa-swatchbook', label: 'قوالب السيرة (35 قالب)' },
+  { id: 'ats', icon: 'fa-magnifying-glass-chart', label: 'فاحص ATS' }
 ];
 
 function nav(view, param) {
-  const adminOnlyViews = ['team', 'settings', 'activity', 'aihistory'];
+  if (view === 'ai' || view === 'new') view = 'create_cv';
+  if (view === 'clients' || view === 'drafts' || view === 'covers' || view === 'export' || view === 'aihistory') view = 'resumes';
+
+  const adminOnlyViews = ['dashboard', 'team', 'settings', 'activity'];
   if (adminOnlyViews.includes(view) && !isSuperAdmin()) {
-    toast('عفواً، هذه الصفحة مخصصة للمدير العام فقط (Super Admin) 🔒', 'err');
-    S.view = 'dashboard';
+    toast('عفواً، لوحة التحكم مخصصة للمدير العام فقط (Super Admin) 🔒', 'err');
+    S.view = 'create_cv';
     S.viewParam = null;
     renderApp();
     return;
@@ -268,7 +299,13 @@ function nav(view, param) {
 function renderApp() {
   if (!S.user) return renderLogin();
   const isAdmin = isSuperAdmin();
-  const allowedNav = isAdmin ? NAV : NAV.filter(n => !['team', 'settings', 'activity', 'aihistory'].includes(n.id));
+
+  // If standard user lands on an admin page, redirect to create_cv
+  if (!isAdmin && ['dashboard', 'team', 'settings', 'activity'].includes(S.view)) {
+    S.view = 'create_cv';
+  }
+
+  const allowedNav = NAV.filter(n => !n.adminOnly || isAdmin);
   const navHtml = allowedNav.map(n => `
     <button class="nav-item ${S.view === n.id ? 'active' : ''}" onclick="nav('${n.id}')">
       <i class="fas ${n.icon} w-5 text-center"></i><span>${n.label}</span>
@@ -277,35 +314,38 @@ function renderApp() {
   const displayName = isAdmin ? 'إيهاب شحيطير (Super Admin)' : (S.name || 'مختص معتمد');
 
   el('root').innerHTML = `
-  <div dir="rtl" class="min-h-screen flex">
-    <aside id="sidebar" class="glass-strong w-64 shrink-0 flex flex-col p-4 gap-1 fixed md:static inset-y-0 right-0 z-40">
-      <div class="flex items-center gap-3 px-2 py-3 mb-2 border-b border-slate-700/40 pb-3">
-        <div class="w-11 h-11 rounded-xl bg-slate-900 shadow-md shrink-0 overflow-hidden border border-cyan-500/30">
-          <img src="/static/logo.png" class="w-full h-full object-cover" alt="CV-ATS Logo">
+  <div dir="rtl" class="min-h-screen flex bg-slate-950 text-slate-100">
+    <aside id="sidebar" class="glass-strong w-64 shrink-0 flex flex-col p-4 gap-1.5 fixed md:static inset-y-0 right-0 z-40 shadow-2xl border-l border-slate-800">
+      <div class="flex items-center gap-3 px-2 py-3 mb-2 border-b border-slate-800 pb-3">
+        <div class="w-11 h-11 rounded-xl bg-slate-900 shadow-md shrink-0 overflow-hidden border border-cyan-500/30 flex items-center justify-center">
+          <img src="/static/logo.png" class="w-full h-full object-cover" alt="CV-ATS Logo" onerror="this.outerHTML='<i class=\\'fas fa-file-invoice text-sky-400 text-xl\\'></i>'">
         </div>
         <div>
-          <div class="font-black text-sm bg-gradient-to-r from-sky-400 via-teal-300 to-indigo-300 bg-clip-text text-transparent">CV-ATS</div>
+          <div class="font-black text-sm bg-gradient-to-r from-sky-400 via-teal-300 to-indigo-300 bg-clip-text text-transparent">CV-ATS PRO</div>
           <div class="text-[11px] text-slate-400 font-bold truncate max-w-[150px]">${esc(displayName)}</div>
         </div>
       </div>
+      
+      <div class="text-[11px] font-bold text-slate-500 px-3 py-1 uppercase tracking-wider">القائمة الرئيسية</div>
       ${navHtml}
-      <div class="mt-auto pt-3 border-t border-slate-500/20 space-y-1">
+      
+      <div class="mt-auto pt-3 border-t border-slate-800 space-y-1.5">
         <button class="nav-item text-emerald-400 hover:text-emerald-300 font-bold bg-emerald-500/10 border border-emerald-500/20" onclick="triggerPWAInstall()"><i class="fas fa-mobile-screen-button w-5 text-center"></i><span>تثبيت كـ تطبيق 📲</span></button>
         <button class="nav-item text-rose-400 hover:text-rose-300" onclick="doLogout()"><i class="fas fa-right-from-bracket w-5 text-center"></i><span>تسجيل الخروج</span></button>
       </div>
     </aside>
     <div class="flex-1 min-w-0 flex flex-col">
-      <header class="glass sticky top-0 z-30 flex items-center gap-3 px-4 py-2.5" style="min-height:58px">
+      <header class="glass sticky top-0 z-30 flex items-center gap-3 px-4 py-2.5 border-b border-slate-800/80" style="min-height:58px">
         <button class="md:hidden btn-ghost !px-3" onclick="el('sidebar').classList.toggle('open')"><i class="fas fa-bars"></i></button>
         <button class="md:hidden btn-ghost !px-2.5 text-xs text-emerald-400 border border-emerald-500/30" onclick="triggerPWAInstall()" title="تثبيت التطبيق على الجوال"><i class="fas fa-download ml-1"></i>تثبيت</button>
         <div class="relative flex-1 max-w-md">
           <i class="fas fa-search absolute top-1/2 -translate-y-1/2 right-3 text-slate-400 text-sm"></i>
-          <input id="global-search" class="input-field !py-2 !pr-9" placeholder="ابحث في السير الذاتية..." onkeydown="if(event.key==='Enter')nav('resumes',{q:this.value})">
+          <input id="global-search" class="input-field !py-2 !pr-9" placeholder="ابحث في السير الذاتية بالأرشيف..." onkeydown="if(event.key==='Enter')nav('resumes',{q:this.value})">
         </div>
         <div class="flex items-center gap-2 mr-auto">
           <span class="hidden sm:inline-block text-xs font-bold px-2.5 py-1 rounded-full ${isAdmin ? 'bg-amber-500/10 text-amber-300 border border-amber-500/20' : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20'}"><i class="fas ${isAdmin ? 'fa-crown text-amber-400' : 'fa-user-check text-emerald-400'} ml-1"></i>${esc(displayName)}</span>
           <button class="btn-ghost !px-3" onclick="toggleDark()" title="الوضع الليلي"><i class="fas ${S.dark ? 'fa-sun' : 'fa-moon'}"></i></button>
-          <button class="btn-primary !py-2" onclick="newResumeFlow()"><i class="fas fa-plus ml-1"></i>سيرة جديدة</button>
+          <button class="btn-primary !py-2" onclick="nav('create_cv')"><i class="fas fa-plus ml-1"></i>إنشاء سيرة ذاتية</button>
         </div>
       </header>
       <main id="main" class="flex-1 p-4 md:p-6 overflow-x-hidden"></main>
@@ -315,65 +355,512 @@ function renderApp() {
 }
 
 function renderView() {
-  const adminOnlyViews = ['team', 'settings', 'activity', 'aihistory'];
-  if (adminOnlyViews.includes(S.view) && !isSuperAdmin()) {
-    S.view = 'dashboard';
-    return viewDashboard();
+  const isAdmin = isSuperAdmin();
+  if (['dashboard', 'team', 'settings', 'activity'].includes(S.view) && !isAdmin) {
+    S.view = 'create_cv';
   }
   const map = {
-    dashboard: viewDashboard, team: viewTeam, clients: viewClients, client: viewClientDetail,
-    resumes: viewResumes, templates: viewTemplates, ats: viewATS, ai: viewAI,
-    covers: viewCovers, drafts: viewDrafts, export: viewExport, activity: viewActivity,
-    aihistory: viewAIHistory, settings: viewSettings
+    dashboard: viewDashboard,
+    create_cv: viewCreateCV,
+    ai: viewCreateCV,
+    resumes: viewResumes,
+    clients: viewResumes,
+    templates: viewTemplates,
+    ats: viewATS,
+    team: viewDashboard,
+    settings: viewDashboard,
+    activity: viewDashboard
   };
-  (map[S.view] || viewDashboard)();
+  (map[S.view] || (isAdmin ? viewDashboard : viewCreateCV))();
 }
 
 
-/* ---------- dashboard ---------- */
+/* ---------- dashboard (Admin Control Hub - Restricted to Super Admin) ---------- */
 async function viewDashboard() {
+  if (!isSuperAdmin()) {
+    toast('عفواً، لوحة التحكم مخصصة للأدمن فقط 🔒', 'err');
+    return nav('create_cv');
+  }
+
   el('main').innerHTML = '<div class="spinner mx-auto mt-20"></div>';
+  
   let st = { clients: 0, resumes: 0, drafts: 0, finals: 0, favorites: 0, ai_calls: 0, recent: [] };
-  try { st = (await api.get('/stats')).data; } catch (e) {}
+  let specialists = ensureSpecialistsList();
+  let resumesList = [];
+  let activityList = [];
+
+  try { st = (await api.get('/stats')).data || st; } catch (e) {}
+  try { const r = await api.get('/specialists'); if (Array.isArray(r.data) && r.data.length >= 3) specialists = r.data; } catch (e) {}
+  try { const r = await api.get('/resumes'); resumesList = Array.isArray(r.data) ? r.data : (r.data?.results || []); } catch (e) {}
+  try { const r = await api.get('/activity'); activityList = Array.isArray(r.data) ? r.data : (r.data?.results || []); } catch (e) {}
+
+  // Calculate real metrics for specialists
+  specialists.forEach(sp => {
+    const spKeywords = [sp.name, sp.access_key, sp.username, sp.email].filter(Boolean).map(k => String(k).toLowerCase());
+    const isSpMatch = (str) => {
+      if (!str) return false;
+      const s = String(str).toLowerCase();
+      return spKeywords.some(k => s === k || s.includes(k));
+    };
+
+    sp.resumesCount = resumesList.filter(r => {
+      const creator = String(r.created_by || r.specialist_name || '');
+      if (isSpMatch(creator)) return true;
+      if (sp.id === 1 && (!creator || creator.includes('إيهاب') || creator === '1')) return true;
+      return false;
+    }).length;
+  });
+
   const cards = [
-    ['fa-users', 'العملاء', st.clients, 'from-sky-500 to-blue-600'],
-    ['fa-file-lines', 'السير الذاتية', st.resumes, 'from-indigo-500 to-violet-600'],
-    ['fa-pen-ruler', 'المسودات', st.drafts, 'from-amber-500 to-orange-600'],
-    ['fa-circle-check', 'النهائية', st.finals, 'from-emerald-500 to-teal-600'],
-    ['fa-star', 'المفضلة', st.favorites, 'from-pink-500 to-rose-600'],
-    ['fa-robot', 'استدعاءات AI', st.ai_calls, 'from-violet-500 to-purple-600']
+    ['fa-folder-open', 'السير بالأرشيف', st.resumes || resumesList.length, 'from-indigo-500 to-violet-600'],
+    ['fa-user-shield', 'المستخدمين المعتمدين', specialists.filter(s => s.status === 'active').length + ' نشطين', 'from-emerald-500 to-teal-600'],
+    ['fa-file-pdf', 'جاهزة للتصدير والطباعة', st.finals || resumesList.length, 'from-sky-500 to-blue-600'],
+    ['fa-wand-magic-sparkles', 'استدعاءات AI', st.ai_calls || activityList.length, 'from-purple-500 to-pink-600']
   ].map(c => `
-    <div class="glass rounded-2xl p-4 card-hover">
+    <div class="glass rounded-2xl p-4 card-hover border border-slate-800">
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${c[3]} flex items-center justify-center shadow-lg"><i class="fas ${c[0]} text-white"></i></div>
-        <div><div class="text-2xl font-bold">${c[2]}</div><div class="text-xs text-slate-400">${c[1]}</div></div>
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${c[3]} flex items-center justify-center shadow-lg"><i class="fas ${c[0]} text-white text-lg"></i></div>
+        <div><div class="text-2xl font-black text-white">${c[2]}</div><div class="text-xs text-slate-400 font-semibold">${c[1]}</div></div>
       </div>
     </div>`).join('');
-  const recent = (st.recent || []).map(r => `
-    <div class="flex items-center gap-3 py-2.5 border-b border-slate-500/10 last:border-0 cursor-pointer hover:bg-slate-500/5 rounded-lg px-2" onclick="openBuilder(${r.id})">
-      <i class="fas fa-file-lines text-indigo-400"></i>
-      <div class="flex-1 min-w-0"><div class="font-semibold text-sm truncate">${esc(r.title)}</div><div class="text-xs text-slate-400">${fmtDate(r.updated_at)}</div></div>
-      ${statusBadge(r.status)}
-    </div>`).join('') || '<p class="text-slate-400 text-sm py-6 text-center">مفيش سير ذاتية لسه — ابدأ دلوقتي!</p>';
-  el('main').innerHTML = `
-    <h2 class="text-xl font-bold mb-4"><i class="fas fa-gauge-high text-indigo-400 ml-2"></i>لوحة التحكم</h2>
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">${cards}</div>
-    <div class="grid md:grid-cols-3 gap-4">
-      <div class="glass rounded-2xl p-4 md:col-span-2">
-        <h3 class="font-bold mb-2"><i class="fas fa-clock text-slate-400 ml-1"></i> آخر السير الذاتية</h3>
-        ${recent}
+
+  // Specialists Table / Cards
+  const userRows = specialists.map((sp, idx) => {
+    const isVacant = sp.status === 'vacant' || sp.id === 6;
+    const origin = window.location.origin;
+    const directLink = `${origin}/?user=${encodeURIComponent(sp.username || ('user_' + sp.id))}&key=${encodeURIComponent(sp.access_key || '')}`;
+    
+    return `
+      <tr class="border-b border-slate-800/60 hover:bg-slate-800/30 transition-colors">
+        <td class="py-3 px-4">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl ${isVacant ? 'bg-slate-800 text-slate-500 border border-dashed border-slate-600' : 'bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-md'} flex items-center justify-center font-bold text-sm shrink-0">
+              ${isVacant ? '<i class="fas fa-user-plus text-xs"></i>' : esc(sp.name.charAt(0))}
+            </div>
+            <div>
+              <div class="font-bold text-sm ${isVacant ? 'text-slate-400 italic' : 'text-white'}">${esc(sp.name)}</div>
+              <div class="text-xs text-slate-400 font-mono">${esc(sp.username || '—')}</div>
+            </div>
+          </div>
+        </td>
+        <td class="py-3 px-4">
+          <span class="text-xs px-2.5 py-1 rounded-full font-bold ${sp.id === 1 ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : (isVacant ? 'bg-slate-800 text-slate-400 border border-slate-700' : 'bg-sky-500/15 text-sky-300 border border-sky-500/30')}">
+            ${esc(sp.role || (isVacant ? 'شاغر' : 'مختص سير ذاتية'))}
+          </span>
+        </td>
+        <td class="py-3 px-4 text-xs font-mono text-slate-300">
+          ${isVacant ? '<span class="text-slate-500">—</span>' : `<span class="bg-slate-900 px-2 py-1 rounded border border-slate-700 select-all">${esc(sp.access_key)}</span>`}
+        </td>
+        <td class="py-3 px-4">
+          <div class="text-center font-black text-sm ${sp.resumesCount > 0 ? 'text-emerald-400' : 'text-slate-500'}">
+            ${isVacant ? '—' : `${sp.resumesCount || 0} سيرة`}
+          </div>
+        </td>
+        <td class="py-3 px-4 text-left">
+          ${isVacant ? `
+            <button class="btn-primary !py-1.5 !px-3 text-xs !bg-gradient-to-r !from-indigo-600 !to-cyan-600 shadow-sm" onclick="activateVacantUserModal(${sp.id})"><i class="fas fa-plus ml-1"></i>تفعيل المقعد</button>
+          ` : `
+            <div class="flex items-center gap-1.5 justify-end">
+              <button class="btn-ghost !py-1 !px-2.5 text-xs text-sky-300 border border-sky-500/30 hover:!bg-slate-800" onclick="copyDirectUserLink('${directLink}')" title="نسخ رابط الدخول المباشر لهذا المستخدم"><i class="fas fa-link ml-1"></i>نسخ الرابط</button>
+              <button class="btn-ghost !py-1 !px-2 text-xs text-amber-400 border border-amber-500/30 hover:!bg-slate-800" onclick="editUserKeyModal(${sp.id})" title="تعديل كود الدخول"><i class="fas fa-key"></i></button>
+            </div>
+          `}
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  // Activity Log Rows
+  const actRows = (activityList.slice(0, 8)).map(a => `
+    <div class="flex items-center gap-3 py-2 border-b border-slate-800/40 last:border-0 text-xs">
+      <div class="w-7 h-7 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-400 shrink-0"><i class="fas fa-history text-[10px]"></i></div>
+      <div class="flex-1 min-w-0">
+        <div class="font-semibold text-slate-200 truncate"><span class="text-sky-400 font-bold">${esc(a.user_name || 'مستخدم')}</span>: ${esc(a.details || a.action || 'نشاط في النظام')}</div>
+        <div class="text-[10px] text-slate-500">${fmtDate(a.created_at)}</div>
       </div>
-      <div class="glass rounded-2xl p-4">
-        <h3 class="font-bold mb-3"><i class="fas fa-bolt text-amber-400 ml-1"></i> إجراءات سريعة</h3>
-        <div class="flex flex-col gap-2">
-          <button class="btn-primary w-full" onclick="newResumeFlow()"><i class="fas fa-plus ml-2"></i>سيرة ذاتية جديدة</button>
-          <button class="btn-ghost w-full" onclick="nav('ai')"><i class="fas fa-wand-magic-sparkles ml-2"></i>توليد بالذكاء الاصطناعي</button>
-          <button class="btn-ghost w-full" onclick="importResumeModal()"><i class="fas fa-file-import ml-2"></i>استيراد CV قديم</button>
-          <button class="btn-ghost w-full" onclick="nav('clients')"><i class="fas fa-user-plus ml-2"></i>إضافة عميل</button>
-          <button class="btn-ghost w-full" onclick="nav('ats')"><i class="fas fa-magnifying-glass-chart ml-2"></i>فحص ATS</button>
+    </div>
+  `).join('') || '<div class="text-center py-6 text-slate-500 text-xs">لا يوجد نشاطات مسجلة حديثاً</div>';
+
+  el('main').innerHTML = `
+    <div class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <h2 class="text-xl font-black text-white flex items-center gap-2.5"><i class="fas fa-shield-halved text-amber-400"></i>لوحة التحكم والأمان (خاص بالأدمن)</h2>
+          <p class="text-xs text-slate-400 mt-1">إدارة المستخدمين الأربعة والمقعد الشاغر، إحصائيات السير المنشأة، وروابط الدخول المباشرة</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="btn-primary !py-2 !px-4 text-xs font-bold shadow-lg" onclick="nav('create_cv')"><i class="fas fa-plus ml-1.5"></i>إنشاء سيرة جديدة</button>
+          <button class="btn-ghost !py-2 !px-3 text-xs" onclick="viewDashboard()" title="تحديث البيانات"><i class="fas fa-rotate"></i></button>
         </div>
       </div>
-    </div>`;
+
+      <!-- Quick KPI Metrics -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">${cards}</div>
+
+      <!-- Users Management Table (The 4 Users + 1 Vacant Slot) -->
+      <div class="glass rounded-2xl p-5 border border-slate-800 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-black text-base text-white flex items-center gap-2"><i class="fas fa-users-gear text-sky-400"></i>المستخدمون المعتمدون وروابط الدخول المخصصة</h3>
+            <p class="text-xs text-slate-400 mt-0.5">يمكنك نسخ الرابط المباشر لكل مستخدم لتسجيل دخوله فوراً بدون كلمة سر</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <th class="py-2.5 px-4">المستخدم</th>
+                <th class="py-2.5 px-4">الصفة / الصلاحية</th>
+                <th class="py-2.5 px-4">كود الدخول (Access Key)</th>
+                <th class="py-2.5 px-4 text-center">السير المنشأة</th>
+                <th class="py-2.5 px-4 text-left">رابط الدخول المباشر</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${userRows}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- System Settings & Security Audit Log -->
+      <div class="grid lg:grid-cols-2 gap-4">
+        <!-- System & AI Engine Settings -->
+        <div class="glass rounded-2xl p-5 border border-slate-800 shadow-xl space-y-4">
+          <h3 class="font-black text-base text-white flex items-center gap-2"><i class="fas fa-sliders text-emerald-400"></i>إعدادات محركات الذكاء الاصطناعي والأمان</h3>
+          <div>
+            <label class="fld">المحرك الافتراضي لتوليد السير</label>
+            <select id="adm-ai-provider" class="input-field">
+              <option value="smart" selected>المحرك الذكي الداخلي ⚡ (سريع، مجاني، دقيق، بدون انقطاع)</option>
+              <option value="deepseek">DeepSeek AI Engine (عبر API Key)</option>
+              <option value="gemini">Google Gemini AI Engine (عبر API Key)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="fld">DeepSeek API Key</label>
+              <input id="adm-ds-key" type="password" class="input-field" placeholder="sk-..." value="${esc(getLocal('adm_ds_key', ''))}">
+            </div>
+            <div>
+              <label class="fld">Gemini API Key</label>
+              <input id="adm-gem-key" type="password" class="input-field" placeholder="AIzaSy..." value="${esc(getLocal('adm_gem_key', ''))}">
+            </div>
+          </div>
+          <button class="btn-primary w-full !py-2.5 font-bold shadow-md" onclick="saveAdminSettings()"><i class="fas fa-save ml-2"></i>حفظ الإعدادات بأمان</button>
+        </div>
+
+        <!-- Audit Activity Log -->
+        <div class="glass rounded-2xl p-5 border border-slate-800 shadow-xl">
+          <h3 class="font-black text-base text-white flex items-center gap-2 mb-3"><i class="fas fa-clock-rotate-left text-pink-400"></i>سجل النشاط والأمان (Audit Log)</h3>
+          <div class="space-y-1">
+            ${actRows}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function copyDirectUserLink(link) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link);
+    toast('تم نسخ الرابط المباشر بنجاح 📋', 'ok');
+  } else {
+    prompt('انسخ الرابط المباشر:', link);
+  }
+}
+
+function editUserKeyModal(id) {
+  const list = ensureSpecialistsList();
+  const sp = list.find(x => x.id === id);
+  if (!sp) return;
+
+  openModal(`
+    <h3 class="font-bold text-lg mb-3"><i class="fas fa-key text-amber-400 ml-2"></i>تعديل كود الدخول للمستخدم: ${esc(sp.name)}</h3>
+    <div class="space-y-3 mb-4">
+      <div>
+        <label class="fld">اسم المستخدم (Username)</label>
+        <input id="edit-sp-user" class="input-field" value="${esc(sp.username || '')}">
+      </div>
+      <div>
+        <label class="fld">كود الدخول المخصص (Access Key)</label>
+        <input id="edit-sp-key" class="input-field" value="${esc(sp.access_key || '')}">
+      </div>
+    </div>
+    <div class="flex gap-2 justify-end">
+      <button class="btn-ghost" onclick="closeModal()">إلغاء</button>
+      <button class="btn-primary" onclick="saveUserKey(${id})"><i class="fas fa-save ml-1"></i>حفظ</button>
+    </div>
+  `, true);
+}
+
+function saveUserKey(id) {
+  const list = ensureSpecialistsList();
+  const sp = list.find(x => x.id === id);
+  if (!sp) return;
+  const newUsername = el('edit-sp-user').value.trim();
+  const newKey = el('edit-sp-key').value.trim();
+  if (!newKey) return toast('الكود لا يمكن أن يكون فارغاً', 'err');
+
+  sp.username = newUsername || sp.username;
+  sp.access_key = newKey;
+  setLocal(CLIENT_STORAGE_KEYS.specialists, list);
+  closeModal();
+  toast('تم تحديث كود الدخول بنجاح ✅');
+  viewDashboard();
+}
+
+function activateVacantUserModal(id) {
+  openModal(`
+    <h3 class="font-bold text-lg mb-3"><i class="fas fa-user-plus text-emerald-400 ml-2"></i>تفعيل المقعد الشاغر وإضافة مستخدم جديد</h3>
+    <div class="space-y-3 mb-4">
+      <div>
+        <label class="fld">الاسم الكامل للمستخدم *</label>
+        <input id="vac-name" class="input-field" placeholder="مثال: خالد العتيبي">
+      </div>
+      <div>
+        <label class="fld">اسم المستخدم (Username) *</label>
+        <input id="vac-user" class="input-field" placeholder="مثال: khaled_otaibi">
+      </div>
+      <div>
+        <label class="fld">كود الدخول المخصص (Access Key) *</label>
+        <input id="vac-key" class="input-field" value="khaled-ats-2026">
+      </div>
+      <div>
+        <label class="fld">رقم الجوال أو البريد (اختياري)</label>
+        <input id="vac-contact" class="input-field" placeholder="050...">
+      </div>
+    </div>
+    <div class="flex gap-2 justify-end">
+      <button class="btn-ghost" onclick="closeModal()">إلغاء</button>
+      <button class="btn-primary !bg-gradient-to-r !from-emerald-600 !to-teal-600" onclick="doActivateVacant(${id})"><i class="fas fa-check ml-1"></i>تفعيل وحفظ</button>
+    </div>
+  `, true);
+}
+
+function doActivateVacant(id) {
+  const name = el('vac-name').value.trim();
+  const username = el('vac-user').value.trim();
+  const key = el('vac-key').value.trim();
+  if (!name || !key) return toast('يرجى كتابة الاسم وكود الدخول', 'err');
+
+  const list = ensureSpecialistsList();
+  const sp = list.find(x => x.id === id);
+  if (sp) {
+    sp.name = name;
+    sp.username = username || ('user_' + id);
+    sp.access_key = key;
+    sp.role = 'مختص سير ذاتية معتمد';
+    sp.status = 'active';
+    sp.phone = el('vac-contact').value.trim() || '—';
+    setLocal(CLIENT_STORAGE_KEYS.specialists, list);
+    closeModal();
+    toast('تم تفعيل المستخدم بنجاح ✅');
+    viewDashboard();
+  }
+}
+
+function saveAdminSettings() {
+  const prov = el('adm-ai-provider').value;
+  const dsKey = el('adm-ds-key').value.trim();
+  const gemKey = el('adm-gem-key').value.trim();
+
+  setLocal('ai_provider', prov);
+  if (dsKey) setLocal('adm_ds_key', dsKey);
+  if (gemKey) setLocal('adm_gem_key', gemKey);
+  toast('تم حفظ إعدادات النظام والأمان بنجاح ✅');
+}
+
+
+/* ---------- viewCreateCV: Unified Resume Generator Hub ---------- */
+async function viewCreateCV() {
+  el('main').innerHTML = '<div class="spinner mx-auto mt-20"></div>';
+  
+  let pre = (S.viewParam && (S.viewParam.importedText || S.viewParam.text)) || '';
+  const selectedTpl = (S.viewParam && S.viewParam.template) || 'ats_merged_bilingual';
+  const selectedLang = (S.viewParam && S.viewParam.lang) || 'ar';
+
+  const tplOptions = Object.entries(TEMPLATE_DEFS).map(([k, t]) => `
+    <option value="${k}" ${k === selectedTpl ? 'selected' : ''}>${esc(t.name)} (${esc(t.nameEn)})</option>
+  `).join('');
+
+  el('main').innerHTML = `
+    <div class="max-w-4xl mx-auto space-y-5">
+      <!-- Hub Header -->
+      <div class="border-b border-slate-800 pb-4 text-center md:text-right">
+        <h2 class="text-2xl font-black text-white flex items-center justify-center md:justify-start gap-2.5">
+          <i class="fas fa-wand-magic-sparkles text-violet-400"></i>
+          <span>إنشاء سيرة ذاتية احترافية</span>
+        </h2>
+        <p class="text-xs text-slate-400 mt-1">ضع معلومات السيرة في المربع أدناه أو ارفع ملف قديم، ثم اختر نمط التوليد المناسب</p>
+      </div>
+
+      <!-- Main Input Card -->
+      <div class="glass rounded-3xl p-6 border border-slate-800 shadow-2xl space-y-4">
+        <!-- Raw Textarea Input -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="fld font-bold text-white text-sm"><i class="fas fa-pen-nib text-sky-400 ml-1.5"></i>بيانات ومعلومات السيرة الذاتية</label>
+            <button class="text-xs text-slate-400 hover:text-white" onclick="el('cv-raw-text').value='';el('cv-file-status').textContent=''"><i class="fas fa-eraser ml-1"></i>مسح النص</button>
+          </div>
+          <textarea id="cv-raw-text" class="input-field !py-3 !px-4 text-sm leading-relaxed" rows="10" placeholder="الصق هنا معلومات السيرة المتاحة (الاسم، وسائل التواصل، المدينة، المؤهلات، الخبرات، المهارات، الدورات، اللغات)...">${esc(pre)}</textarea>
+        </div>
+
+        <!-- File Upload Section (Drag & Drop or Pick) -->
+        <div class="border border-dashed border-slate-700 hover:border-sky-500/50 rounded-2xl p-4 bg-slate-900/40 text-center transition-all">
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center text-lg shrink-0">
+              <i class="fas fa-cloud-arrow-up"></i>
+            </div>
+            <div class="text-right flex-1 min-w-0">
+              <div class="text-xs font-bold text-white">أو استورد من ملف CV قديم (PDF / DOCX / TXT / صورة OCR)</div>
+              <div id="cv-file-status" class="text-[11px] text-slate-400 mt-0.5">سيتم استخراج كافة النصوص تلقائياً ووضعها في المربع</div>
+            </div>
+            <label class="btn-ghost !py-1.5 !px-3 text-xs cursor-pointer border border-slate-700 shrink-0">
+              <i class="fas fa-folder-open ml-1 text-sky-400"></i>اختر ملف
+              <input id="cv-file-upload" type="file" class="hidden" accept=".pdf,.docx,.txt,image/*" onchange="handleHubFileUpload(this)">
+            </label>
+          </div>
+        </div>
+
+        <!-- Generation Configuration Row -->
+        <div class="grid sm:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80">
+          <div>
+            <label class="fld font-semibold text-slate-300">لغة السيرة</label>
+            <select id="cv-gen-lang" class="input-field !py-2 text-xs">
+              <option value="ar" ${selectedLang === 'ar' ? 'selected' : ''}>🇸🇦 عربي</option>
+              <option value="en" ${selectedLang === 'en' ? 'selected' : ''}>🇬🇧 English</option>
+              <option value="bilingual" ${selectedLang === 'bilingual' ? 'selected' : ''}>🌐 ثنائي اللغة (عربي + إنجليزي)</option>
+            </select>
+          </div>
+          <div>
+            <label class="fld font-semibold text-slate-300">القالب المختار</label>
+            <select id="cv-gen-tpl" class="input-field !py-2 text-xs">
+              ${tplOptions}
+            </select>
+          </div>
+          <div>
+            <label class="fld font-semibold text-slate-300">المسمى الوظيفي (اختياري)</label>
+            <input id="cv-gen-job" class="input-field !py-2 text-xs" placeholder="اتركه فارغاً إذا لا ترغب بمسمى">
+          </div>
+        </div>
+
+        <!-- The 3 Action Generation Buttons -->
+        <div class="pt-3 space-y-2.5">
+          <div class="text-xs font-bold text-slate-400 mb-1">اختر طريقة التوليد المطلوبة:</div>
+          
+          <div class="grid sm:grid-cols-2 gap-3">
+            <!-- Mode 1: AI Enhance & Fill Missing Sections -->
+            <button id="btn-gen-ai" class="btn-primary !bg-gradient-to-r !from-violet-600 !via-indigo-600 !to-purple-600 hover:!from-violet-500 hover:!to-purple-500 !py-3 !px-4 text-xs font-bold shadow-xl flex items-center justify-center gap-2 text-white text-right" onclick="executeHubGeneration('ai_enhance')">
+              <i class="fas fa-wand-magic-sparkles text-amber-300 text-base shrink-0"></i>
+              <div class="min-w-0">
+                <div class="font-bold text-sm">توليد ذكي متقدم بالـ AI</div>
+                <div class="text-[10px] text-violet-200 font-normal">إكمال الأقسام الناقصة وصياغة ملخص احترافي</div>
+              </div>
+            </button>
+
+            <!-- Mode 2: Exact 1:1 Data Parsing (No Hallucination) -->
+            <button id="btn-gen-exact" class="btn-primary !bg-gradient-to-r !from-emerald-600 !via-teal-600 !to-cyan-600 hover:!from-emerald-500 hover:!to-teal-500 !py-3 !px-4 text-xs font-bold shadow-xl flex items-center justify-center gap-2 text-white text-right" onclick="executeHubGeneration('exact_data')">
+              <i class="fas fa-bullseye text-amber-300 text-base shrink-0"></i>
+              <div class="min-w-0">
+                <div class="font-bold text-sm">توليد من البيانات الموجودة فقط</div>
+                <div class="text-[10px] text-emerald-200 font-normal">استخراج حرفي 1:1 بدون زيادة أو اختلاق بيانات</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function handleHubFileUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const st = el('cv-file-status');
+  st.innerHTML = '<span class="text-amber-300"><i class="fas fa-spinner fa-spin ml-1"></i>جاري استخراج النص من الملف...</span>';
+  try {
+    const text = await extractFileText(file);
+    const existing = el('cv-raw-text').value.trim();
+    el('cv-raw-text').value = existing ? (existing + '\n\n' + text) : text;
+    st.innerHTML = `<span class="text-emerald-400 font-bold"><i class="fas fa-check-circle ml-1"></i>تم استخراج ${text.length} حرف من الملف بنجاح!</span>`;
+    toast('تم استخراج وقراءة ملف السيرة الذاتية ✅');
+  } catch (e) {
+    st.innerHTML = `<span class="text-rose-400 font-bold"><i class="fas fa-circle-xmark ml-1"></i>فشل قراءة الملف: ${esc(e.message || 'خطأ غير معروف')}</span>`;
+    toast('فشل استخراج النص من الملف', 'err');
+  }
+}
+
+async function executeHubGeneration(mode) {
+  const rawText = el('cv-raw-text').value.trim();
+  const jobTitle = el('cv-gen-job').value.trim();
+  const lang = el('cv-gen-lang').value || 'ar';
+  const tpl = el('cv-gen-tpl').value || 'ats_merged_bilingual';
+
+  if (!rawText && !jobTitle) {
+    return toast('يرجى لصق بيانات السيرة أو كتابة معلومات في المربع أولاً', 'err');
+  }
+
+  const btnAI = el('btn-gen-ai');
+  const btnExact = el('btn-gen-exact');
+  if (btnAI) btnAI.disabled = true;
+  if (btnExact) btnExact.disabled = true;
+
+  toast('جاري توليد وتجهيز السيرة الذاتية... ⚡', 'info');
+
+  try {
+    const prompt = rawText ? (jobTitle ? `المسمى الوظيفي: ${jobTitle}\n\n${rawText}` : rawText) : jobTitle;
+    
+    // Choose mode: exact literal parsing vs full AI enhancement
+    const taskType = (mode === 'exact_data') ? 'literal_parse' : 'full_resume';
+
+    const { data } = await api.post('/ai/generate', {
+      prompt,
+      task: taskType,
+      language: lang,
+      provider: getLocal('ai_provider', 'smart')
+    });
+
+    const m = data.text.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error('فشل معالجة بيانات السيرة الذاتية');
+    
+    const resumeData = JSON.parse(m[0]);
+    if (!resumeData.sections) throw new Error('بنية السيرة غير صالحة');
+
+    // Ensure Job Title is empty if not specified
+    if (!jobTitle && (!rawText || !rawText.includes('المسمى الوظيفي'))) {
+      if (resumeData.personal) {
+        resumeData.personal.titleAr = '';
+        resumeData.personal.titleEn = '';
+        resumeData.personal.jobTitle = '';
+        resumeData.personal.jobTitleEn = '';
+      }
+    }
+
+    resumeData.sections.forEach((s, i) => {
+      if (!s.id) s.id = 's' + (i + 1);
+      if (s.visible === undefined) s.visible = true;
+    });
+
+    const candName = resumeData.personal?.nameAr || resumeData.personal?.nameEn || 'سيرة ذاتية';
+    const resumeTitle = candName + (jobTitle ? ' — ' + jobTitle : '');
+
+    const created = (await api.post('/resumes', {
+      title: resumeTitle,
+      language: lang,
+      template: tpl,
+      data: JSON.stringify(resumeData),
+      customization: JSON.stringify({})
+    })).data;
+
+    toast('تم إنشاء السيرة بنجاح 🚀');
+    openBuilder(created.id);
+  } catch (e) {
+    if (btnAI) btnAI.disabled = false;
+    if (btnExact) btnExact.disabled = false;
+    console.error("Hub Generation Error:", e);
+    toast('حدث خطأ أثناء التوليد: ' + (e.message || ''), 'err');
+  }
 }
 
 /* ---------- clients ---------- */
@@ -522,14 +1009,17 @@ async function viewResumes() {
     .map(t => `<button class="tag cursor-pointer ${filter === t[0] ? 'bg-indigo-500 text-white' : 'bg-slate-500/10 text-slate-400'}" onclick="nav('resumes',{filter:'${t[0]}',q:'${esc(p.q || '')}'})">${t[1]}</button>`).join('');
   el('main').innerHTML = `
     <div class="flex flex-wrap items-center gap-3 mb-4">
-      <h2 class="text-xl font-bold"><i class="fas fa-file-lines text-indigo-400 ml-2"></i>السير الذاتية <span class="text-sm text-slate-400">(${list.length})</span></h2>
+      <div>
+        <h2 class="text-xl font-black text-white flex items-center gap-2"><i class="fas fa-folder-open text-sky-400"></i>أرشيف السير السابقة <span class="text-xs text-slate-400 font-normal">(${list.length} سيرة)</span></h2>
+        <p class="text-xs text-slate-400 mt-0.5">كافة السير التي تم إنشاؤها وطباعتها سابقاً للرجوع إليها وتعديلها في أي وقت</p>
+      </div>
       <div class="mr-auto flex gap-2">
-        <input class="input-field !py-2 w-52" placeholder="بحث..." value="${esc(p.q || '')}" onkeydown="if(event.key==='Enter')nav('resumes',{q:this.value,filter:'${filter}'})">
-        <button class="btn-primary !py-2" onclick="newResumeFlow()"><i class="fas fa-plus ml-1"></i>جديدة</button>
+        <input class="input-field !py-2 w-52 text-xs" placeholder="بحث بالاسم أو التخصص..." value="${esc(p.q || '')}" onkeydown="if(event.key==='Enter')nav('resumes',{q:this.value,filter:'${filter}'})">
+        <button class="btn-primary !py-2 text-xs font-bold" onclick="nav('create_cv')"><i class="fas fa-plus ml-1"></i>سيرة جديدة</button>
       </div>
     </div>
     <div class="flex flex-wrap gap-2 mb-4">${tabs}</div>
-    ${list.length ? `<div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3">${list.map(resumeCard).join('')}</div>` : '<div class="glass rounded-2xl p-10 text-center text-slate-400"><i class="fas fa-file-circle-plus text-3xl mb-3 block"></i>مفيش نتائج</div>'}`;
+    ${list.length ? `<div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3">${list.map(resumeCard).join('')}</div>` : '<div class="glass rounded-2xl p-10 text-center text-slate-400 border border-slate-800"><i class="fas fa-folder-open text-3xl mb-3 block text-slate-600"></i>الأرشيف فارغ حالياً — ابدأ بإنشاء أول سيرة ذاتية!</div>'}`;
 }
 function viewDrafts() { S.view = 'resumes'; S.viewParam = { filter: 'draft' }; renderApp(); }
 
@@ -566,18 +1056,26 @@ const SAMPLE_DATA = {
 
 /* ---------- templates gallery ---------- */
 function viewTemplates() {
-  const groups = [['bw', 'قوالب ATS أبيض وأسود', 'fa-file-invoice'], ['color', 'قوالب ملوّنة احترافية', 'fa-palette']];
-  let html = `<h2 class="text-xl font-bold mb-4"><i class="fas fa-swatchbook text-violet-400 ml-2"></i>القوالب <span class="text-sm text-slate-400">(${Object.keys(TEMPLATE_DEFS).length})</span></h2>`;
+  const groups = [['bw', 'قوالب ATS أبيض وأسود المعتمدة', 'fa-file-invoice'], ['color', 'قوالب احترافية ملوّنة وقوالب كانفا', 'fa-palette']];
+  let html = `
+    <div class="border-b border-slate-800 pb-4 mb-4">
+      <h2 class="text-xl font-black text-white flex items-center gap-2"><i class="fas fa-swatchbook text-violet-400"></i>معرض قوالب السيرة الذاتية <span class="text-xs text-slate-400 font-normal">(${Object.keys(TEMPLATE_DEFS).length} قالب جاهز)</span></h2>
+      <p class="text-xs text-slate-400 mt-1">انقر على أي قالب للبدء الفوري به وتوليد سيرتك الذاتية من البيانات</p>
+    </div>
+  `;
   groups.forEach(g => {
     const tpls = Object.entries(TEMPLATE_DEFS).filter(([k, v]) => v.group === g[0]);
-    html += `<h3 class="font-bold mb-3 mt-6"><i class="fas ${g[2]} text-slate-400 ml-1"></i> ${g[1]} (${tpls.length})</h3>
+    html += `<h3 class="font-bold text-sm mb-3 mt-6 text-slate-300 flex items-center gap-2"><i class="fas ${g[2]} text-sky-400"></i> ${g[1]} (${tpls.length})</h3>
       <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">`;
     tpls.forEach(([id, t]) => {
       html += `
-      <div class="glass rounded-2xl p-3 card-hover cursor-pointer" onclick="newResumeFlow(null,'${id}')">
-        <div class="template-thumb mb-2"><div class="thumb-inner" id="thumb-${id}"></div></div>
-        <div class="font-bold text-sm text-center">${esc(t.name)}</div>
-        <div class="text-[11px] text-slate-400 text-center">${esc(t.nameEn)}</div>
+      <div class="glass rounded-2xl p-3 card-hover cursor-pointer border border-slate-800 hover:border-violet-500/50 transition-all flex flex-col justify-between" onclick="nav('create_cv', { template: '${id}' })" title="استخدام قالب ${esc(t.name)}">
+        <div>
+          <div class="template-thumb mb-2.5 rounded-xl overflow-hidden shadow-md border border-slate-700/50"><div class="thumb-inner" id="thumb-${id}"></div></div>
+          <div class="font-bold text-sm text-center text-white truncate">${esc(t.name)}</div>
+          <div class="text-[11px] text-slate-400 text-center truncate">${esc(t.nameEn)}</div>
+        </div>
+        <button class="btn-ghost !py-1 !px-2 text-[11px] font-bold text-violet-300 w-full mt-2 border border-violet-500/30 hover:!bg-violet-600 hover:!text-white"><i class="fas fa-wand-magic-sparkles ml-1"></i>استخدم القالب</button>
       </div>`;
     });
     html += '</div>';
@@ -707,49 +1205,6 @@ function renderATSResult(res) {
     </div>`;
 }
 
-/* ---------- AI Generator ---------- */
-const RESUME_JSON_SCHEMA = `{
- "personal": {"nameAr":"","nameEn":"","titleAr":"","titleEn":"","email":"","phone":"","cityAr":"","cityEn":"","linkedin":"","website":"","nationality":"","birthdate":"","photo":"","logo":"","signature":""},
- "sections": [
-  {"id":"s1","type":"summary","visible":true,"items":[{"textAr":"","textEn":""}]},
-  {"id":"s2","type":"experience","visible":true,"items":[{"roleAr":"","roleEn":"","orgAr":"","orgEn":"","start":"","end":"","current":false,"descAr":"","descEn":""}]},
-  {"id":"s3","type":"education","visible":true,"items":[{"degreeAr":"","degreeEn":"","schoolAr":"","schoolEn":"","year":"","gpa":""}]},
-  {"id":"s4","type":"skills","visible":true,"items":[{"nameAr":"","nameEn":"","level":4}]},
-  {"id":"s5","type":"languages","visible":true,"items":[{"nameAr":"","nameEn":"","levelAr":"","levelEn":"","level":4}]},
-  {"id":"s6","type":"certifications","visible":true,"items":[{"nameAr":"","nameEn":"","orgAr":"","orgEn":"","year":""}]}
- ]}`;
-
-async function viewAI() {
-  el('main').innerHTML = '<div class="spinner mx-auto mt-20"></div>';
-  let clients = [];
-  try { clients = (await api.get('/clients')).data; } catch (e) {}
-  const opts = clients.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-  const pre = (S.viewParam && S.viewParam.importedText) || '';
-  el('main').innerHTML = `
-    <h2 class="text-xl font-bold mb-4"><i class="fas fa-wand-magic-sparkles text-violet-400 ml-2"></i>مولّد السير الذاتية بالذكاء الاصطناعي</h2>
-    <div class="grid lg:grid-cols-2 gap-4">
-      <div class="glass rounded-2xl p-5 space-y-3">
-        <div><label class="fld">المسمى الوظيفي (اختياري - اتركه فارغاً إذا لا ترغب بمسمى)</label><input id="ai-job" class="input-field" placeholder="اختياري — اتركه فارغاً لإنشاء سيرة بدون مسمى وظيفي"></div>
-        <div><label class="fld">العميل (اختياري)</label><select id="ai-client" class="input-field"><option value="">— بدون —</option>${opts}</select></div>
-        <div><label class="fld">معلومات الشخص (خبرات، تعليم، مهارات... أو CV قديم منسوخ)</label>
-          <textarea id="ai-info" class="input-field" rows="8" placeholder="اكتب أو الصق أي معلومات متاحة...">${esc(pre)}</textarea></div>
-        <div><label class="fld">أو ارفع ملف (PDF / DOCX / TXT / صورة OCR)</label>
-          <input id="ai-file" type="file" class="input-field" accept=".pdf,.docx,.txt,image/*" onchange="handleAIFile(this)">
-          <div id="ai-file-status" class="text-xs text-slate-400 mt-1"></div></div>
-        <div class="grid grid-cols-2 gap-3">
-          <div><label class="fld">لغة السيرة</label><select id="ai-lang" class="input-field">
-            <option value="ar">عربي</option><option value="en">English</option><option value="bilingual">ثنائي اللغة</option></select></div>
-          <div><label class="fld">مزوّد AI</label><select id="ai-provider" class="input-field">
-            <option value="">تلقائي (من الإعدادات)</option><option value="smart">المحرك الذكي الداخلي ⚡ (مجاني)</option><option value="deepseek">DeepSeek</option><option value="gemini">Gemini</option></select></div>
-        </div>
-        <button class="btn-primary w-full" id="ai-go" onclick="runAIGenerate()"><i class="fas fa-wand-magic-sparkles ml-2"></i>ولّد السيرة الذاتية</button>
-      </div>
-      <div id="ai-result" class="glass rounded-2xl p-5 flex items-center justify-center text-slate-400">
-        <div class="text-center"><i class="fas fa-robot text-4xl mb-3 block"></i>السيرة المولّدة هتظهر هنا وتتفتح في المحرر</div>
-      </div>
-    </div>`;
-}
-
 async function extractFileText(file) {
   const name = file.name.toLowerCase();
   if (name.endsWith('.txt')) return await file.text();
@@ -774,83 +1229,25 @@ async function extractFileText(file) {
   }
   if (file.type.startsWith('image/')) {
     await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
-    const st = el('ai-file-status') || el('imp-status');
+    const st = el('cv-file-status') || el('imp-status');
     if (st) st.textContent = 'جاري قراءة الصورة (OCR)... ممكن ياخد دقيقة';
     const res = await window.Tesseract.recognize(file, 'ara+eng');
     return res.data.text;
   }
   throw new Error('نوع ملف غير مدعوم');
 }
-async function handleAIFile(input) {
-  const file = input.files[0];
-  if (!file) return;
-  const st = el('ai-file-status');
-  st.textContent = 'جاري استخراج النص...';
-  try {
-    const text = await extractFileText(file);
-    el('ai-info').value = (el('ai-info').value + '\n\n' + text).trim();
-    st.textContent = '✅ تم استخراج ' + text.length + ' حرف';
-    toast('اتقرا الملف ✅');
-  } catch (e) { st.textContent = '❌ ' + (e.message || 'فشل الاستخراج'); toast('فشل قراءة الملف', 'err'); }
-}
-async function runAIGenerate() {
-  const job = el('ai-job').value.trim();
-  const info = el('ai-info').value.trim();
-  if (!job && !info) return toast('ضع معلومات صاحب السيرة الذاتية في المربع أولاً', 'err');
-  const lang = el('ai-lang').value;
-  const btn = el('ai-go');
-  btn.disabled = true; btn.innerHTML = '<div class="spinner !w-5 !h-5 !border-2 inline-block ml-2"></div> جاري التوليد...';
-  el('ai-result').innerHTML = '<div class="text-center"><div class="spinner mx-auto mb-3"></div><p class="text-slate-400 text-sm">الذكاء الاصطناعي شغال... استنى شوية</p></div>';
 
-  const prompt = info ? (job ? `المسمى: ${job}\n\n${info}` : info) : job;
-  try {
-    const { data } = await api.post('/ai/generate', {
-      prompt, task: 'full_resume', language: lang,
-      provider: el('ai-provider').value || undefined
-    });
-    const m = data.text.match(/\{[\s\S]*\}/);
-    if (!m) throw new Error('الرد مش JSON');
-    const resumeData = JSON.parse(m[0]);
-    if (!resumeData.sections) throw new Error('بنية غير صحيحة');
-    
-    // Ensure job title is strictly empty if not specified
-    if (!job && (!info || !info.includes('المسمى الوظيفي'))) {
-      if (resumeData.personal) {
-        resumeData.personal.titleAr = '';
-        resumeData.personal.titleEn = '';
-        resumeData.personal.jobTitle = '';
-        resumeData.personal.jobTitleEn = '';
-      }
-    }
-
-    resumeData.sections.forEach((s, i) => { if (!s.id) s.id = 's' + (i + 1); if (s.visible === undefined) s.visible = true; });
-    const created = (await api.post('/resumes', {
-      client_id: el('ai-client').value || undefined,
-      title: (resumeData.personal?.nameAr || 'سيرة ذاتية') + (job ? ' — ' + job : ''),
-      language: lang,
-      template: 'ats1',
-      data: JSON.stringify(resumeData)
-    })).data;
-
-    toast('تم توليد السيرة الذاتية بنجاح 🚀');
-    openBuilder(created.id);
-  } catch (e) {
-    btn.disabled = false; btn.innerHTML = '<i class="fas fa-wand-magic-sparkles ml-2"></i>ولّد السيرة الذاتية';
-    el('ai-result').innerHTML = '<div class="text-rose-400 text-center p-4"><i class="fas fa-circle-xmark text-2xl mb-2"></i><div>' + esc(e.message || 'فشل التوليد') + '</div></div>';
-  }
-}
-
-/* ---------- import ---------- */
+/* ---------- import modal helper ---------- */
 function importResumeModal() {
   openModal(`
     <h3 class="font-bold text-lg mb-4"><i class="fas fa-file-import text-sky-400 ml-2"></i>استيراد CV قديم</h3>
-    <p class="text-sm text-slate-400 mb-3">الصق النص أو ارفع ملف، وهننقله لمولّد AI عشان يعيد صياغته باحتراف.</p>
+    <p class="text-sm text-slate-400 mb-3">الصق النص أو ارفع ملف، وهننقله لصفحة إنشاء السيرة الذاتية.</p>
     <textarea id="imp-text" class="input-field mb-3" rows="7" placeholder="الصق نص الـ CV هنا..."></textarea>
     <input id="imp-file" type="file" class="input-field mb-2" accept=".pdf,.docx,.txt,image/*" onchange="handleImportFile(this)">
     <div id="imp-status" class="text-xs text-slate-400 mb-4"></div>
     <div class="flex gap-3 justify-end">
       <button class="btn-ghost" onclick="closeModal()">إلغاء</button>
-      <button class="btn-primary" onclick="doImport()"><i class="fas fa-arrow-left ml-1"></i>كمّل في مولّد AI</button>
+      <button class="btn-primary" onclick="doImport()"><i class="fas fa-arrow-left ml-1"></i>كمّل في إنشاء السيرة</button>
     </div>`, true);
 }
 async function handleImportFile(input) {
@@ -867,7 +1264,7 @@ function doImport() {
   const text = el('imp-text').value.trim();
   if (!text) return toast('مفيش نص للاستيراد', 'err');
   closeModal();
-  nav('ai', { importedText: text });
+  nav('create_cv', { importedText: text });
 }
 
 /* ---------- cover letters ---------- */
@@ -1257,32 +1654,34 @@ async function viewTeam() {
 
     // Calculate live dynamic metrics for each specialist accurately
     specialists.forEach(sp => {
-      const spKeywords = [sp.name, sp.access_key, sp.email].filter(Boolean);
+      const spKeywords = [sp.name, sp.access_key, sp.email].filter(Boolean).map(k => String(k).toLowerCase());
       const isSpMatch = (str) => {
         if (!str) return false;
-        return spKeywords.some(k => str === k || str.includes(k));
+        const s = String(str).toLowerCase();
+        return spKeywords.some(k => s === k || s.includes(k));
       };
 
       sp.resumesCount = resumes.filter(r => {
-        const creator = r.created_by || r.specialist_name || '';
+        const creator = String(r.created_by || r.specialist_name || '');
         if (isSpMatch(creator)) return true;
-        if (sp.id === 1 && (!creator || creator.includes('إيهاب'))) return true;
+        if (sp.id === 1 && (!creator || creator.includes('إيهاب') || creator === '1')) return true;
         return false;
       }).length;
 
       sp.aiCallsCount = activity.filter(a => {
-        const isAI = a.action?.includes('ai') || a.action === 'ai_generate' || a.entity === 'ai';
+        const actionStr = String(a.action || '');
+        const isAI = actionStr.includes('ai') || actionStr === 'ai_generate' || String(a.entity || '') === 'ai';
         if (!isAI) return false;
-        const user = a.user_name || '';
-        const details = a.details || '';
+        const user = String(a.user_name || '');
+        const details = String(a.details || '');
         if (isSpMatch(user) || isSpMatch(details)) return true;
         if (sp.id === 1 && (!user || user.includes('إيهاب')) && !details.includes('يزن') && !details.includes('شهاب') && !details.includes('غانم') && !details.includes('نصر')) return true;
         return false;
       }).length + (Array.isArray(aiHistory) ? aiHistory.filter(h => isSpMatch(h.user_name) || isSpMatch(h.prompt)).length : 0);
 
       sp.totalActions = activity.filter(a => {
-        const user = a.user_name || '';
-        const details = a.details || '';
+        const user = String(a.user_name || '');
+        const details = String(a.details || '');
         if (isSpMatch(user) || isSpMatch(details)) return true;
         if (sp.id === 1 && (!user || user.includes('إيهاب')) && !details.includes('يزن') && !details.includes('شهاب') && !details.includes('غانم') && !details.includes('نصر')) return true;
         return false;
@@ -1292,85 +1691,92 @@ async function viewTeam() {
     const canManage = isSuperAdmin();
 
     const totalTeamResumes = resumes.length;
-    const totalTeamAICalls = activity.filter(a => a.action?.includes('ai') || a.action === 'ai_generate').length + (Array.isArray(aiHistory) ? aiHistory.length : 0);
+    const totalTeamAICalls = activity.filter(a => String(a.action || '').includes('ai') || a.action === 'ai_generate').length + (Array.isArray(aiHistory) ? aiHistory.length : 0);
 
-  const rows = specialists.map((sp, idx) => {
-    const directUrl = (window.location.origin || '') + '/?key=' + sp.access_key;
-    const isAct = sp.status === 'active';
-    const isAdmin = sp.id === 1 || sp.role?.includes('Admin') || sp.role?.includes('المدير الرئيسي');
-    const waText = encodeURIComponent(`مرحباً أستاذ ${sp.name}،\nإليك رابط دخولك المباشر لمنصة السير الذاتية ATS Resume Builder:\n${directUrl}\nالمفتاح السري الخاص بك: ${sp.access_key}\nيمكنك الآن الدخول وإنشاء وتنزيل السير الذاتية بالذكاء الاصطناعي.`);
-    const waUrl = `https://api.whatsapp.com/send?text=${waText}`;
+    const rows = specialists.map((sp, idx) => {
+      const accessKey = sp.access_key || (sp.id === 1 ? 'EHAB-ATS-2025' : (spsLocal.find(l => l.id === sp.id || l.name === sp.name)?.access_key || ('sp_' + (sp.name || 'user').toLowerCase().replace(/\s+/g, '_') + '_2026')));
+      const directUrl = (window.location.origin || '') + '/?key=' + accessKey;
+      const isAct = sp.status === 'active';
+      const isAdmin = sp.id === 1 || String(sp.role || '').includes('Admin') || String(sp.role || '').includes('المدير الرئيسي') || String(sp.name || '').includes('إيهاب');
+      const waText = encodeURIComponent(`مرحباً أستاذ ${sp.name}،\nإليك رابط دخولك المباشر لمنصة السير الذاتية ATS Resume Builder:\n${directUrl}\nالمفتاح السري الخاص بك: ${accessKey}\nيمكنك الآن الدخول وإنشاء وتنزيل السير الذاتية بالذكاء الاصطناعي.`);
+      const waUrl = `https://api.whatsapp.com/send?text=${waText}`;
 
-    return `
-      <div class="glass rounded-2xl p-4 card-hover border border-slate-700/60 shadow-xl flex flex-col justify-between">
-        <div>
-          <div class="flex items-center gap-3 mb-3">
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${isAdmin ? 'from-amber-500 via-yellow-600 to-indigo-600 border border-amber-400/40' : 'from-indigo-600 to-purple-600 border border-indigo-400/30'} flex items-center justify-center text-white font-bold text-lg shadow-md shrink-0">
-              <i class="fas ${isAdmin ? 'fa-crown text-amber-300' : 'fa-user-tie'}"></i>
-            </div>
-            <div class="min-w-0 flex-1">
-              <div class="font-bold text-base flex items-center gap-2 flex-wrap">
-                <span>${esc(sp.name)}</span>
-                <span class="tag ${isAct ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-400'}">${isAct ? 'نشط' : 'مجمد'}</span>
+      return `
+        <div class="glass rounded-2xl p-5 border border-slate-700/60 shadow-xl flex flex-col justify-between transition-all duration-200 hover:border-slate-500/80">
+          <div>
+            <!-- Card Header: Avatar & Name & Role -->
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${isAdmin ? 'from-amber-500 via-yellow-600 to-indigo-600 border border-amber-400/40' : 'from-indigo-600 to-purple-600 border border-indigo-400/30'} flex items-center justify-center text-white font-bold text-lg shadow-md shrink-0">
+                <i class="fas ${isAdmin ? 'fa-crown text-amber-300' : 'fa-user-tie'}"></i>
               </div>
-              <div class="text-xs text-slate-300 font-semibold mt-0.5">${esc(sp.role || 'مختص سير ذاتية')} ${sp.email ? `• <span class="text-slate-400">${esc(sp.email)}</span>` : ''}</div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-sm text-white truncate">${esc(sp.name)}</span>
+                  ${isAdmin ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30"><i class="fas fa-crown ml-1"></i>المالك والمدير</span>' : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/20">مختص معتمد</span>'}
+                </div>
+                <div class="text-[11px] text-slate-400 truncate mt-0.5">${esc(sp.email || (isAdmin ? 'ehab@ehabats.com' : 'specialist@ehabats.com'))}</div>
+              </div>
+            </div>
+
+            <!-- Stats Grid (3 Columns) -->
+            <div class="grid grid-cols-3 gap-2 bg-slate-900/80 p-2.5 rounded-xl text-center mb-3 border border-slate-800">
+              <div>
+                <div class="text-[10px] text-slate-400 font-semibold">السير الذاتية</div>
+                <div class="text-sm font-black text-sky-400 mt-0.5"><i class="fas fa-file-lines text-[11px] ml-1"></i>${sp.resumesCount}</div>
+              </div>
+              <div class="border-x border-slate-800">
+                <div class="text-[10px] text-slate-400 font-semibold">توليد AI</div>
+                <div class="text-sm font-black text-purple-400 mt-0.5"><i class="fas fa-wand-magic-sparkles text-[11px] ml-1"></i>${sp.aiCallsCount}</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-400 font-semibold">إجمالي النشاط</div>
+                <div class="text-sm font-black text-amber-400 mt-0.5"><i class="fas fa-bolt text-[11px] ml-1"></i>${sp.totalActions}</div>
+              </div>
+            </div>
+
+            <!-- Access Credentials Box -->
+            <div class="bg-slate-950/90 p-3 rounded-xl text-xs space-y-1.5 mb-3 border border-slate-800 font-mono">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-400 text-[11px]">مفتاح الدخول: <b class="text-amber-300 font-bold select-all">${esc(accessKey)}</b></span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-sans font-bold ${isAdmin ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'}"><i class="fas fa-shield-halved ml-1"></i>${isAdmin ? 'Super Admin' : 'مختص مصرح'}</span>
+              </div>
+              <div class="text-slate-400 text-[11px] truncate flex items-center justify-between">
+                <span class="truncate">الرابط: <span class="text-sky-300 select-all">${esc(directUrl)}</span></span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-3 border-t border-slate-700/40 pt-2">
+              <span>آخر نشاط: <b class="text-slate-300">${fmtDate(sp.last_active)}</b></span>
+              <span>الحالة: <b class="${isAct ? 'text-emerald-400' : 'text-rose-400'}">${isAct ? 'مفعل' : 'معطل'}</b></span>
             </div>
           </div>
 
-          <!-- Live Specialist Stats -->
-          <div class="grid grid-cols-3 gap-1.5 my-3 p-2 rounded-xl bg-slate-950/70 border border-slate-700/60 text-center">
-            <div>
-              <div class="text-[10px] text-slate-400 font-semibold">السير الذاتية</div>
-              <div class="text-sm font-black text-sky-400 mt-0.5"><i class="fas fa-file-lines text-[11px] ml-1"></i>${sp.resumesCount}</div>
+          <!-- Action Buttons -->
+          <div class="space-y-2 pt-2 border-t border-slate-700/50">
+            <div class="flex gap-1.5">
+              <button class="btn-primary flex-1 !py-1.5 !text-xs !bg-gradient-to-r !from-sky-600 !to-indigo-600 font-bold" onclick="navigator.clipboard.writeText('${directUrl}'); toast('تم نسخ رابط الدخول المباشر بنجاح ✅')"><i class="fas fa-copy ml-1"></i>نسخ الرابط</button>
+              <a href="${waUrl}" target="_blank" class="btn-ghost !py-1.5 !px-3 text-xs text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/30 flex items-center gap-1 font-bold" title="إرسال بيانات الدخول عبر واتساب"><i class="fa-brands fa-whatsapp text-sm"></i>واتساب</a>
             </div>
-            <div class="border-x border-slate-800">
-              <div class="text-[10px] text-slate-400 font-semibold">توليد AI</div>
-              <div class="text-sm font-black text-purple-400 mt-0.5"><i class="fas fa-wand-magic-sparkles text-[11px] ml-1"></i>${sp.aiCallsCount}</div>
-            </div>
-            <div>
-              <div class="text-[10px] text-slate-400 font-semibold">إجمالي النشاط</div>
-              <div class="text-sm font-black text-amber-400 mt-0.5"><i class="fas fa-bolt text-[11px] ml-1"></i>${sp.totalActions}</div>
-            </div>
-          </div>
 
-          <div class="bg-slate-900/90 p-3 rounded-xl text-xs space-y-1.5 mb-3 font-mono dir-ltr border border-slate-700/80">
-            <div class="flex items-center justify-between">
-              <span class="text-slate-400">Key: <span class="text-amber-300 font-bold">${esc(sp.access_key)}</span></span>
-              <span class="px-2 py-0.5 rounded text-[10px] font-sans font-bold ${isAdmin ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'}"><i class="fas fa-shield-halved ml-1"></i>${isAdmin ? 'المالك والآدمن' : 'مختص مصرح'}</span>
-            </div>
-            <div class="text-slate-400 truncate">Link: <span class="text-sky-300">${esc(directUrl)}</span></div>
-          </div>
-
-          <div class="flex items-center justify-between text-xs text-slate-400 mb-3 border-t border-slate-500/15 pt-2">
-            <span>آخر نشاط: <b>${fmtDate(sp.last_active)}</b></span>
-            <span>الحالة: <b class="${isAct ? 'text-emerald-400' : 'text-rose-400'}">${isAct ? 'مفعل' : 'معطل'}</b></span>
+            ${canManage && !isAdmin ? `
+            <div class="flex gap-1.5 text-xs">
+              <button class="btn-ghost flex-1 !py-1 text-slate-300 hover:bg-slate-700/50" onclick="editSpecialistModal(${sp.id})" title="تعديل اسم وبيانات المختص"><i class="fas fa-pen ml-1 text-sky-400"></i>تعديل</button>
+              <button class="btn-ghost flex-1 !py-1 ${isAct ? 'text-amber-400 hover:bg-amber-500/10' : 'text-emerald-400 hover:bg-emerald-500/10'}" onclick="toggleSpecialistStatus(${sp.id}, '${isAct ? 'inactive' : 'active'}')"><i class="fas ${isAct ? 'fa-ban' : 'fa-check'} ml-1"></i>${isAct ? 'تجميد' : 'تفعيل'}</button>
+              <button class="btn-ghost !py-1 text-rose-400 hover:!bg-rose-500/20 border border-rose-500/30" onclick="delSpecialist(${sp.id})" title="حذف وإزالة المختص نهائياً من الموقع"><i class="fas fa-trash ml-1"></i>إزالة</button>
+            </div>` : ''}
           </div>
         </div>
-
-        <div class="space-y-2 pt-2 border-t border-slate-700/50">
-          <div class="flex gap-1.5">
-            <button class="btn-primary flex-1 !py-1.5 !text-xs !bg-gradient-to-r !from-sky-600 !to-indigo-600" onclick="navigator.clipboard.writeText('${directUrl}'); toast('تم نسخ رابط الدخول المباشر بنجاح ✅')"><i class="fas fa-copy ml-1"></i>نسخ الرابط</button>
-            <a href="${waUrl}" target="_blank" class="btn-ghost !py-1.5 !px-2.5 text-xs text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/30 text-decoration-none flex items-center gap-1" title="إرسال بيانات الدخول عبر واتساب"><i class="fa-brands fa-whatsapp text-sm"></i>واتساب</a>
-          </div>
-
-          ${canManage && !isAdmin ? `
-          <div class="flex gap-1.5 text-xs">
-            <button class="btn-ghost flex-1 !py-1 text-slate-300" onclick="editSpecialistModal(${sp.id})" title="تعديل اسم وبيانات المختص"><i class="fas fa-pen ml-1 text-sky-400"></i>تعديل</button>
-            <button class="btn-ghost flex-1 !py-1 ${isAct ? 'text-amber-400' : 'text-emerald-400'}" onclick="toggleSpecialistStatus(${sp.id}, '${isAct ? 'inactive' : 'active'}')"><i class="fas ${isAct ? 'fa-ban' : 'fa-check'} ml-1"></i>${isAct ? 'تجميد' : 'تفعيل'}</button>
-            <button class="btn-ghost !py-1 text-rose-400 hover:!bg-rose-500/20 border border-rose-500/30" onclick="delSpecialist(${sp.id})" title="حذف وإزالة المختص نهائياً من الموقع"><i class="fas fa-trash ml-1"></i>إزالة</button>
-          </div>` : ''}
-        </div>
-      </div>
-    `;
-  }).join('');
+      `;
+    }).join('');
 
   window._teamActivityList = activity;
   window.filterTeamActivityList = function(spName) {
     let filtered = window._teamActivityList || [];
     if (spName && spName !== 'all') {
       filtered = filtered.filter(a => {
-        const u = a.user_name || (a.details?.includes('إيهاب') ? 'إيهاب شحيطير (Super Admin)' : (a.details?.includes('يزن') ? 'يزن سمير' : 'إيهاب شحيطير (Super Admin)'));
-        return u === spName || (spName.includes('إيهاب') && u.includes('إيهاب'));
+        const detailsStr = String(a.details || '');
+        const u = a.user_name || (detailsStr.includes('إيهاب') ? 'إيهاب شحيطير (Super Admin)' : (detailsStr.includes('يزن') ? 'يزن سمير' : 'إيهاب شحيطير (Super Admin)'));
+        return u === spName || (String(spName).includes('إيهاب') && String(u).includes('إيهاب'));
       });
     }
     const container = el('team-act-rows-wrap');
@@ -1678,24 +2084,72 @@ async function renderPublicResumeView(slug) {
 }
 
 async function initAppBoot() {
+  const root = el('root');
+  if (!root) {
+    setTimeout(initAppBoot, 50);
+    return;
+  }
   const params = new URLSearchParams(window.location.search);
   const cvSlug = params.get('cv') || params.get('view');
   if (cvSlug) {
     return renderPublicResumeView(cvSlug);
   }
+
+  // Automatic Direct Link Login via URL Parameters (?user=...&key=...)
+  const urlKey = params.get('key');
+  const urlUser = params.get('user');
+  if (urlKey || urlUser) {
+    const list = ensureSpecialistsList();
+    let matchedKey = urlKey;
+    if (!matchedKey && urlUser) {
+      const sp = list.find(x => (x.username && x.username.toLowerCase() === urlUser.toLowerCase()) || (x.name && x.name.toLowerCase().includes(urlUser.toLowerCase())));
+      if (sp) matchedKey = sp.access_key;
+    }
+    if (matchedKey) {
+      try {
+        const { data } = await api.post('/auth/login', { key: matchedKey });
+        if (data && (data.success || data.ok || data.user) && data.user) {
+          S.user = data.user;
+          S.role = data.user.role;
+          S.name = data.user.name;
+          S.view = S.role === 'super_admin' ? 'dashboard' : 'create_cv';
+          window.history.replaceState({}, document.title, window.location.pathname);
+          renderApp();
+          toast('أهلاً بك يا ' + esc(S.name) + ' 👋');
+          return;
+        }
+      } catch (e) {}
+    }
+  }
+
   try {
     const { data } = await api.get('/auth/me');
-    if (data && data.authenticated && data.user) {
+    if (data && (data.authenticated || data.ok || data.user) && data.user) {
       S.user = data.user;
       S.role = data.user.role;
       S.name = data.user.name;
+      if (S.role !== 'super_admin' && S.view === 'dashboard') {
+        S.view = 'create_cv';
+      }
       renderApp();
       return;
     }
-  } catch {}
+  } catch (err) {
+    console.warn('Auth check notice:', err?.response?.status || 'unauthenticated');
+  }
   renderLogin();
 }
 
-document.addEventListener('DOMContentLoaded', initAppBoot);
-if (document.readyState !== 'loading') { initAppBoot(); }
+let _booted = false;
+function safeBoot() {
+  if (_booted) return;
+  _booted = true;
+  initAppBoot();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', safeBoot);
+} else {
+  safeBoot();
+}
 
