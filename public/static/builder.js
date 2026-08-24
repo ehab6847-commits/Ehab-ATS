@@ -111,14 +111,13 @@ function renderBuilder() {
       <div class="mr-auto flex items-center gap-1.5 flex-wrap">
         <span id="b-save-ind" class="text-xs text-slate-400"><i class="fas fa-check"></i> محفوظ</span>
         
-        <!-- Prominent Download & Share Buttons -->
-        <button id="download-pdf-btn" class="btn-primary !bg-gradient-to-r !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 !py-1.5 !px-3.5 text-xs font-bold shadow-lg flex items-center gap-1.5 text-white" onclick="exportToVectorPDF()" title="طباعة وحفظ PDF فوري كنص حقيقي عالي الدقة (نص حقيقي 100% Vector)"><i class="fas fa-file-pdf text-amber-300"></i><span>طباعة / تنزيل PDF</span></button>
-        <button class="btn-ghost !bg-slate-800 hover:!bg-slate-700 !py-1.5 !px-3 text-xs font-semibold flex items-center gap-1.5 text-emerald-400 border border-emerald-500/30" onclick="bShareModal()" title="مشاركة السيرة عبر واتساب وفيسبوك وتيليجرام"><i class="fa-brands fa-whatsapp text-emerald-400 text-sm"></i><i class="fas fa-share-nodes text-sky-400"></i><span>مشاركة</span></button>
+        <!-- Instant 1-Click Vector PDF Download Button -->
+        <button id="download-pdf-btn" class="btn-primary !bg-gradient-to-r !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 !py-1.5 !px-3.5 text-xs font-bold shadow-lg flex items-center gap-1.5 text-white" onclick="exportToVectorPDF()" title="تنزيل فوري وطباعة للسيرة بنفس المعاينة تماماً وبأعلى دقة (Vector)"><i class="fas fa-file-pdf text-amber-300"></i><span>تنزيل فوري PDF ⚡</span></button>
 
         <button class="btn-primary !bg-gradient-to-r !from-purple-600 !to-indigo-600 !py-1.5 !px-3 text-xs shadow-md" onclick="bOneShotAIModal()" title="ضع معلومات السيرة دفعة واحدة ليقوم الذكاء الاصطناعي بتعبئتها وتوليدها بنفس القالب المختار حالياً"><i class="fas fa-wand-magic-sparkles text-amber-300 ml-1"></i>توليد من نص</button>
         <button class="btn-ghost !py-1.5 !px-2.5 text-xs" onclick="bVersionsModal()" title="الإصدارات"><i class="fas fa-clock-rotate-left"></i></button>
         <button class="btn-ghost !py-1.5 !px-2.5 text-xs" onclick="bAIModal()" title="مساعد AI الشامل"><i class="fas fa-wand-magic-sparkles text-violet-400 ml-1"></i>AI</button>
-        <button class="btn-ghost !py-1.5 !px-2.5 text-xs" onclick="bExportMenu()" title="تصدير وتنسيقات أخرى"><i class="fas fa-file-export ml-1"></i>تصدير</button>
+        <button class="btn-ghost !py-1.5 !px-3 text-xs font-bold text-sky-300 border border-sky-500/40 hover:!bg-slate-800" onclick="bExportMenu()" title="تصدير ومشاركة وطباعة السيرة"><i class="fas fa-file-export ml-1 text-emerald-400"></i>تصدير</button>
         <button class="btn-primary !py-1.5 text-xs" onclick="bSave(true)"><i class="fas fa-save ml-1"></i>حفظ</button>
       </div>
     </header>
@@ -1496,33 +1495,15 @@ async function exportToVectorPDF() {
       await document.fonts.ready;
     }
 
-    // 4. Auto-Fit 1-Page Protection: check scroll height and ensure exact single page fit without 2nd page spillover
-    const wrap = document.getElementById('b-preview-wrap');
-    const cvPage = wrap ? wrap.querySelector('.cv-page') : null;
-    let originalFontSize = null;
-    if (cvPage) {
-      const naturalHeight = cvPage.scrollHeight;
-      // 1123px is standard A4 height at 96dpi (297mm)
-      if (naturalHeight > 1130) {
-        const ratio = Math.max(0.85, 1110 / naturalHeight);
-        originalFontSize = cvPage.style.fontSize;
-        const currentFs = parseInt(window.getComputedStyle(cvPage).fontSize) || 14;
-        cvPage.style.fontSize = Math.floor(currentFs * ratio) + 'px';
-      }
-    }
-
     // Wait a brief tick for browser layout & styles reflow
-    await new Promise(r => setTimeout(r, 200));
+    await new Promise(r => setTimeout(r, 150));
 
-    // 5. Trigger the native vector print engine (100% Real Text, No Image Rasterization)
+    // 4. Trigger the native vector print engine (100% Real Text, No Image Rasterization)
     window.print();
 
     setTimeout(() => {
       document.title = prevTitle;
-      if (cvPage && originalFontSize !== null) {
-        cvPage.style.fontSize = originalFontSize;
-      }
-    }, 1500);
+    }, 1000);
   } catch (error) {
     console.error("Vector PDF Print Error:", error);
     toast('حدث خطأ أثناء إعداد الطباعة', 'err');
