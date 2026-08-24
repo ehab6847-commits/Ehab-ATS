@@ -733,9 +733,11 @@ function bCustomizationPanel() {
         <div><label class="fld">لون التمييز</label><input type="color" class="input-field !p-1 !h-9" value="${bEsc(c.accentColor || '#2d6da3')}" oninput="bCust('accentColor', this.value)"></div>
         <div><label class="fld">خط النص العربي (20 خط)</label><select class="input-field !py-1.5 text-xs" onchange="bCust('fontAr', this.value)">${fontOptsAr}</select></div>
         <div><label class="fld">خط النص الإنجليزي (15 خط)</label><select class="input-field !py-1.5 text-xs" onchange="bCust('fontEn', this.value)">${fontOptsEn}</select></div>
-        <div><label class="fld">حجم الخط: <span id="cs-fs">${c.fontSize || 14}</span>px</label><input type="range" min="10" max="24" value="${c.fontSize || 14}" class="w-full" oninput="document.getElementById('cs-fs').textContent=this.value; bCust('fontSize', +this.value)"></div>
-        <div><label class="fld">تباعد الأسطر: <span id="cs-lh">${c.lineHeight || 1.55}</span></label><input type="range" min="1.2" max="2.2" step="0.05" value="${c.lineHeight || 1.55}" class="w-full" oninput="document.getElementById('cs-lh').textContent=this.value; bCust('lineHeight', +this.value)"></div>
-        <div><label class="fld">الهوامش الخارجية: <span id="cs-mg">${c.margin || 40}</span>px</label><input type="range" min="15" max="80" value="${c.margin || 40}" class="w-full" oninput="document.getElementById('cs-mg').textContent=this.value; bCust('margin', +this.value)"></div>
+        <div><label class="fld">حجم الخط: <span id="cs-fs">${c.fontSize || 14}</span>px</label><input type="range" min="9" max="24" value="${c.fontSize || 14}" class="w-full" oninput="document.getElementById('cs-fs').textContent=this.value; bCust('fontSize', +this.value)"></div>
+        <div><label class="fld">تباعد الأسطر: <span id="cs-lh">${c.lineHeight || 1.55}</span></label><input type="range" min="1.1" max="2.2" step="0.05" value="${c.lineHeight || 1.55}" class="w-full" oninput="document.getElementById('cs-lh').textContent=this.value; bCust('lineHeight', +this.value)"></div>
+        <div><label class="fld">التباعد بين الأقسام: <span id="cs-sg">${c.secGap || 16}</span>px</label><input type="range" min="2" max="40" value="${c.secGap || 16}" class="w-full" oninput="document.getElementById('cs-sg').textContent=this.value; bCust('secGap', +this.value)"></div>
+        <div><label class="fld">التباعد بين العناصر: <span id="cs-ig">${c.itemGap || 8}</span>px</label><input type="range" min="1" max="24" value="${c.itemGap || 8}" class="w-full" oninput="document.getElementById('cs-ig').textContent=this.value; bCust('itemGap', +this.value)"></div>
+        <div><label class="fld">الهوامش الخارجية: <span id="cs-mg">${c.margin || 40}</span>px</label><input type="range" min="10" max="80" value="${c.margin || 40}" class="w-full" oninput="document.getElementById('cs-mg').textContent=this.value; bCust('margin', +this.value)"></div>
         <div class="flex flex-col justify-end gap-1">
           <label class="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" ${c.showIcons !== false ? 'checked' : ''} onchange="bCust('showIcons', this.checked)"> إظهار أيقونات الأقسام</label>
           <label class="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" ${c.showPhoto !== false ? 'checked' : ''} onchange="bCust('showPhoto', this.checked)"> إظهار الصورة الشخصية</label>
@@ -803,11 +805,7 @@ function bCust(k, v) {
   if (!B.cust) B.cust = {};
   B.cust[k] = v;
   bTouched();
-  if (k === 'fontAr' || k === 'fontEn' || k === 'fontSize' || k === 'themeColor') {
-    bPreview();
-  } else {
-    bPreviewDebounced();
-  }
+  bPreview();
 }
 
 async function bGenQR() {

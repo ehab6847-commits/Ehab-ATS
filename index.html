@@ -43,15 +43,18 @@
 <script src="/static/builder.js?v=1787583300000"></script>
 <script src="/static/app.js?v=1787583300000"></script>
 <script>
-// ===== Service Worker Registration for Real Mobile App Experience =====
+// ===== Permanent Cache Buster & Direct Loading Engine =====
+// Unregister any old/stale service workers to guarantee instant loads on click without Ctrl+F5
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function() {
-    navigator.serviceWorker.register('/sw.js').then(function(reg) {
-      reg.update();
-      console.log('PWA ServiceWorker registered & updated with scope:', reg.scope);
-    }).catch(function(err) {
-      console.log('PWA ServiceWorker registration failed:', err);
-    });
+  navigator.serviceWorker.getRegistrations().then(function(registrations) {
+    for (let registration of registrations) {
+      registration.unregister();
+    }
+  });
+}
+if ('caches' in window) {
+  caches.keys().then(function(keys) {
+    keys.forEach(function(key) { caches.delete(key); });
   });
 }
 
