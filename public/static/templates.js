@@ -647,16 +647,16 @@ function renderTemplate(templateId, data, cust, language) {
   }
   const dir = lang === 'en' ? 'ltr' : 'rtl';
   const color = cust.themeColor || tpl.color;
-  const accent = cust.accentColor || tpl.accent;
-  const secGap = cust.secGap != null ? cust.secGap : 24;
-  const itemGap = cust.itemGap != null ? cust.itemGap : 14;
+  const selectedFont = lang === 'en' ? (cust.fontEn || 'Times New Roman') : (cust.fontAr || 'Cairo');
   const vars = [
     `--cv-color:${color}`, `--cv-accent:${accent}`,
     `--cv-line:${tpl.line || '2px solid ' + color}`,
     `--cv-fs:${cust.fontSize || 14}px`, `--cv-lh:${cust.lineHeight || 1.55}`,
     `--cv-margin:${cust.margin != null ? cust.margin : 40}px`,
     `--cv-sec-gap:${secGap}px`, `--cv-item-gap:${itemGap}px`,
-    `--cv-font-ar:'${cust.fontAr || 'Cairo'}'`, `--cv-font-en:'${cust.fontEn || 'Inter'}'`
+    `--cv-font-ar:'${cust.fontAr || 'Cairo'}', sans-serif`,
+    `--cv-font-en:'${cust.fontEn || 'Inter'}', 'Times New Roman', sans-serif`,
+    `font-family:'${selectedFont}', sans-serif`
   ];
   if (tpl.bandBg) vars.push(`--cv-band-bg:${cust.themeColor || tpl.bandBg}`);
   if (tpl.sideBg) vars.push(`--cv-side-bg:${cust.themeColor || tpl.sideBg}`);
@@ -1307,7 +1307,7 @@ function renderTemplate(templateId, data, cust, language) {
     }).join('');
 
     return `
-      <div class="${cls} cv-canva-framed-beige-page" dir="${dir}" ${styleAttr} style="background:#f6ede4!important;color:#000;padding:26px 32px;font-family:'Cairo','Inter',sans-serif;">
+      <div class="${cls} cv-canva-framed-beige-page" dir="${dir}" ${styleAttr} style="background:#f6ede4!important;color:#000;padding:26px 32px;">
         <!-- Top Header Box -->
         <div style="border:2px solid #000000;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;background:transparent;box-sizing:border-box;">
           <!-- Left: 2x2 Contact Info Grid -->
@@ -1442,7 +1442,7 @@ function renderTemplate(templateId, data, cust, language) {
     }).join('');
 
     return `
-      <div class="${cls} cv-canva-sage-page" dir="${dir}" ${styleAttr} style="background:#ffffff!important;color:#0f172a;padding:0 0 20px 0;font-family:'Cairo','Inter',sans-serif;">
+      <div class="${cls} cv-canva-sage-page" dir="${dir}" ${styleAttr} style="background:#ffffff!important;color:#0f172a;padding:0 0 20px 0;">
         <!-- Top Solid Header Banner -->
         <div style="background:#4d5b53;color:#ffffff;padding:22px 30px 16px;margin-bottom:14px;">
           <div style="text-align:${dir === 'rtl' ? 'right' : 'left'};margin-bottom:12px;">

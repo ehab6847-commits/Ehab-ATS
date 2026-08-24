@@ -798,7 +798,17 @@ function bAutoFitSinglePage(silent = false) {
   }
 }
 
-function bCust(k, v) { B.cust[k] = v; bTouched(); bPreviewDebounced(); }
+function bCust(k, v) {
+  if (!B) return;
+  if (!B.cust) B.cust = {};
+  B.cust[k] = v;
+  bTouched();
+  if (k === 'fontAr' || k === 'fontEn' || k === 'fontSize' || k === 'themeColor') {
+    bPreview();
+  } else {
+    bPreviewDebounced();
+  }
+}
 
 async function bGenQR() {
   try {
