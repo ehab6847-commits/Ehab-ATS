@@ -1474,31 +1474,49 @@ async function exportToVectorPDF() {
     closeModal();
     if (!B || !B.data) return toast('لا توجد سيرة مفتوحة للطباعة والتنزيل', 'err');
 
-    // 1. Ensure preview is refreshed with current data and customization
+    // 1. Ensure preview is freshly rendered with current candidate data, fonts, colors, and margins
     bPreview();
 
-    // 2. Set document title so browser print dialog automatically names the file to the candidate's name
+    // 2. Set document title so browser print dialog automatically names the file to candidate's name
     const p = B.data.personal || {};
     const prevTitle = document.title;
     const candName = p.nameAr || p.nameEn || B.resume.title || 'Resume';
     document.title = candName + ' - ATS CV';
 
-    // 3. التأكد من اكتمال تحميل جميع الخطوط في المتصفح لمنع تشوه النصوص
-    if (document.fonts) {
+    // 3. Ensure all Google Web Fonts are fully loaded and glyphs parsed before print dialog opens
+    if (document.fonts && document.fonts.ready) {
       await document.fonts.ready;
     }
 
-    // Small delay to ensure CSS layout reflow is complete
-    await new Promise(r => setTimeout(r, 150));
+    // 4. Auto-Fit 1-Page Protection: check scroll height and ensure exact single page fit without 2nd page spillover
+    const wrap = document.getElementById('b-preview-wrap');
+    const cvPage = wrap ? wrap.querySelector('.cv-page') : null;
+    let originalFontSize = null;
+    if (cvPage) {
+      const naturalHeight = cvPage.scrollHeight;
+      // 1123px is standard A4 height at 96dpi (297mm)
+      if (naturalHeight > 1130) {
+        const ratio = Math.max(0.85, 1110 / naturalHeight);
+        originalFontSize = cvPage.style.fontSize;
+        const currentFs = parseInt(window.getComputedStyle(cvPage).fontSize) || 14;
+        cvPage.style.fontSize = Math.floor(currentFs * ratio) + 'px';
+      }
+    }
 
-    // 4. إطلاق الطباعة الفيكتورية الأصلية للنظام
+    // Wait a brief tick for browser layout & styles reflow
+    await new Promise(r => setTimeout(r, 200));
+
+    // 5. Trigger the native vector print engine (100% Real Text, No Image Rasterization)
     window.print();
 
     setTimeout(() => {
       document.title = prevTitle;
-    }, 1000);
+      if (cvPage && originalFontSize !== null) {
+        cvPage.style.fontSize = originalFontSize;
+      }
+    }, 1500);
   } catch (error) {
-    console.error("فشل إعداد مستند الطباعة:", error);
+    console.error("Vector PDF Print Error:", error);
     toast('حدث خطأ أثناء إعداد الطباعة', 'err');
   }
 }

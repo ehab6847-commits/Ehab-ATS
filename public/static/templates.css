@@ -87,10 +87,6 @@
 .cv-bilingual-sub { display: block; font-size: .82em; color: #64748b; font-weight: 400; font-family: 'Inter', sans-serif; direction: ltr; text-align: inherit; }
 .cv-refs-note { font-size: .9em; color: #64748b; font-style: italic; }
 
-@page {
-  size: A4 portrait;
-  margin: 10mm;
-}
 
 /* ===== Bilingual 2-Column Split Template Styles (A4 Page Fit) ===== */
 .cv-bilingual-split-page {
