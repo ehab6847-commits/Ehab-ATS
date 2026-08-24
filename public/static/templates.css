@@ -418,16 +418,21 @@
   color: #0f172a;
   font-family: 'Cairo', 'Inter', sans-serif;
 }
+.cv-merged-bilingual-page .cv-merged-section-block {
+  margin-top: 1px !important;
+  margin-bottom: 2px !important;
+  padding: 0 !important;
+}
+.cv-merged-bilingual-page .cv-merged-header {
+  margin-bottom: 3px !important;
+  padding: 0 !important;
+}
 .cv-merged-bilingual-page a {
   color: #000000 !important;
   text-decoration: none !important;
 }
 .cv-merged-bilingual-page a:hover {
   text-decoration: underline !important;
-}
-.cv-merged-row:last-child .cv-merged-col-en,
-.cv-merged-row:last-child .cv-merged-col-ar {
-  padding-bottom: 0 !important;
 }
 
 

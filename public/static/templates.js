@@ -737,9 +737,9 @@ function renderTemplate(templateId, data, cust, language) {
     const cityHtml = cityText ? `<span style="display:inline-flex;align-items:center;gap:5px;color:#0f172a;"><i class="fas fa-map-marker-alt" style="color:#1e293b;font-size:calc(var(--cv-fs, 10.5px) * 0.95);"></i><span>${tplEsc(cityText)}</span></span>` : '';
 
     const headerHtml = `
-      <div class="cv-merged-header" style="text-align:center;margin-bottom:var(--cv-sec-gap, 4px);">
-        <h1 class="cv-name" style="font-size:calc(var(--cv-fs, 10.5px) * 2.0);font-weight:900;color:#000000;margin:0 0 1px;letter-spacing:normal;line-height:1.15;">${tplEsc(nameAr)}</h1>
-        <div class="cv-name-en" style="font-size:calc(var(--cv-fs, 10.5px) * 1.18);font-weight:800;color:#334155;letter-spacing:0.5px;margin-bottom:3px;">${tplEsc(nameEn)}</div>
+      <div class="cv-merged-header" style="text-align:center;margin-bottom:3px!important;padding:0!important;">
+        <h1 class="cv-name" style="font-size:calc(var(--cv-fs, 10.5px) * 1.95);font-weight:900;color:#000000;margin:0 0 1px;letter-spacing:normal;line-height:1.15;">${tplEsc(nameAr)}</h1>
+        <div class="cv-name-en" style="font-size:calc(var(--cv-fs, 10.5px) * 1.15);font-weight:800;color:#334155;letter-spacing:0.5px;margin-bottom:3px;">${tplEsc(nameEn)}</div>
         <div class="cv-merged-contact-wrap" style="width:100%;margin-bottom:1px;box-sizing:border-box;">
           <div class="cv-merged-contact-box" style="width:100%;display:flex;align-items:center;justify-content:space-around;background:#e9ecef;border:1px solid #d1d5db;border-radius:3px;padding:3px 10px;font-size:calc(var(--cv-fs, 10.5px) * 0.92);color:#0f172a;direction:rtl;box-sizing:border-box;">
             ${cityHtml}
@@ -750,11 +750,11 @@ function renderTemplate(templateId, data, cust, language) {
           </div>
         </div>
         <!-- First Top Horizontal Divider: Solid Bold Black Line -->
-        <div style="border-bottom:2px solid #000000;margin-top:4px;width:100%;"></div>
+        <div style="border-bottom:2px solid #000000;margin-top:3px;width:100%;"></div>
       </div>
     `;
 
-    const sectionPairs = sections.map((s, sIdx) => {
+    const sectionPairs = sections.map((s) => {
       const isText = s.type === 'summary' || s.type === 'objective' || s.type === 'custom';
       const isEdu = s.type === 'education';
       const isSkills = s.type === 'skills' || s.type === 'techskills' || s.type === 'softskills';
@@ -783,31 +783,31 @@ function renderTemplate(templateId, data, cust, language) {
       // Arabic Content (Right Side)
       let arContent = '';
       if (isText) {
-        arContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.32);font-size:var(--cv-fs, 10.5px);color:#0f172a;">${tplEsc(s.textAr || (s.items?.[0]?.textAr) || '').replace(/\n/g, '<br>')}</div>`;
+        arContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.3);font-size:var(--cv-fs, 10.5px);color:#0f172a;margin:0;padding:0;">${tplEsc(s.textAr || (s.items?.[0]?.textAr) || '').replace(/\n/g, '<br>')}</div>`;
       } else if (isEdu) {
         arContent = (s.items || []).map(it => `
-          <div style="border:1px solid #e2e8f0;border-right:3.5px solid #475569;padding:3px 7px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
+          <div style="border:1px solid #e2e8f0;border-right:3.5px solid #475569;padding:2.5px 6px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
             <div>${tplEsc(it.degreeAr || it.degreeEn || '')}</div>
             ${it.schoolAr ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(it.schoolAr)}</div>` : ''}
           </div>
         `).join('');
       } else if (isSkills) {
         arContent = (s.items || []).map((it, idx) => `
-          <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.3);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
+          <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
             <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
             <span style="font-weight:600;">${tplEsc(it.nameAr || it.nameEn || '')}</span>
           </div>
         `).join('');
       } else if (isLangs) {
         arContent = (s.items || []).map(it => `
-          <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-right:3.5px solid #475569;background:#f8fafc;padding:2px 7px;border-radius:2px;margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);line-height:1.2;box-sizing:border-box;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-right:3.5px solid #475569;background:#f8fafc;padding:2px 6px;border-radius:2px;margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);line-height:1.2;box-sizing:border-box;">
             <span style="font-weight:700;color:#0f172a;display:inline-flex;align-items:center;">${tplEsc(it.nameAr || it.nameEn || '')}</span>
             <span style="color:#475569;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 10.5px) * 0.9);">${tplEsc(it.levelAr || it.levelEn || '')}</span>
           </div>
         `).join('');
       } else if (isCerts) {
         arContent = (s.items || []).map(it => `
-          <div style="display:flex;align-items:flex-start;gap:4px;line-height:var(--cv-lh, 1.3);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);color:#0f172a;">
+          <div style="display:flex;align-items:flex-start;gap:4px;line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);color:#0f172a;">
             <span style="color:#b91c1c;font-weight:900;line-height:1.2;font-size:1.15em;flex-shrink:0;">•</span>
             <span style="font-weight:600;">${tplEsc(it.nameAr || it.nameEn || '')}${(it.issuerAr || it.issuerEn) ? ' (' + tplEsc(it.issuerAr || it.issuerEn) + ')' : ''}</span>
           </div>
@@ -819,11 +819,11 @@ function renderTemplate(templateId, data, cust, language) {
           const org = it.orgAr || it.orgEn || '';
           const desc = it.descAr || it.descEn || '';
           return `
-            <div style="margin-bottom:var(--cv-item-gap, 3px);font-size:var(--cv-fs, 10.5px);">
+            <div style="margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);">
               <div style="font-weight:700;color:#0f172a;line-height:1.3;font-size:calc(var(--cv-fs, 10.5px) * 1.02);margin-bottom:1px;">
                 ${tplEsc(role)}${org ? ' - ' + tplEsc(org) : ''}
               </div>
-              ${desc ? `<div style="padding-inline-start:2px;margin-top:1px;font-weight:400;color:#334155;font-size:calc(var(--cv-fs, 10.5px) * 0.95);line-height:var(--cv-lh, 1.3);">${renderBulletList(desc)}</div>` : ''}
+              ${desc ? `<div style="padding-inline-start:2px;margin-top:1px;font-weight:400;color:#334155;font-size:calc(var(--cv-fs, 10.5px) * 0.95);line-height:var(--cv-lh, 1.28);">${renderBulletList(desc)}</div>` : ''}
             </div>
           `;
         }).join('');
@@ -832,31 +832,31 @@ function renderTemplate(templateId, data, cust, language) {
       // English Content (Left Side)
       let enContent = '';
       if (isText) {
-        enContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.32);font-size:var(--cv-fs, 10.5px);color:#0f172a;">${tplEsc(s.textEn || s.textAr || '').replace(/\n/g, '<br>')}</div>`;
+        enContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.3);font-size:var(--cv-fs, 10.5px);color:#0f172a;margin:0;padding:0;">${tplEsc(s.textEn || s.textAr || '').replace(/\n/g, '<br>')}</div>`;
       } else if (isEdu) {
         enContent = (s.items || []).map(it => `
-          <div style="border:1px solid #e2e8f0;border-left:3.5px solid #475569;padding:3px 7px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
+          <div style="border:1px solid #e2e8f0;border-left:3.5px solid #475569;padding:2.5px 6px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
             <div>${tplEsc(it.degreeEn || it.degreeAr || '')}</div>
             ${it.schoolEn ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(it.schoolEn)}</div>` : ''}
           </div>
         `).join('');
       } else if (isSkills) {
         enContent = (s.items || []).map((it, idx) => `
-          <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.3);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
+          <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
             <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
             <span style="font-weight:600;">${tplEsc(it.nameEn || it.nameAr || '')}</span>
           </div>
         `).join('');
       } else if (isLangs) {
         enContent = (s.items || []).map(it => `
-          <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-left:3.5px solid #475569;background:#f8fafc;padding:2px 7px;border-radius:2px;margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);line-height:1.2;box-sizing:border-box;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-left:3.5px solid #475569;background:#f8fafc;padding:2px 6px;border-radius:2px;margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);line-height:1.2;box-sizing:border-box;">
             <span style="font-weight:700;color:#0f172a;display:inline-flex;align-items:center;">${tplEsc(it.nameEn || it.nameAr || '')}</span>
             <span style="color:#475569;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 10.5px) * 0.9);">${tplEsc(it.levelEn || it.levelAr || '')}</span>
           </div>
         `).join('');
       } else if (isCerts) {
         enContent = (s.items || []).map(it => `
-          <div style="display:flex;align-items:flex-start;gap:4px;line-height:var(--cv-lh, 1.3);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);color:#0f172a;">
+          <div style="display:flex;align-items:flex-start;gap:4px;line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);color:#0f172a;">
             <span style="color:#b91c1c;font-weight:900;line-height:1.2;font-size:1.15em;flex-shrink:0;">•</span>
             <span style="font-weight:600;">${tplEsc(it.nameEn || it.nameAr || '')}${(it.issuerEn || it.issuerAr) ? ' (' + tplEsc(it.issuerEn || it.issuerAr) + ')' : ''}</span>
           </div>
@@ -868,36 +868,36 @@ function renderTemplate(templateId, data, cust, language) {
           const org = it.orgEn || it.orgAr || '';
           const desc = it.descEn || it.descAr || '';
           return `
-            <div style="margin-bottom:var(--cv-item-gap, 3px);font-size:var(--cv-fs, 10.5px);">
+            <div style="margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);">
               <div style="font-weight:700;color:#0f172a;line-height:1.3;font-size:calc(var(--cv-fs, 10.5px) * 1.02);margin-bottom:1px;">
                 ${tplEsc(role)}${org ? ' - ' + tplEsc(org) : ''}
               </div>
-              ${desc ? `<div style="padding-inline-start:2px;margin-top:1px;font-weight:400;color:#334155;font-size:calc(var(--cv-fs, 10.5px) * 0.95);line-height:var(--cv-lh, 1.3);">${renderBulletList(desc)}</div>` : ''}
+              ${desc ? `<div style="padding-inline-start:2px;margin-top:1px;font-weight:400;color:#334155;font-size:calc(var(--cv-fs, 10.5px) * 0.95);line-height:var(--cv-lh, 1.28);">${renderBulletList(desc)}</div>` : ''}
             </div>
           `;
         }).join('');
       }
 
       return `
-        <div class="cv-merged-section-block" style="margin-bottom:var(--cv-sec-gap, 4px);box-sizing:border-box;">
+        <div class="cv-merged-section-block" style="margin-top:1px!important;margin-bottom:2px!important;padding:0!important;box-sizing:border-box;">
           <!-- Continuous Section Title Row (English on Left, Arabic on Right) -->
-          <div style="display:flex;justify-content:space-between;align-items:flex-end;width:100%;direction:ltr;padding-bottom:1px;box-sizing:border-box;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;width:100%;direction:ltr;padding-bottom:1px;margin-top:1px;box-sizing:border-box;">
             <div class="cv-merged-en-title" dir="ltr" style="width:49%;font-weight:900;font-size:calc(var(--cv-fs, 10.5px) * 1.08);color:#000000;letter-spacing:0.5px;text-transform:uppercase;text-align:left;box-sizing:border-box;">${tplEsc(enTitle)}</div>
             <div style="width:2%;"></div>
             <div class="cv-merged-ar-title" dir="rtl" style="width:49%;font-weight:900;font-size:calc(var(--cv-fs, 10.5px) * 1.08);color:#000000;text-align:right;box-sizing:border-box;">${tplEsc(arTitle)}</div>
           </div>
           
           <!-- ONE SINGLE CONTINUOUS SOLID LINE under the titles across the entire width of the section -->
-          <div style="width:100%;border-bottom:1.5px solid #475569;margin:1px 0 3px 0;"></div>
+          <div style="width:100%;border-bottom:1.5px solid #475569;margin:1px 0 2px 0;"></div>
 
           <!-- Dual Column Content Row with Vertical Divider starting below the underline -->
-          <div style="display:table;width:100%;table-layout:fixed;direction:ltr;border-collapse:collapse;box-sizing:border-box;">
+          <div style="display:table;width:100%;table-layout:fixed;direction:ltr;border-collapse:collapse;margin:0!important;padding:0!important;box-sizing:border-box;">
             <div style="display:table-row;">
-              <div class="cv-merged-col-en" dir="ltr" style="display:table-cell;width:49%;vertical-align:top;padding-right:10px;padding-left:0;text-align:left;box-sizing:border-box;">
+              <div class="cv-merged-col-en" dir="ltr" style="display:table-cell;width:49%;vertical-align:top;padding-right:8px;padding-left:0;text-align:left;box-sizing:border-box;">
                 ${enContent}
               </div>
               <div class="cv-merged-divider-col" style="display:table-cell;width:2%;border-left:1.5px solid #cbd5e1;vertical-align:top;box-sizing:border-box;"></div>
-              <div class="cv-merged-col-ar" dir="rtl" style="display:table-cell;width:49%;vertical-align:top;padding-left:10px;padding-right:0;text-align:right;box-sizing:border-box;">
+              <div class="cv-merged-col-ar" dir="rtl" style="display:table-cell;width:49%;vertical-align:top;padding-left:8px;padding-right:0;text-align:right;box-sizing:border-box;">
                 ${arContent}
               </div>
             </div>
