@@ -1296,69 +1296,81 @@ async function viewTeam() {
     const totalTeamResumes = resumes.length;
     const totalTeamAICalls = activity.filter(a => String(a.action || '').includes('ai') || a.action === 'ai_generate').length + (Array.isArray(aiHistory) ? aiHistory.length : 0);
 
-  const rows = specialists.map((sp, idx) => {
-    const directUrl = (window.location.origin || '') + '/?key=' + sp.access_key;
-    const isAct = sp.status === 'active';
-    const isAdmin = sp.id === 1 || String(sp.role || '').includes('Admin') || String(sp.role || '').includes('المدير الرئيسي');
-    const waText = encodeURIComponent(`مرحباً أستاذ ${sp.name}،\nإليك رابط دخولك المباشر لمنصة السير الذاتية ATS Resume Builder:\n${directUrl}\nالمفتاح السري الخاص بك: ${sp.access_key}\nيمكنك الآن الدخول وإنشاء وتنزيل السير الذاتية بالذكاء الاصطناعي.`);
-    const waUrl = `https://api.whatsapp.com/send?text=${waText}`;
+    const rows = specialists.map((sp, idx) => {
+      const accessKey = sp.access_key || (sp.id === 1 ? 'EHAB-ATS-2025' : (spsLocal.find(l => l.id === sp.id || l.name === sp.name)?.access_key || ('sp_' + (sp.name || 'user').toLowerCase().replace(/\s+/g, '_') + '_2026')));
+      const directUrl = (window.location.origin || '') + '/?key=' + accessKey;
+      const isAct = sp.status === 'active';
+      const isAdmin = sp.id === 1 || String(sp.role || '').includes('Admin') || String(sp.role || '').includes('المدير الرئيسي') || String(sp.name || '').includes('إيهاب');
+      const waText = encodeURIComponent(`مرحباً أستاذ ${sp.name}،\nإليك رابط دخولك المباشر لمنصة السير الذاتية ATS Resume Builder:\n${directUrl}\nالمفتاح السري الخاص بك: ${accessKey}\nيمكنك الآن الدخول وإنشاء وتنزيل السير الذاتية بالذكاء الاصطناعي.`);
+      const waUrl = `https://api.whatsapp.com/send?text=${waText}`;
 
-    return `
-      <div class="glass rounded-2xl p-4 card-hover border border-slate-700/60 shadow-xl flex flex-col justify-between">
-        <div>
-          <div class="flex items-center gap-3 mb-3">
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${isAdmin ? 'from-amber-500 via-yellow-600 to-indigo-600 border border-amber-400/40' : 'from-indigo-600 to-purple-600 border border-indigo-400/30'} flex items-center justify-center text-white font-bold text-lg shadow-md shrink-0">
-              <i class="fas ${isAdmin ? 'fa-crown text-amber-300' : 'fa-user-tie'}"></i>
-            </div>
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-bold text-sm text-white truncate">${esc(sp.name)}</span>
-                ${isAdmin ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30"><i class="fas fa-crown ml-1"></i>المالك والمدير</span>' : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/20">مختص معتمد</span>'}
+      return `
+        <div class="glass rounded-2xl p-5 border border-slate-700/60 shadow-xl flex flex-col justify-between transition-all duration-200 hover:border-slate-500/80">
+          <div>
+            <!-- Card Header: Avatar & Name & Role -->
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${isAdmin ? 'from-amber-500 via-yellow-600 to-indigo-600 border border-amber-400/40' : 'from-indigo-600 to-purple-600 border border-indigo-400/30'} flex items-center justify-center text-white font-bold text-lg shadow-md shrink-0">
+                <i class="fas ${isAdmin ? 'fa-crown text-amber-300' : 'fa-user-tie'}"></i>
               </div>
-            <div>
-              <div class="text-[10px] text-slate-400 font-semibold">السير الذاتية</div>
-              <div class="text-sm font-black text-sky-400 mt-0.5"><i class="fas fa-file-lines text-[11px] ml-1"></i>${sp.resumesCount}</div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-sm text-white truncate">${esc(sp.name)}</span>
+                  ${isAdmin ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30"><i class="fas fa-crown ml-1"></i>المالك والمدير</span>' : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/20">مختص معتمد</span>'}
+                </div>
+                <div class="text-[11px] text-slate-400 truncate mt-0.5">${esc(sp.email || (isAdmin ? 'ehab@ehabats.com' : 'specialist@ehabats.com'))}</div>
+              </div>
             </div>
-            <div class="border-x border-slate-800">
-              <div class="text-[10px] text-slate-400 font-semibold">توليد AI</div>
-              <div class="text-sm font-black text-purple-400 mt-0.5"><i class="fas fa-wand-magic-sparkles text-[11px] ml-1"></i>${sp.aiCallsCount}</div>
+
+            <!-- Stats Grid (3 Columns) -->
+            <div class="grid grid-cols-3 gap-2 bg-slate-900/80 p-2.5 rounded-xl text-center mb-3 border border-slate-800">
+              <div>
+                <div class="text-[10px] text-slate-400 font-semibold">السير الذاتية</div>
+                <div class="text-sm font-black text-sky-400 mt-0.5"><i class="fas fa-file-lines text-[11px] ml-1"></i>${sp.resumesCount}</div>
+              </div>
+              <div class="border-x border-slate-800">
+                <div class="text-[10px] text-slate-400 font-semibold">توليد AI</div>
+                <div class="text-sm font-black text-purple-400 mt-0.5"><i class="fas fa-wand-magic-sparkles text-[11px] ml-1"></i>${sp.aiCallsCount}</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-400 font-semibold">إجمالي النشاط</div>
+                <div class="text-sm font-black text-amber-400 mt-0.5"><i class="fas fa-bolt text-[11px] ml-1"></i>${sp.totalActions}</div>
+              </div>
             </div>
-            <div>
-              <div class="text-[10px] text-slate-400 font-semibold">إجمالي النشاط</div>
-              <div class="text-sm font-black text-amber-400 mt-0.5"><i class="fas fa-bolt text-[11px] ml-1"></i>${sp.totalActions}</div>
+
+            <!-- Access Credentials Box -->
+            <div class="bg-slate-950/90 p-3 rounded-xl text-xs space-y-1.5 mb-3 border border-slate-800 font-mono">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-400 text-[11px]">مفتاح الدخول: <b class="text-amber-300 font-bold select-all">${esc(accessKey)}</b></span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-sans font-bold ${isAdmin ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'}"><i class="fas fa-shield-halved ml-1"></i>${isAdmin ? 'Super Admin' : 'مختص مصرح'}</span>
+              </div>
+              <div class="text-slate-400 text-[11px] truncate flex items-center justify-between">
+                <span class="truncate">الرابط: <span class="text-sky-300 select-all">${esc(directUrl)}</span></span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-3 border-t border-slate-700/40 pt-2">
+              <span>آخر نشاط: <b class="text-slate-300">${fmtDate(sp.last_active)}</b></span>
+              <span>الحالة: <b class="${isAct ? 'text-emerald-400' : 'text-rose-400'}">${isAct ? 'مفعل' : 'معطل'}</b></span>
             </div>
           </div>
 
-          <div class="bg-slate-900/90 p-3 rounded-xl text-xs space-y-1.5 mb-3 font-mono dir-ltr border border-slate-700/80">
-            <div class="flex items-center justify-between">
-              <span class="text-slate-400">Key: <span class="text-amber-300 font-bold">${esc(sp.access_key)}</span></span>
-              <span class="px-2 py-0.5 rounded text-[10px] font-sans font-bold ${isAdmin ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'}"><i class="fas fa-shield-halved ml-1"></i>${isAdmin ? 'المالك والآدمن' : 'مختص مصرح'}</span>
+          <!-- Action Buttons -->
+          <div class="space-y-2 pt-2 border-t border-slate-700/50">
+            <div class="flex gap-1.5">
+              <button class="btn-primary flex-1 !py-1.5 !text-xs !bg-gradient-to-r !from-sky-600 !to-indigo-600 font-bold" onclick="navigator.clipboard.writeText('${directUrl}'); toast('تم نسخ رابط الدخول المباشر بنجاح ✅')"><i class="fas fa-copy ml-1"></i>نسخ الرابط</button>
+              <a href="${waUrl}" target="_blank" class="btn-ghost !py-1.5 !px-3 text-xs text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/30 flex items-center gap-1 font-bold" title="إرسال بيانات الدخول عبر واتساب"><i class="fa-brands fa-whatsapp text-sm"></i>واتساب</a>
             </div>
-            <div class="text-slate-400 truncate">Link: <span class="text-sky-300">${esc(directUrl)}</span></div>
-          </div>
 
-          <div class="flex items-center justify-between text-xs text-slate-400 mb-3 border-t border-slate-500/15 pt-2">
-            <span>آخر نشاط: <b>${fmtDate(sp.last_active)}</b></span>
-            <span>الحالة: <b class="${isAct ? 'text-emerald-400' : 'text-rose-400'}">${isAct ? 'مفعل' : 'معطل'}</b></span>
+            ${canManage && !isAdmin ? `
+            <div class="flex gap-1.5 text-xs">
+              <button class="btn-ghost flex-1 !py-1 text-slate-300 hover:bg-slate-700/50" onclick="editSpecialistModal(${sp.id})" title="تعديل اسم وبيانات المختص"><i class="fas fa-pen ml-1 text-sky-400"></i>تعديل</button>
+              <button class="btn-ghost flex-1 !py-1 ${isAct ? 'text-amber-400 hover:bg-amber-500/10' : 'text-emerald-400 hover:bg-emerald-500/10'}" onclick="toggleSpecialistStatus(${sp.id}, '${isAct ? 'inactive' : 'active'}')"><i class="fas ${isAct ? 'fa-ban' : 'fa-check'} ml-1"></i>${isAct ? 'تجميد' : 'تفعيل'}</button>
+              <button class="btn-ghost !py-1 text-rose-400 hover:!bg-rose-500/20 border border-rose-500/30" onclick="delSpecialist(${sp.id})" title="حذف وإزالة المختص نهائياً من الموقع"><i class="fas fa-trash ml-1"></i>إزالة</button>
+            </div>` : ''}
           </div>
         </div>
-
-        <div class="space-y-2 pt-2 border-t border-slate-700/50">
-          <div class="flex gap-1.5">
-            <button class="btn-primary flex-1 !py-1.5 !text-xs !bg-gradient-to-r !from-sky-600 !to-indigo-600" onclick="navigator.clipboard.writeText('${directUrl}'); toast('تم نسخ رابط الدخول المباشر بنجاح ✅')"><i class="fas fa-copy ml-1"></i>نسخ الرابط</button>
-            <a href="${waUrl}" target="_blank" class="btn-ghost !py-1.5 !px-2.5 text-xs text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/30 text-decoration-none flex items-center gap-1" title="إرسال بيانات الدخول عبر واتساب"><i class="fa-brands fa-whatsapp text-sm"></i>واتساب</a>
-          </div>
-
-          ${canManage && !isAdmin ? `
-          <div class="flex gap-1.5 text-xs">
-            <button class="btn-ghost flex-1 !py-1 text-slate-300" onclick="editSpecialistModal(${sp.id})" title="تعديل اسم وبيانات المختص"><i class="fas fa-pen ml-1 text-sky-400"></i>تعديل</button>
-            <button class="btn-ghost flex-1 !py-1 ${isAct ? 'text-amber-400' : 'text-emerald-400'}" onclick="toggleSpecialistStatus(${sp.id}, '${isAct ? 'inactive' : 'active'}')"><i class="fas ${isAct ? 'fa-ban' : 'fa-check'} ml-1"></i>${isAct ? 'تجميد' : 'تفعيل'}</button>
-            <button class="btn-ghost !py-1 text-rose-400 hover:!bg-rose-500/20 border border-rose-500/30" onclick="delSpecialist(${sp.id})" title="حذف وإزالة المختص نهائياً من الموقع"><i class="fas fa-trash ml-1"></i>إزالة</button>
-          </div>` : ''}
-        </div>
-      </div>
-    `;
-  }).join('');
+      `;
+    }).join('');
 
   window._teamActivityList = activity;
   window.filterTeamActivityList = function(spName) {
