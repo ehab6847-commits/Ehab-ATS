@@ -154,9 +154,10 @@ label.fld { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6p
   }
 
   /* Workspace reset */
-  #root, .builder-grid, .builder-preview-col {
+  #root, .builder-grid, .builder-preview-col, #b-preview-outer {
     display: block !important;
     width: 100% !important;
+    max-width: 100% !important;
     height: auto !important;
     margin: 0 !important;
     padding: 0 !important;

@@ -885,19 +885,19 @@ function renderTemplate(templateId, data, cust, language) {
       return `
         <div class="cv-merged-section-block" style="margin-bottom:var(--cv-sec-gap, 8px);">
           <!-- Dual Column Table Row: LTR container ensures English is strictly on the LEFT and Arabic is strictly on the RIGHT -->
-          <div style="display:table;width:100%;table-layout:fixed;direction:ltr;">
+          <div style="display:table;width:100%;table-layout:fixed;direction:ltr;box-sizing:border-box;">
             <div style="display:table-row;">
-              <!-- English Left Column -->
-              <div class="cv-merged-col-en" dir="ltr" style="display:table-cell;width:48.5%;vertical-align:top;padding-right:10px;text-align:left;">
+              <!-- English Left Column (flush with left margin, spaced from divider) -->
+              <div class="cv-merged-col-en" dir="ltr" style="display:table-cell;width:48.5%;vertical-align:top;padding-right:12px;padding-left:0;text-align:left;box-sizing:border-box;">
                 <div style="font-weight:800;font-size:calc(var(--cv-fs, 11px) * 1.08);color:#000;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:4px;">${tplEsc(enTitle)}</div>
                 ${enContent}
               </div>
 
               <!-- Straight Vertical Divider Column for this section -->
-              <div class="cv-merged-divider-col" style="display:table-cell;width:3%;border-left:1.5px solid #e2e8f0;vertical-align:top;"></div>
+              <div class="cv-merged-divider-col" style="display:table-cell;width:3%;border-left:1.5px solid #e2e8f0;vertical-align:top;box-sizing:border-box;"></div>
 
-              <!-- Arabic Right Column -->
-              <div class="cv-merged-col-ar" dir="rtl" style="display:table-cell;width:48.5%;vertical-align:top;padding-right:10px;text-align:right;">
+              <!-- Arabic Right Column (flush with right margin, spaced from divider) -->
+              <div class="cv-merged-col-ar" dir="rtl" style="display:table-cell;width:48.5%;vertical-align:top;padding-left:12px;padding-right:0;text-align:right;box-sizing:border-box;">
                 <div style="font-weight:800;font-size:calc(var(--cv-fs, 11px) * 1.08);color:#000;margin-bottom:4px;">${tplEsc(arTitle)}</div>
                 ${arContent}
               </div>
@@ -911,9 +911,9 @@ function renderTemplate(templateId, data, cust, language) {
 
     return `
       <div class="${cls} cv-merged-bilingual-page" dir="rtl" ${styleAttr}>
-        <div class="cv-inner" style="padding:var(--cv-margin, 16px 20px);">
+        <div class="cv-inner" style="padding:var(--cv-margin, 16px 20px);width:100%;box-sizing:border-box;">
           ${headerHtml}
-          <div class="cv-merged-sections-wrap">
+          <div class="cv-merged-sections-wrap" style="width:100%;box-sizing:border-box;">
             ${sectionPairs}
           </div>
           ${sig}
