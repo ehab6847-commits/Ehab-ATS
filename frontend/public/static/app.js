@@ -2019,9 +2019,10 @@ async function renderPublicResumeView(slug) {
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button id="pub-download-btn" class="btn-primary !py-1.5 !px-3.5 text-xs font-bold !bg-gradient-to-r !from-emerald-600 !to-teal-600 shadow-md flex items-center gap-1.5" onclick="downloadPublicPDF()"><i class="fas fa-download"></i><span>تحميل ملف PDF 📄</span></button>
-        <button class="btn-ghost !py-1.5 !px-2.5 text-xs border border-slate-700 text-slate-300" onclick="window.print()" title="طباعة"><i class="fas fa-print"></i></button>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button class="btn-primary !bg-emerald-600 hover:!bg-emerald-500 !py-1.5 !px-3 text-xs font-bold shadow-md flex items-center gap-1.5 text-white" onclick="sharePublicWhatsApp('${esc(candName)}')"><i class="fab fa-whatsapp text-sm"></i><span>مشاركة واتساب</span></button>
+        <button id="pub-download-btn" class="btn-primary !py-1.5 !px-3.5 text-xs font-bold !bg-gradient-to-r !from-teal-600 !to-emerald-600 shadow-md flex items-center gap-1.5 text-white" onclick="downloadPublicPDF()"><i class="fas fa-download"></i><span>تحميل ملف PDF 📄</span></button>
+        <button class="btn-primary !py-1.5 !px-3 text-xs font-bold !bg-sky-600 hover:!bg-sky-500 text-white shadow-md flex items-center gap-1.5" onclick="printPublicA4('${esc(candName)}')" title="طباعة A4 فورية"><i class="fas fa-print"></i><span>طباعة A4</span></button>
       </div>
     </header>
 
@@ -2031,6 +2032,65 @@ async function renderPublicResumeView(slug) {
       </div>
     </main>
   </div>`;
+
+  window.sharePublicWhatsApp = function(name) {
+    const publicUrl = window.location.href;
+    const text = `📄 سيرة ذاتية احترافية:\n👤 *${name || 'سيرة ذاتية'}*\n🔗 رابط المعاينة والتحميل:\n${publicUrl}`;
+    if (navigator.share && /mobile|android|iphone|ipad/i.test(navigator.userAgent)) {
+      navigator.share({ title: name + ' - CV', text, url: publicUrl }).catch(() => {
+        window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
+      });
+    } else {
+      window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
+    }
+  };
+
+  window.printPublicA4 = async function(name) {
+    toast('جاري تجهيز الطباعة القياسية A4... 🖨️');
+    let iframe = document.getElementById('pub-print-iframe');
+    if (iframe) iframe.remove();
+    iframe = document.createElement('iframe');
+    iframe.id = 'pub-print-iframe';
+    iframe.style.position = 'fixed';
+    iframe.style.left = '-9999px';
+    iframe.style.top = '0';
+    iframe.style.width = '794px';
+    iframe.style.height = '1123px';
+    iframe.style.border = 'none';
+    iframe.style.zIndex = '-99999';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html>
+<html dir="${lang === 'en' ? 'ltr' : 'rtl'}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=794, initial-scale=1">
+  <title>${esc(name || 'Resume')} - ATS CV</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/templates.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    * { box-sizing: border-box !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    @page { size: A4 portrait !important; margin: 0 !important; }
+    @media print {
+      html, body { width: 210mm !important; height: 297mm !important; margin: 0 !important; padding: 0 !important; background: #ffffff !important; color: #0f172a !important; }
+      .cv-page, .cv-merged-bilingual-page { width: 210mm !important; min-height: 297mm !important; max-height: 297mm !important; margin: 0 !important; padding: 10px 14px !important; box-shadow: none !important; border: none !important; }
+    }
+    body { width: 794px !important; margin: 0 !important; padding: 0 !important; background: #ffffff !important; }
+  </style>
+</head>
+<body>${cvHtml}</body>
+</html>`);
+    doc.close();
+    if (doc.fonts && doc.fonts.ready) {
+      await doc.fonts.ready;
+    }
+    await new Promise(r => setTimeout(r, 250));
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+  };
 
   function scalePubView() {
     const wrap = document.getElementById('pub-cv-wrap');
@@ -2076,7 +2136,7 @@ async function renderPublicResumeView(slug) {
       pdf.save((candName || 'Resume') + '.pdf');
       toast('تم تنزيل السيرة بنجاح ✅');
     } catch(e) {
-      window.print();
+      window.printPublicA4(candName);
     } finally {
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-download ml-1.5"></i>تحميل ملف PDF 📄'; }
     }

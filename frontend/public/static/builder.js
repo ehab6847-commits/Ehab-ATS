@@ -111,21 +111,29 @@ function renderBuilder() {
       <div class="mr-auto flex items-center gap-1.5 flex-wrap">
         <span id="b-save-ind" class="text-xs text-slate-400"><i class="fas fa-check"></i> محفوظ</span>
         
-        <!-- Instant 1-Click Vector PDF Download Button -->
-        <button id="download-pdf-btn" class="btn-primary !bg-gradient-to-r !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 !py-1.5 !px-3.5 text-xs font-bold shadow-lg flex items-center gap-1.5 text-white" onclick="exportToVectorPDF()" title="تنزيل فوري وطباعة للسيرة بنفس المعاينة تماماً وبأعلى دقة (Vector)"><i class="fas fa-file-pdf text-amber-300"></i><span>تنزيل فوري PDF ⚡</span></button>
+        <!-- Direct WhatsApp Share Button -->
+        <button class="btn-primary !bg-emerald-600 hover:!bg-emerald-500 !py-1.5 !px-2.5 text-xs font-bold shadow-md flex items-center gap-1 text-white" onclick="bShareWhatsApp()" title="مشاركة مباشرة للواتساب"><i class="fab fa-whatsapp text-sm text-white"></i><span class="hidden sm:inline">واتساب</span></button>
 
-        <button class="btn-primary !bg-gradient-to-r !from-purple-600 !to-indigo-600 !py-1.5 !px-3 text-xs shadow-md" onclick="bOneShotAIModal()" title="ضع معلومات السيرة دفعة واحدة ليقوم الذكاء الاصطناعي بتعبئتها وتوليدها بنفس القالب المختار حالياً"><i class="fas fa-wand-magic-sparkles text-amber-300 ml-1"></i>توليد من نص</button>
-        <button class="btn-ghost !py-1.5 !px-2.5 text-xs" onclick="bVersionsModal()" title="الإصدارات"><i class="fas fa-clock-rotate-left"></i></button>
-        <button class="btn-ghost !py-1.5 !px-2.5 text-xs" onclick="bAIModal()" title="مساعد AI الشامل"><i class="fas fa-wand-magic-sparkles text-violet-400 ml-1"></i>AI</button>
-        <button class="btn-ghost !py-1.5 !px-3 text-xs font-bold text-sky-300 border border-sky-500/40 hover:!bg-slate-800" onclick="bExportMenu()" title="تصدير ومشاركة وطباعة السيرة"><i class="fas fa-file-export ml-1 text-emerald-400"></i>تصدير</button>
+        <!-- 100% Vector Live Text A4 Print Engine -->
+        <button id="print-a4-btn" class="btn-primary !bg-gradient-to-r !from-sky-600 !to-indigo-600 hover:!from-sky-500 hover:!to-indigo-500 !py-1.5 !px-3 text-xs font-bold shadow-lg flex items-center gap-1.5 text-white" onclick="printInCleanA4Iframe()" title="طباعة A4 فورية دقيقة بنص حقيقي 100% وبدون أي قص على الجوال والكمبيوتر"><i class="fas fa-print text-sky-200"></i><span>طباعة A4</span></button>
+
+        <!-- Instant Direct PDF Download Button -->
+        <button id="download-pdf-btn" class="btn-primary !bg-gradient-to-r !from-teal-600 !to-emerald-600 hover:!from-teal-500 hover:!to-emerald-500 !py-1.5 !px-3 text-xs font-bold shadow-lg flex items-center gap-1.5 text-white" onclick="generateDirectPDF()" title="تنزيل فوري لملف PDF على الجهاز"><i class="fas fa-file-arrow-down text-amber-300"></i><span>تنزيل PDF ⚡</span></button>
+
+        <button class="btn-primary !bg-gradient-to-r !from-purple-600 !to-indigo-600 !py-1.5 !px-3 text-xs shadow-md" onclick="bOneShotAIModal()" title="توليد من نص"><i class="fas fa-wand-magic-sparkles text-amber-300 ml-1"></i>توليد من نص</button>
+        <button class="btn-ghost !py-1.5 !px-2 text-xs" onclick="bVersionsModal()" title="الإصدارات"><i class="fas fa-clock-rotate-left"></i></button>
+        <button class="btn-ghost !py-1.5 !px-2 text-xs" onclick="bAIModal()" title="مساعد AI الشامل"><i class="fas fa-wand-magic-sparkles text-violet-400 ml-1"></i>AI</button>
+        <button class="btn-ghost !py-1.5 !px-2.5 text-xs font-bold text-sky-300 border border-sky-500/40 hover:!bg-slate-800" onclick="bExportMenu()" title="تصدير ومشاركة وطباعة السيرة"><i class="fas fa-file-export ml-1 text-emerald-400"></i>تصدير</button>
         <button class="btn-primary !py-1.5 text-xs" onclick="bSave(true)"><i class="fas fa-save ml-1"></i>حفظ</button>
       </div>
     </header>
     
     <!-- Mobile View Switcher Tab Bar -->
-    <div class="md:hidden flex items-center justify-center p-2 bg-slate-900 border-b border-slate-700/60 sticky top-[58px] z-20 gap-2">
-      <button id="b-tab-form" class="btn-primary !py-1.5 !px-4 text-xs font-bold shadow-md flex-1 !bg-indigo-600 text-white" onclick="bSwitchMobileTab('form')"><i class="fas fa-pen-to-square ml-1.5"></i>تعديل السيرة</button>
-      <button id="b-tab-preview" class="btn-ghost !py-1.5 !px-4 text-xs font-bold flex-1 text-slate-300 border border-slate-700" onclick="bSwitchMobileTab('preview')"><i class="fas fa-eye ml-1.5 text-sky-400"></i>معاينة السيرة 👁️</button>
+    <div class="md:hidden flex items-center justify-between p-2 bg-slate-900 border-b border-slate-700/60 sticky top-[58px] z-20 gap-2">
+      <button id="b-tab-form" class="btn-primary !py-1.5 !px-3 text-xs font-bold shadow-md flex-1 !bg-indigo-600 text-white" onclick="bSwitchMobileTab('form')"><i class="fas fa-pen-to-square ml-1"></i>تعديل</button>
+      <button id="b-tab-preview" class="btn-ghost !py-1.5 !px-3 text-xs font-bold flex-1 text-slate-300 border border-slate-700" onclick="bSwitchMobileTab('preview')"><i class="fas fa-eye ml-1 text-sky-400"></i>معاينة</button>
+      <button class="btn-primary !py-1.5 !px-3 text-xs font-bold !bg-emerald-600 text-white shrink-0" onclick="bShareWhatsApp()" title="واتساب"><i class="fab fa-whatsapp ml-1"></i>واتساب</button>
+      <button class="btn-primary !py-1.5 !px-3 text-xs font-bold !bg-sky-600 text-white shrink-0" onclick="printInCleanA4Iframe()" title="طباعة"><i class="fas fa-print ml-1"></i>طباعة</button>
     </div>
 
     <div class="builder-grid flex-1">
@@ -1476,41 +1484,125 @@ async function generateDirectPDF() {
   }
 }
 
-async function exportToVectorPDF() {
-  try {
-    closeModal();
-    if (!B || !B.data) return toast('لا توجد سيرة مفتوحة للطباعة والتنزيل', 'err');
+function bShareWhatsApp() {
+  if (!B || !B.resume) return toast('لا توجد سيرة مفتوحة للمشاركة', 'err');
+  const p = (B.data && B.data.personal) || {};
+  const name = p.nameAr || p.nameEn || (B.resume && B.resume.title) || 'سيرة ذاتية';
+  const job = p.titleAr || p.titleEn || p.jobTitle || '';
+  const slug = B.resume.public_slug || B.resume.slug || B.resume.id;
+  const publicUrl = window.location.origin + '/?cv=' + slug;
+  const text = `📄 سيرة ذاتية احترافية ATS:\n👤 *${name}*\n${job ? `🎯 *المسمى:* ${job}\n` : ''}🔗 رابط المعاينة والتحميل:\n${publicUrl}`;
 
-    // 1. Ensure preview is freshly rendered with current candidate data, fonts, colors, and margins
-    bPreview();
-
-    // 2. Set document title so browser print dialog automatically names the file to candidate's name
-    const p = B.data.personal || {};
-    const prevTitle = document.title;
-    const candName = p.nameAr || p.nameEn || B.resume.title || 'Resume';
-    document.title = candName + ' - ATS CV';
-
-    // 3. Ensure all Google Web Fonts are fully loaded and glyphs parsed before print dialog opens
-    if (document.fonts && document.fonts.ready) {
-      await document.fonts.ready;
-    }
-
-    // Wait a brief tick for browser layout & styles reflow
-    await new Promise(r => setTimeout(r, 150));
-
-    // 4. Trigger the native vector print engine (100% Real Text, No Image Rasterization)
-    window.print();
-
-    setTimeout(() => {
-      document.title = prevTitle;
-    }, 1000);
-  } catch (error) {
-    console.error("Vector PDF Print Error:", error);
-    toast('حدث خطأ أثناء إعداد الطباعة', 'err');
+  if (navigator.share && /mobile|android|iphone|ipad/i.test(navigator.userAgent)) {
+    navigator.share({
+      title: name + ' - CV',
+      text: text,
+      url: publicUrl
+    }).catch(() => {
+      window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
+    });
+  } else {
+    window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
   }
 }
 
-const printResumePDF = exportToVectorPDF;
+async function printInCleanA4Iframe() {
+  try {
+    closeModal();
+    if (!B || !B.data) return toast('لا توجد سيرة مفتوحة للطباعة', 'err');
+    toast('جاري تجهيز صفحة الطباعة القياسية A4... 🖨️');
+
+    const p = B.data.personal || {};
+    const candName = p.nameAr || p.nameEn || (B.resume && B.resume.title) || 'Resume';
+    const tpl = (B.resume && B.resume.template) || 'ats1';
+    const lang = (B.resume && B.resume.language) || 'ar';
+    const cust = B.cust || {};
+    const cvHtml = renderTemplate(tpl, B.data, cust, lang);
+
+    // Create isolated sandbox iframe for 100% clean A4 print on all mobile & desktop browsers
+    let iframe = document.getElementById('cv-print-iframe');
+    if (iframe) iframe.remove();
+
+    iframe = document.createElement('iframe');
+    iframe.id = 'cv-print-iframe';
+    iframe.style.position = 'fixed';
+    iframe.style.left = '-9999px';
+    iframe.style.top = '0';
+    iframe.style.width = '794px';
+    iframe.style.height = '1123px';
+    iframe.style.border = 'none';
+    iframe.style.zIndex = '-99999';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html>
+<html dir="${lang === 'en' ? 'ltr' : 'rtl'}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=794, initial-scale=1">
+  <title>${bEsc(candName)} - ATS CV</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/templates.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&family=Almarai:wght@400;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    @page {
+      size: A4 portrait !important;
+      margin: 0 !important;
+    }
+    @media print {
+      html, body {
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .cv-page, .cv-merged-bilingual-page {
+        width: 210mm !important;
+        min-height: 297mm !important;
+        max-height: 297mm !important;
+        margin: 0 !important;
+        padding: 10px 14px !important;
+        box-shadow: none !important;
+        border: none !important;
+        page-break-after: avoid !important;
+        page-break-inside: avoid !important;
+      }
+    }
+    body {
+      width: 794px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+    }
+  </style>
+</head>
+<body>
+  ${cvHtml}
+</body>
+</html>`);
+    doc.close();
+
+    if (doc.fonts && doc.fonts.ready) {
+      await doc.fonts.ready;
+    }
+    await new Promise(r => setTimeout(r, 300));
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+  } catch (error) {
+    console.error("Iframe Vector PDF Print Error:", error);
+    window.print();
+  }
+}
+
+const exportToVectorPDF = printInCleanA4Iframe;
+const printResumePDF = printInCleanA4Iframe;
 
 function bRenderTemplateCarouselCards(activeTpl) {
   return Object.entries(TEMPLATE_DEFS).map(([key, tpl]) => {
