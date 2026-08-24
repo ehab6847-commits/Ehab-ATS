@@ -174,6 +174,66 @@ class MemoryDB {
       status: 'active',
       created_at: new Date().toISOString(),
       last_active: new Date().toISOString()
+    },
+    {
+      id: 2,
+      name: 'يزن سمير',
+      email: 'yazan@ats.com',
+      phone: '0551000001',
+      role: 'specialist',
+      password_hash: INITIAL_ADMIN_HASH,
+      salt: INITIAL_ADMIN_SALT,
+      status: 'active',
+      created_at: new Date().toISOString(),
+      last_active: new Date().toISOString()
+    },
+    {
+      id: 3,
+      name: 'الشيخ غانم',
+      email: 'ghanem@ats.com',
+      phone: '0551000002',
+      role: 'specialist',
+      password_hash: INITIAL_ADMIN_HASH,
+      salt: INITIAL_ADMIN_SALT,
+      status: 'active',
+      created_at: new Date().toISOString(),
+      last_active: new Date().toISOString()
+    },
+    {
+      id: 4,
+      name: 'المهندس نصر',
+      email: 'nasr@ats.com',
+      phone: '0551000003',
+      role: 'specialist',
+      password_hash: INITIAL_ADMIN_HASH,
+      salt: INITIAL_ADMIN_SALT,
+      status: 'active',
+      created_at: new Date().toISOString(),
+      last_active: new Date().toISOString()
+    },
+    {
+      id: 5,
+      name: 'رعد شحيطير',
+      email: 'raad@ats.com',
+      phone: '0551000004',
+      role: 'specialist',
+      password_hash: INITIAL_ADMIN_HASH,
+      salt: INITIAL_ADMIN_SALT,
+      status: 'active',
+      created_at: new Date().toISOString(),
+      last_active: new Date().toISOString()
+    },
+    {
+      id: 6,
+      name: '[مقعد شاغر - متاح للإضافة]',
+      email: 'vacant@ats.com',
+      phone: '—',
+      role: 'specialist',
+      password_hash: '',
+      salt: '',
+      status: 'vacant',
+      created_at: new Date().toISOString(),
+      last_active: '—'
     }
   ]
   private clients: any[] = []

@@ -479,7 +479,7 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
 
   const emailRegex = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/;
   const phoneRegex = /(?:\+?966|00966|0)?5\d{8}|05\d{8}|\b5\d{8}\b/;
-  const cityRegex = /(?:الرياض|جدة|مكة المكرمة|مكة|المدينة المنورة|المدينة|الدمام|الخبر|الظهران|الطائف|حائل|تبوك|جازان|جيزان|نجران|أبها|خميس مشيط|القصيم|بريدة|عنيزة|ينبع|الجبيل|الأحساء|الهفوف|الدرعية|الخرج|Riyadh|Jeddah|Makkah|Madinah|Dammam|Khobar|Taif|Hail|Tabuk|Jazan|Najran|Abha|Qassim|Al-Qassim|Jubail|Yanbu|Al-Ahsa)/i;
+  const cityRegex = /(?:وادي\s*الدواسر|الرياض|جدة|مكة\s*المكرمة|مكة|المدينة\s*المنورة|المدينة|الدمام|\bالخبر\b|الظهران|الطائف|حائل|تبوك|جازان|جيزان|نجران|أبها|خميس\s*مشيط|القصيم|بريدة|عنيزة|الرس|ينبع|الجبيل|الأحساء|الهفوف|الدرعية|الخرج|المجمعة|شقراء|الزلفي|حفر\s*الباطن|الخفجي|عرعر|سكاكا|القريات|الباحة|بيشة|محايل\s*عسير|شرورة|الدوادمي|الأفلاج|السليل|Wadi\s*Al-?Dawasir|Riyadh|Jeddah|Makkah|Mecca|Madinah|Medina|Dammam|Khobar|Al-?Khobar|Dhahran|Taif|Hail|Tabuk|Jazan|Najran|Abha|Khamis\s*Mushait|Qassim|Al-?Qassim|Buraidah|Unaizah|Jubail|Yanbu|Al-?Ahsa|Hofuf|Diriyah|Kharj|Majmaah|Hafar\s*Al-?Batin)/i;
 
   for (const l of lines) {
     if (!email) {
@@ -491,8 +491,11 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
       if (ph) phone = ph[0];
     }
     if (!cityAr) {
-      const ct = l.match(cityRegex);
-      if (ct) cityAr = ct[0];
+      // Do not extract city from experience section headings or lines containing "خبرات" / "خبرة"
+      if (!/(?:الخبرات|الخبرة|سجل\s*الخبرة|التاريخ\s*الوظيفي|Work\s*Experience|Experience)/i.test(l)) {
+        const ct = l.match(cityRegex);
+        if (ct) cityAr = ct[0].trim();
+      }
     }
   }
 
