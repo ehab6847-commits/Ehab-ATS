@@ -1675,6 +1675,11 @@ async function renderPublicResumeView(slug) {
 }
 
 async function initAppBoot() {
+  const root = el('root');
+  if (!root) {
+    setTimeout(initAppBoot, 50);
+    return;
+  }
   const params = new URLSearchParams(window.location.search);
   const cvSlug = params.get('cv') || params.get('view');
   if (cvSlug) {
@@ -1689,10 +1694,22 @@ async function initAppBoot() {
       renderApp();
       return;
     }
-  } catch {}
+  } catch (err) {
+    console.warn('Auth check notice:', err?.response?.status || 'unauthenticated');
+  }
   renderLogin();
 }
 
-document.addEventListener('DOMContentLoaded', initAppBoot);
-if (document.readyState !== 'loading') { initAppBoot(); }
+let _booted = false;
+function safeBoot() {
+  if (_booted) return;
+  _booted = true;
+  initAppBoot();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', safeBoot);
+} else {
+  safeBoot();
+}
 
