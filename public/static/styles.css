@@ -128,18 +128,20 @@ label.fld { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6p
     padding: 0 !important;
     background: #ffffff !important;
     color: #0f172a !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     color-adjust: exact !important;
   }
 
-  /* Hide specific UI elements during print */
-  header, aside, #sidebar, #b-form, .modal, .modal-backdrop, .glass-strong, .glass, button, .no-print, .print-banner, #toasts, .fld {
+  /* Hide all app chrome and non-print UI */
+  header, aside, #sidebar, #b-form, .modal, .modal-backdrop, .glass-strong, .glass, button, .no-print, .print-banner, #toasts, .fld, #b-dock-wrap, #b-cust-strip, .tpl-dock-card, .mini-btn {
     display: none !important;
     visibility: hidden !important;
   }
 
-  /* Ensure resume paper and preview are visible and full size */
+  /* Workspace reset */
   #root, .builder-grid, .builder-preview-col {
     display: block !important;
     width: 100% !important;
@@ -148,27 +150,37 @@ label.fld { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6p
     padding: 0 !important;
     background: transparent !important;
     overflow: visible !important;
+    position: static !important;
   }
 
-  #cv-paper, #b-preview-wrap, .cv-page, #print-area {
+  #b-preview-wrap {
+    display: block !important;
+    width: 210mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    background: transparent !important;
+  }
+
+  .cv-page, #cv-paper, #print-area {
     display: block !important;
     visibility: visible !important;
     width: 210mm !important;
     min-height: 297mm !important;
+    max-width: 210mm !important;
     margin: 0 auto !important;
-    padding: var(--cv-margin, 15mm) !important;
-    box-sizing: border-box !important;
     box-shadow: none !important;
     border: none !important;
     transform: none !important;
     background: #ffffff !important;
-    color: #0f172a !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     color-adjust: exact !important;
   }
 
-  /* منع تقسيم الفقرات والعناوين بين الصفحات */
+  /* Prevent awkward page break cuts inside sections */
   .cv-section, .cv-item, .cv-header {
     break-inside: avoid !important;
     page-break-inside: avoid !important;

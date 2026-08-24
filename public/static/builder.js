@@ -1158,21 +1158,88 @@ function bShareModal(pdfBlobUrl) {
 }
 
 /* ---------- export menu & print PDF ---------- */
+/* ---------- export menu & print PDF ---------- */
 function bExportMenu() {
-  const slug = B ? B.resume.public_slug : '';
+  if (!B) return toast('لا توجد سيرة مفتوحة للتصدير', 'err');
+  const slug = B.resume?.public_slug || '';
+  
   openModal(`
-    <h3 class="font-bold text-lg mb-4"><i class="fas fa-file-export text-amber-400 ml-2"></i>تصدير وتنزيل السيرة الذاتية</h3>
-    <div class="space-y-2.5">
-      <button class="btn-primary w-full !justify-start !py-2.5 shadow-md !bg-gradient-to-r !from-emerald-600 !to-teal-600" onclick="printResumePDF()"><i class="fas fa-print ml-2 text-amber-300"></i>طباعة / حفظ PDF مباشر (نص حقيقي بالخطوط الكاملة - موصى به)</button>
-      <button class="btn-ghost w-full !justify-start !py-2.5 text-emerald-400" onclick="bShareModal()"><i class="fa-brands fa-whatsapp ml-2 text-emerald-400"></i>مشاركة عبر واتساب ومواقع التواصل</button>
-      <button class="btn-ghost w-full !justify-start !py-2.5 text-sky-300" onclick="generateDirectPDF()"><i class="fas fa-file-pdf ml-2 text-sky-400"></i>تنزيل ملف PDF فوري (A4)</button>
-      <button class="btn-ghost w-full !justify-start !py-2.5 text-purple-300" onclick="bPDFEditorModal()"><i class="fas fa-sliders ml-2 text-purple-400"></i>فتح محرر ومولد الـ PDF المباشر</button>
-      <button class="btn-ghost w-full !justify-start !py-2.5" onclick="exportDocx(${B.id})"><i class="fas fa-file-word ml-2 text-sky-400"></i>تحميل Word (DOCX)</button>
-      <button class="btn-ghost w-full !justify-start !py-2.5" onclick="exportJson(${B.id})"><i class="fas fa-code ml-2 text-amber-400"></i>تحميل JSON (نسخة احتياطية كاملة)</button>
-      <button class="btn-ghost w-full !justify-start !py-2.5" onclick="exportTxt(${B.id})"><i class="fas fa-file-lines ml-2 text-slate-400"></i>تحميل TXT (نص خام للـ ATS)</button>
-      ${slug ? `<button class="btn-ghost w-full !justify-start !py-2.5" onclick="navigator.clipboard.writeText(location.origin+'/?cv=${slug}'); toast('الرابط اتنسخ ✅')"><i class="fas fa-link ml-2 text-emerald-400"></i>نسخ الرابط العام للسيرة</button>` : ''}
+    <div class="flex items-center justify-between border-b border-slate-700/50 pb-3 mb-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg shadow-inner">
+          <i class="fas fa-file-export"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-base text-white">تصدير وحفظ السيرة الذاتية</h3>
+          <p class="text-xs text-slate-400">تصدير وطباعة السيرة بأعلى دقة متوافقة مع أنظمة الـ ATS</p>
+        </div>
+      </div>
+      <button class="mini-btn text-slate-400 hover:text-white" onclick="closeModal()"><i class="fas fa-xmark text-lg"></i></button>
     </div>
-    <div class="flex justify-end mt-4"><button class="btn-ghost" onclick="closeModal()">إغلاق</button></div>`, true);
+
+    <!-- Primary Hero PDF Action -->
+    <div class="bg-gradient-to-br from-emerald-950/80 via-slate-900 to-slate-900 border-2 border-emerald-500/40 rounded-2xl p-4 mb-4 shadow-xl">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center text-xl font-bold shadow-lg shadow-emerald-500/30 shrink-0">
+            <i class="fas fa-print"></i>
+          </div>
+          <div>
+            <div class="font-bold text-sm text-white flex items-center gap-1.5 flex-wrap">
+              <span>طباعة وحفظ PDF</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">نص حقيقي 100% Vector</span>
+            </div>
+            <div class="text-[11px] text-slate-300 mt-0.5">تصدير فيكتوري نقي بالخط المختار كامل وبنصوص قابلة للنسخ ومطابقة للمعاينة</div>
+          </div>
+        </div>
+      </div>
+      <button class="btn-primary w-full !py-2.5 !bg-gradient-to-r !from-emerald-500 !to-teal-500 hover:!from-emerald-400 hover:!to-teal-400 text-white font-bold text-sm shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2" onclick="exportToVectorPDF()">
+        <i class="fas fa-file-pdf text-amber-200 text-base"></i>
+        <span>طباعة / حفظ بتنسيق PDF الآن</span>
+      </button>
+    </div>
+
+    <!-- Secondary Options Grid -->
+    <div class="grid grid-cols-2 gap-2.5 mb-4">
+      <button class="glass p-3 rounded-xl border border-slate-700/60 hover:border-emerald-500/50 hover:bg-slate-800/80 text-right transition-all flex items-center gap-3" onclick="bShareModal()">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-base shrink-0"><i class="fa-brands fa-whatsapp"></i></div>
+        <div class="min-w-0">
+          <div class="font-bold text-xs text-white truncate">مشاركة السيرة</div>
+          <div class="text-[10px] text-slate-400 truncate">واتساب ورابط مباشر</div>
+        </div>
+      </button>
+
+      <button class="glass p-3 rounded-xl border border-slate-700/60 hover:border-sky-500/50 hover:bg-slate-800/80 text-right transition-all flex items-center gap-3" onclick="exportDocx(${B.id})">
+        <div class="w-9 h-9 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center text-base shrink-0"><i class="fas fa-file-word"></i></div>
+        <div class="min-w-0">
+          <div class="font-bold text-xs text-white truncate">ملف Word (DOCX)</div>
+          <div class="text-[10px] text-slate-400 truncate">مستند وورد قابل للتعديل</div>
+        </div>
+      </button>
+
+      <button class="glass p-3 rounded-xl border border-slate-700/60 hover:border-slate-500/50 hover:bg-slate-800/80 text-right transition-all flex items-center gap-3" onclick="exportTxt(${B.id})">
+        <div class="w-9 h-9 rounded-lg bg-slate-500/15 text-slate-300 flex items-center justify-center text-base shrink-0"><i class="fas fa-file-lines"></i></div>
+        <div class="min-w-0">
+          <div class="font-bold text-xs text-white truncate">نص خام (TXT)</div>
+          <div class="text-[10px] text-slate-400 truncate">نص نقي لأنظمة الـ ATS</div>
+        </div>
+      </button>
+
+      <button class="glass p-3 rounded-xl border border-slate-700/60 hover:border-amber-500/50 hover:bg-slate-800/80 text-right transition-all flex items-center gap-3" onclick="exportJson(${B.id})">
+        <div class="w-9 h-9 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center text-base shrink-0"><i class="fas fa-code"></i></div>
+        <div class="min-w-0">
+          <div class="font-bold text-xs text-white truncate">نسخة احتياطية (JSON)</div>
+          <div class="text-[10px] text-slate-400 truncate">حفظ واستيراد البيانات</div>
+        </div>
+      </button>
+    </div>
+
+    ${slug ? `
+    <div class="pt-3 border-t border-slate-700/50 flex items-center justify-between gap-2">
+      <span class="text-xs text-slate-400 truncate">رابط العرض العام: <span class="text-sky-300 font-mono">${esc(location.origin + '/?cv=' + slug)}</span></span>
+      <button class="mini-btn text-xs text-sky-300 hover:text-white font-bold shrink-0" onclick="navigator.clipboard.writeText(location.origin+'/?cv=${slug}'); toast('تم نسخ الرابط العام بنجاح ✅')"><i class="fas fa-copy ml-1"></i>نسخ</button>
+    </div>` : ''}
+  `, true);
 }
 
 function bPDFEditorModal() {
