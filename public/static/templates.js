@@ -723,7 +723,7 @@ function renderTemplate(templateId, data, cust, language) {
   }
 
   
-  // New ATS Merged Bilingual Pro Template (Exact replica of Ahmad Misfer Al-Otaibi layout - Pure B&W)
+  // ATS Merged Bilingual Pro Template (Modern Dual-Language Layout with Translucent Gray Boxes & Dividers)
   if (tpl.layout === 'ats_merged_bilingual' || templateId === 'ats_merged_bilingual') {
     const p = data.personal || {};
     const nr = resolveName(p);
@@ -731,26 +731,26 @@ function renderTemplate(templateId, data, cust, language) {
     const nameAr = nr.ar || p.nameAr || p.fullName || 'الاسم الكامل';
     const nameEn = nr.en || p.nameEn || (typeof translateArabicNameToEnglish === 'function' ? translateArabicNameToEnglish(nameAr) : '') || 'Full Name';
     const phoneRaw = String(p.phone || '').replace(/\s+/g, '');
-    const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#000000;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;"><i class="fas fa-phone" style="color:#000000;font-size:calc(var(--cv-fs, 11px) * 0.95);"></i><span>${tplEsc(p.phone)}</span></a>` : '';
-    const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#000000;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;"><i class="fas fa-envelope" style="color:#000000;font-size:calc(var(--cv-fs, 11px) * 0.95);"></i><span>${tplEsc(p.email)}</span></a>` : '';
+    const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;"><i class="fas fa-phone" style="color:#1e293b;font-size:calc(var(--cv-fs, 11px) * 0.95);"></i><span>${tplEsc(p.phone)}</span></a>` : '';
+    const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;"><i class="fas fa-envelope" style="color:#1e293b;font-size:calc(var(--cv-fs, 11px) * 0.95);"></i><span>${tplEsc(p.email)}</span></a>` : '';
     const cityText = p.cityAr || p.city || p.cityEn || 'المملكة العربية السعودية';
-    const cityHtml = cityText ? `<span style="display:inline-flex;align-items:center;gap:6px;color:#000000;"><i class="fas fa-map-marker-alt" style="color:#000000;font-size:calc(var(--cv-fs, 11px) * 0.95);"></i><span>${tplEsc(cityText)}</span></span>` : '';
+    const cityHtml = cityText ? `<span style="display:inline-flex;align-items:center;gap:6px;color:#0f172a;"><i class="fas fa-map-marker-alt" style="color:#1e293b;font-size:calc(var(--cv-fs, 11px) * 0.95);"></i><span>${tplEsc(cityText)}</span></span>` : '';
 
     const headerHtml = `
       <div class="cv-merged-header" style="text-align:center;margin-bottom:var(--cv-sec-gap, 10px);">
         <h1 class="cv-name" style="font-size:calc(var(--cv-fs, 11px) * 2.1);font-weight:900;color:#000000;margin:0 0 2px;letter-spacing:normal;line-height:1.2;">${tplEsc(nameAr)}</h1>
-        <div class="cv-name-en" style="font-size:calc(var(--cv-fs, 11px) * 1.25);font-weight:800;color:#000000;letter-spacing:0.5px;margin-bottom:6px;">${tplEsc(nameEn)}</div>
+        <div class="cv-name-en" style="font-size:calc(var(--cv-fs, 11px) * 1.25);font-weight:800;color:#334155;letter-spacing:0.5px;margin-bottom:6px;">${tplEsc(nameEn)}</div>
         <div class="cv-merged-contact-wrap" style="width:100%;margin-bottom:4px;box-sizing:border-box;">
-          <div class="cv-merged-contact-box" style="width:100%;display:flex;align-items:center;justify-content:space-around;background:transparent;border:1.5px solid #000000;border-radius:0;padding:5px 12px;font-size:calc(var(--cv-fs, 11px) * 0.95);color:#000000;direction:rtl;box-sizing:border-box;">
+          <div class="cv-merged-contact-box" style="width:100%;display:flex;align-items:center;justify-content:space-around;background:#e9ecef;border:1px solid #d1d5db;border-radius:3px;padding:6px 14px;font-size:calc(var(--cv-fs, 11px) * 0.95);color:#0f172a;direction:rtl;box-sizing:border-box;">
             ${cityHtml}
-            <span style="color:#000000;font-weight:700;">|</span>
+            <span style="color:#94a3b8;font-weight:600;">|</span>
             ${emailLink}
-            <span style="color:#000000;font-weight:700;">|</span>
+            <span style="color:#94a3b8;font-weight:600;">|</span>
             ${phoneLink}
           </div>
         </div>
-        <!-- First Top Horizontal Divider: Prominent Solid Black -->
-        <div style="border-bottom:2px solid #000000;margin-top:6px;width:100%;"></div>
+        <!-- First Top Horizontal Divider: Clean Gray Line -->
+        <div style="border-bottom:1.5px solid #cbd5e1;margin-top:6px;width:100%;"></div>
       </div>
     `;
 
@@ -780,36 +780,36 @@ function renderTemplate(templateId, data, cust, language) {
       const enTitle = (mapped.en || s.titleEn || s.type).toUpperCase();
       const arTitle = mapped.ar || s.titleAr || s.type;
 
-      // Arabic Content (Right Side - Clean B&W)
+      // Arabic Content (Right Side - Translucent Gray Boxes)
       let arContent = '';
       if (isText) {
-        arContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.45);font-size:var(--cv-fs, 11px);color:#000000;">${tplEsc(s.textAr || (s.items?.[0]?.textAr) || '').replace(/\n/g, '<br>')}</div>`;
+        arContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.45);font-size:var(--cv-fs, 11px);color:#0f172a;">${tplEsc(s.textAr || (s.items?.[0]?.textAr) || '').replace(/\n/g, '<br>')}</div>`;
       } else if (isEdu) {
         arContent = (s.items || []).map(it => `
-          <div style="border:1px solid #000000;border-right:3px solid #000000;padding:4px 8px;background:transparent;margin-bottom:var(--cv-item-gap, 4px);font-size:var(--cv-fs, 11px);font-weight:700;color:#000000;border-radius:0;box-sizing:border-box;">
+          <div style="border:1px solid #e2e8f0;border-right:3.5px solid #475569;padding:5px 9px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 4px);font-size:var(--cv-fs, 11px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
             <div>${tplEsc(it.degreeAr || it.degreeEn || '')}</div>
-            ${it.schoolAr ? `<div style="font-weight:500;color:#222222;font-size:calc(var(--cv-fs, 11px) * 0.92);margin-top:2px;">${tplEsc(it.schoolAr)}</div>` : ''}
+            ${it.schoolAr ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 11px) * 0.92);margin-top:2px;">${tplEsc(it.schoolAr)}</div>` : ''}
           </div>
         `).join('');
       } else if (isSkills) {
         arContent = (s.items || []).map((it, idx) => `
-          <div style="display:flex;align-items:baseline;gap:6px;font-size:var(--cv-fs, 11px);line-height:var(--cv-lh, 1.4);margin-bottom:calc(var(--cv-item-gap, 4px) * 0.6);color:#000000;">
-            <span style="font-weight:800;color:#000000;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
+          <div style="display:flex;align-items:baseline;gap:6px;font-size:var(--cv-fs, 11px);line-height:var(--cv-lh, 1.4);margin-bottom:calc(var(--cv-item-gap, 4px) * 0.6);color:#0f172a;">
+            <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
             <span style="font-weight:600;">${tplEsc(it.nameAr || it.nameEn || '')}</span>
           </div>
         `).join('');
       } else if (isLangs) {
         arContent = (s.items || []).map(it => `
-          <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #000000;border-right:3px solid #000000;padding:3px 8px;border-radius:0;margin-bottom:calc(var(--cv-item-gap, 4px) * 0.7);font-size:var(--cv-fs, 11px);line-height:1.2;box-sizing:border-box;">
-            <span style="font-weight:700;color:#000000;display:inline-flex;align-items:center;">${tplEsc(it.nameAr || it.nameEn || '')}</span>
-            <span style="color:#000000;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 11px) * 0.92);">${tplEsc(it.levelAr || it.levelEn || '')}</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-right:3.5px solid #475569;background:#f8fafc;padding:4px 9px;border-radius:2px;margin-bottom:calc(var(--cv-item-gap, 4px) * 0.7);font-size:var(--cv-fs, 11px);line-height:1.2;box-sizing:border-box;">
+            <span style="font-weight:700;color:#0f172a;display:inline-flex;align-items:center;">${tplEsc(it.nameAr || it.nameEn || '')}</span>
+            <span style="color:#475569;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 11px) * 0.92);">${tplEsc(it.levelAr || it.levelEn || '')}</span>
           </div>
         `).join('');
       } else if (isCerts) {
         arContent = (s.items || []).map(it => `
           <div style="display:flex;align-items:baseline;gap:6px;line-height:var(--cv-lh, 1.4);margin-bottom:calc(var(--cv-item-gap, 4px) * 0.6);font-size:var(--cv-fs, 11px);">
             <span class="cv-bullet-dot" style="display:inline-block;width:5px;height:5px;min-width:5px;min-height:5px;border-radius:50%!important;background-color:#000000!important;flex-shrink:0;margin-top:0.45em;"></span>
-            <span style="font-weight:600;color:#000000;">${tplEsc(it.nameAr || it.nameEn || '')}${(it.issuerAr || it.issuerEn) ? ' (' + tplEsc(it.issuerAr || it.issuerEn) + ')' : ''}</span>
+            <span style="font-weight:600;color:#0f172a;">${tplEsc(it.nameAr || it.nameEn || '')}${(it.issuerAr || it.issuerEn) ? ' (' + tplEsc(it.issuerAr || it.issuerEn) + ')' : ''}</span>
           </div>
         `).join('');
       } else {
@@ -820,46 +820,46 @@ function renderTemplate(templateId, data, cust, language) {
           const desc = it.descAr || it.descEn || '';
           return `
             <div style="margin-bottom:var(--cv-item-gap, 5px);font-size:var(--cv-fs, 11px);">
-              <div style="display:flex;align-items:baseline;gap:6px;font-weight:700;color:#000000;line-height:1.4;">
+              <div style="display:flex;align-items:baseline;gap:6px;font-weight:700;color:#0f172a;line-height:1.4;">
                 <span class="cv-bullet-dot" style="display:inline-block;width:5px;height:5px;min-width:5px;min-height:5px;border-radius:50%!important;background-color:#000000!important;flex-shrink:0;margin-top:0.45em;"></span>
                 <span>${tplEsc(role)}${org ? ' - ' + tplEsc(org) : ''}</span>
               </div>
-              ${desc ? `<div style="padding-inline-start:10px;margin-top:2px;font-weight:400;color:#000000;font-size:calc(var(--cv-fs, 11px) * 0.95);line-height:var(--cv-lh, 1.4);">${renderBulletList(desc)}</div>` : ''}
+              ${desc ? `<div style="padding-inline-start:10px;margin-top:2px;font-weight:400;color:#334155;font-size:calc(var(--cv-fs, 11px) * 0.95);line-height:var(--cv-lh, 1.4);">${renderBulletList(desc)}</div>` : ''}
             </div>
           `;
         }).join('');
       }
 
-      // English Content (Left Side - Clean B&W)
+      // English Content (Left Side - Translucent Gray Boxes)
       let enContent = '';
       if (isText) {
-        enContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.45);font-size:var(--cv-fs, 11px);color:#000000;">${tplEsc(s.textEn || s.textAr || '').replace(/\n/g, '<br>')}</div>`;
+        enContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.45);font-size:var(--cv-fs, 11px);color:#0f172a;">${tplEsc(s.textEn || s.textAr || '').replace(/\n/g, '<br>')}</div>`;
       } else if (isEdu) {
         enContent = (s.items || []).map(it => `
-          <div style="border:1px solid #000000;border-left:3px solid #000000;padding:4px 8px;background:transparent;margin-bottom:var(--cv-item-gap, 4px);font-size:var(--cv-fs, 11px);font-weight:700;color:#000000;border-radius:0;box-sizing:border-box;">
+          <div style="border:1px solid #e2e8f0;border-left:3.5px solid #475569;padding:5px 9px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 4px);font-size:var(--cv-fs, 11px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
             <div>${tplEsc(it.degreeEn || it.degreeAr || '')}</div>
-            ${it.schoolEn ? `<div style="font-weight:500;color:#222222;font-size:calc(var(--cv-fs, 11px) * 0.92);margin-top:2px;">${tplEsc(it.schoolEn)}</div>` : ''}
+            ${it.schoolEn ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 11px) * 0.92);margin-top:2px;">${tplEsc(it.schoolEn)}</div>` : ''}
           </div>
         `).join('');
       } else if (isSkills) {
         enContent = (s.items || []).map((it, idx) => `
-          <div style="display:flex;align-items:baseline;gap:6px;font-size:var(--cv-fs, 11px);line-height:var(--cv-lh, 1.4);margin-bottom:calc(var(--cv-item-gap, 4px) * 0.6);color:#000000;">
-            <span style="font-weight:800;color:#000000;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
+          <div style="display:flex;align-items:baseline;gap:6px;font-size:var(--cv-fs, 11px);line-height:var(--cv-lh, 1.4);margin-bottom:calc(var(--cv-item-gap, 4px) * 0.6);color:#0f172a;">
+            <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
             <span style="font-weight:600;">${tplEsc(it.nameEn || it.nameAr || '')}</span>
           </div>
         `).join('');
       } else if (isLangs) {
         enContent = (s.items || []).map(it => `
-          <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #000000;border-left:3px solid #000000;padding:3px 8px;border-radius:0;margin-bottom:calc(var(--cv-item-gap, 4px) * 0.7);font-size:var(--cv-fs, 11px);line-height:1.2;box-sizing:border-box;">
-            <span style="font-weight:700;color:#000000;display:inline-flex;align-items:center;">${tplEsc(it.nameEn || it.nameAr || '')}</span>
-            <span style="color:#000000;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 11px) * 0.92);">${tplEsc(it.levelEn || it.levelAr || '')}</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-left:3.5px solid #475569;background:#f8fafc;padding:4px 9px;border-radius:2px;margin-bottom:calc(var(--cv-item-gap, 4px) * 0.7);font-size:var(--cv-fs, 11px);line-height:1.2;box-sizing:border-box;">
+            <span style="font-weight:700;color:#0f172a;display:inline-flex;align-items:center;">${tplEsc(it.nameEn || it.nameAr || '')}</span>
+            <span style="color:#475569;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 11px) * 0.92);">${tplEsc(it.levelEn || it.levelAr || '')}</span>
           </div>
         `).join('');
       } else if (isCerts) {
         enContent = (s.items || []).map(it => `
           <div style="display:flex;align-items:baseline;gap:6px;line-height:var(--cv-lh, 1.4);margin-bottom:calc(var(--cv-item-gap, 4px) * 0.6);font-size:var(--cv-fs, 11px);">
             <span class="cv-bullet-dot" style="display:inline-block;width:5px;height:5px;min-width:5px;min-height:5px;border-radius:50%!important;background-color:#000000!important;flex-shrink:0;margin-top:0.45em;"></span>
-            <span style="font-weight:600;color:#000000;">${tplEsc(it.nameEn || it.nameAr || '')}${(it.issuerEn || it.issuerAr) ? ' (' + tplEsc(it.issuerEn || it.issuerAr) + ')' : ''}</span>
+            <span style="font-weight:600;color:#0f172a;">${tplEsc(it.nameEn || it.nameAr || '')}${(it.issuerEn || it.issuerAr) ? ' (' + tplEsc(it.issuerEn || it.issuerAr) + ')' : ''}</span>
           </div>
         `).join('');
       } else {
@@ -870,11 +870,11 @@ function renderTemplate(templateId, data, cust, language) {
           const desc = it.descEn || it.descAr || '';
           return `
             <div style="margin-bottom:var(--cv-item-gap, 5px);font-size:var(--cv-fs, 11px);">
-              <div style="display:flex;align-items:baseline;gap:6px;font-weight:700;color:#000000;line-height:1.4;">
+              <div style="display:flex;align-items:baseline;gap:6px;font-weight:700;color:#0f172a;line-height:1.4;">
                 <span class="cv-bullet-dot" style="display:inline-block;width:5px;height:5px;min-width:5px;min-height:5px;border-radius:50%!important;background-color:#000000!important;flex-shrink:0;margin-top:0.45em;"></span>
                 <span>${tplEsc(role)}${org ? ' - ' + tplEsc(org) : ''}</span>
               </div>
-              ${desc ? `<div style="padding-inline-start:10px;margin-top:2px;font-weight:400;color:#000000;font-size:calc(var(--cv-fs, 11px) * 0.95);line-height:var(--cv-lh, 1.4);">${renderBulletList(desc)}</div>` : ''}
+              ${desc ? `<div style="padding-inline-start:10px;margin-top:2px;font-weight:400;color:#334155;font-size:calc(var(--cv-fs, 11px) * 0.95);line-height:var(--cv-lh, 1.4);">${renderBulletList(desc)}</div>` : ''}
             </div>
           `;
         }).join('');
@@ -893,8 +893,8 @@ function renderTemplate(templateId, data, cust, language) {
                 ${enContent}
               </div>
 
-              <!-- Straight Vertical Divider Column for this section (Clean 1px solid black) -->
-              <div class="cv-merged-divider-col" style="display:table-cell;width:2%;border-left:1px solid #000000;vertical-align:top;box-sizing:border-box;"></div>
+              <!-- Straight Vertical Divider Column for this section (Clean Gray Line) -->
+              <div class="cv-merged-divider-col" style="display:table-cell;width:2%;border-left:1.5px solid #cbd5e1;vertical-align:top;box-sizing:border-box;"></div>
 
               <!-- Arabic Right Column (flush with right margin, spaced from divider) -->
               <div class="cv-merged-col-ar" dir="rtl" style="display:table-cell;width:49%;vertical-align:top;padding-left:12px;padding-right:0;text-align:right;box-sizing:border-box;">
@@ -903,8 +903,8 @@ function renderTemplate(templateId, data, cust, language) {
               </div>
             </div>
           </div>
-          <!-- Remaining horizontal section dividers: clean 1px solid black line -->
-          ${!isLast ? '<div style="border-bottom:1px solid #000000;margin-top:var(--cv-sec-gap, 8px);width:100%;"></div>' : ''}
+          <!-- Remaining horizontal section dividers: clean gray line -->
+          ${!isLast ? '<div style="border-bottom:1px solid #e2e8f0;margin-top:var(--cv-sec-gap, 8px);width:100%;"></div>' : ''}
         </div>
       `;
     }).join('');
@@ -922,6 +922,7 @@ function renderTemplate(templateId, data, cust, language) {
       </div>
     `;
   }
+
 
 
 
