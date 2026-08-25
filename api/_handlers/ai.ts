@@ -121,8 +121,8 @@ export default async function handler(req: any, res: any) {
   if (!text) {
     const lang = language || (prompt.toLowerCase().includes('english') ? 'en' : 'ar')
 
-    if (task === 'full_resume') {
-      text = generateResumeFromSmartEngine(prompt, lang)
+    if (task === 'full_resume' || task === 'literal_parse') {
+      text = generateResumeFromSmartEngine(prompt, prompt, lang)
       used = 'المحرك الذكي الداخلي ⚡'
     } else if (task?.startsWith('assist_')) {
       const action = task.replace('assist_', '')
@@ -136,7 +136,7 @@ export default async function handler(req: any, res: any) {
       text = generateCoverLetterFromSmartEngine(name, job, '', '', lang)
       used = 'المحرك الذكي الداخلي ⚡'
     } else {
-      text = generateResumeFromSmartEngine(prompt, lang)
+      text = generateResumeFromSmartEngine(prompt, prompt, lang)
       used = 'المحرك الذكي الداخلي ⚡'
     }
   }

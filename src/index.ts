@@ -1365,10 +1365,8 @@ app.post('/api/ai/generate', async (c) => {
     const task = b.task || 'full_resume'
     const lang = b.language || (prompt.toLowerCase().includes('english') ? 'en' : 'ar')
 
-    if (task === 'full_resume') {
-      const jobMatch = prompt.match(/لوظيفة:\s*"([^"]+)"/) || prompt.match(/position:\s*"([^"]+)"/) || prompt.match(/لوظيفة:\s*([^\n\.]+)/)
-      const job = jobMatch ? jobMatch[1].trim() : 'أخصائي'
-      text = generateResumeFromSmartEngine(job, prompt, lang)
+    if (task === 'full_resume' || task === 'literal_parse') {
+      text = generateResumeFromSmartEngine(prompt, prompt, lang)
       used = 'المحرك الذكي الداخلي ⚡'
     } else if (task.startsWith('assist_')) {
       const action = task.replace('assist_', '')
@@ -1382,7 +1380,7 @@ app.post('/api/ai/generate', async (c) => {
       text = generateCoverLetterFromSmartEngine(name, job, '', '', lang)
       used = 'المحرك الذكي الداخلي ⚡'
     } else {
-      text = generateResumeFromSmartEngine('أخصائي', prompt, lang)
+      text = generateResumeFromSmartEngine(prompt, prompt, lang)
       used = 'المحرك الذكي الداخلي ⚡'
     }
   }

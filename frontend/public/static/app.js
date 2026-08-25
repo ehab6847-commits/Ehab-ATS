@@ -827,13 +827,11 @@ async function executeHubGeneration(mode) {
     const resumeData = JSON.parse(m[0]);
     if (!resumeData.sections) throw new Error('بنية السيرة غير صالحة');
 
-    // Ensure Job Title is empty if not specified
-    if (!jobTitle && (!rawText || !rawText.includes('المسمى الوظيفي'))) {
-      if (resumeData.personal) {
-        resumeData.personal.titleAr = '';
-        resumeData.personal.titleEn = '';
-        resumeData.personal.jobTitle = '';
-        resumeData.personal.jobTitleEn = '';
+    // Apply explicit job title if provided, otherwise preserve AI inferred title
+    if (jobTitle && resumeData.personal) {
+      resumeData.personal.titleAr = jobTitle;
+      if (typeof translateTextToEnglish === 'function') {
+        resumeData.personal.titleEn = translateTextToEnglish(jobTitle);
       }
     }
 

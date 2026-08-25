@@ -1104,14 +1104,19 @@ if (typeof window !== 'undefined') {
   window.translateTextToEnglish = translateTextToEnglish;
 
   window.smartAIEngine = {
-    generateResumeFromSmartEngine(jobTitleOrText, lang = 'ar') {
-      const result = parseUserRawResumeText(jobTitleOrText, lang);
+    generateResumeFromSmartEngine(jobTitleOrText, prompt, lang = 'ar') {
+      let input = jobTitleOrText || prompt || 'أخصائي';
+      if (prompt && typeof prompt === 'string' && prompt.length > (jobTitleOrText ? jobTitleOrText.length : 0)) {
+        input = prompt;
+      }
+      const actualLang = (typeof prompt === 'string' && (prompt === 'ar' || prompt === 'en' || prompt === 'bilingual')) ? prompt : lang;
+      const result = parseUserRawResumeText(input, actualLang);
       return JSON.stringify(result);
     },
 
     handleSmartAssist(action, dataJson) {
       let parsed;
-      try { parsed = typeof dataJson === 'string' ? JSON.parse(dataJson) : dataJson; } catch { parsed = JSON.parse(this.generateResumeFromSmartEngine('معلمة')); }
+      try { parsed = typeof dataJson === 'string' ? JSON.parse(dataJson) : dataJson; } catch { parsed = JSON.parse(this.generateResumeFromSmartEngine('أخصائي')); }
       return JSON.stringify(parsed);
     },
 
@@ -1126,7 +1131,12 @@ if (typeof window !== 'undefined') {
 }
 
 export function generateResumeFromSmartEngine(jobTitleOrText?: string, prompt?: string, lang: string = 'ar') {
-  const result = parseUserRawResumeText(jobTitleOrText || prompt || 'أخصائي', lang);
+  let input = jobTitleOrText || prompt || 'أخصائي';
+  if (prompt && typeof prompt === 'string' && prompt.length > (jobTitleOrText ? jobTitleOrText.length : 0)) {
+    input = prompt;
+  }
+  const actualLang = (typeof prompt === 'string' && (prompt === 'ar' || prompt === 'en' || prompt === 'bilingual')) ? prompt : lang;
+  const result = parseUserRawResumeText(input, actualLang);
   return JSON.stringify(result);
 }
 
