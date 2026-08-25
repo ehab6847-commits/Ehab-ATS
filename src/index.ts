@@ -1,5 +1,4 @@
 import { Hono } from 'hono'
-import { serveStatic } from 'hono/cloudflare-workers'
 import {
   generateResumeFromSmartEngine,
   handleSmartAssist,
@@ -590,7 +589,7 @@ app.use('*', async (c, next) => {
   if (origin) {
     const allowedConfig = c.env?.CORS_ORIGIN || (typeof process !== 'undefined' && process.env?.CORS_ORIGIN)
     const allowed = allowedConfig ? allowedConfig.split(',').map(s => s.trim()) : ['http://localhost:5173', 'http://localhost:3000', 'https://ehab-ats.vercel.app']
-    if (allowed.includes(origin) || origin.endsWith('.vercel.app')) {
+    if (allowed.includes(origin) || origin.endsWith('.vercel.app') || origin.endsWith('.onrender.com')) {
       c.res.headers.set('Access-Control-Allow-Origin', origin)
       c.res.headers.set('Access-Control-Allow-Credentials', 'true')
       c.res.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
@@ -602,6 +601,10 @@ app.use('*', async (c, next) => {
 app.options('*', (c) => {
   return c.text('', 204)
 })
+
+// Public Health Check Endpoint
+app.get('/api/health', (c) => c.json({ status: 'ok', time: new Date().toISOString(), service: 'CV-ATS' }))
+app.get('/healthz', (c) => c.text('OK', 200))
 
 // ============================================================================
 // 5. AUTHENTICATION & RBAC MIDDLEWARE
@@ -622,7 +625,7 @@ function parseCookies(cookieHeader: string): Record<string, string> {
 
 app.use('/api/*', async (c, next) => {
   const p = c.req.path
-  if (p === '/api/auth/login' || p === '/api/auth/logout' || p.startsWith('/api/public/')) {
+  if (p === '/api/auth/login' || p === '/api/auth/logout' || p === '/api/health' || p === '/healthz' || p.startsWith('/api/public/')) {
     return next()
   }
 
@@ -1388,9 +1391,5 @@ app.get('/api/public/cv/:slug', async (c) => {
   if (!r) return c.notFound()
   return c.json(r)
 })
-
-app.use('/static/*', serveStatic({ root: './public' }))
-app.use('/manifest.json', serveStatic({ root: './public' }))
-app.use('/sw.js', serveStatic({ root: './public' }))
 
 export default app
