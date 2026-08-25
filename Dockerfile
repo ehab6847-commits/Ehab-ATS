@@ -1,9 +1,9 @@
-﻿# ==============================================================================
+# ==============================================================================
 # Production Dockerfile for CV-ATS Monorepo on Render
 # Optimized for Puppeteer PDF Export & Arabic Typography Support
 # ==============================================================================
 
-FROM node:20-bookworm-slim
+FROM node:22-bookworm-slim
 
 # Set environment variables for Puppeteer and production runtime
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
