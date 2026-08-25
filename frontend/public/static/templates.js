@@ -665,7 +665,7 @@ function renderTemplate(templateId, data, cust, language) {
   if (tpl.sideBg) vars.push(`--cv-side-bg:${cust.themeColor || tpl.sideBg}`);
   if (tpl.sideText) vars.push(`--cv-side-text:${tpl.sideText}`);
 
-  const sections = (data.sections || []).filter(s => s.visible !== false);
+  const sections = (data.sections || []).filter(s => s.visible !== false && (s.textAr || s.textEn || (s.items && s.items.length > 0)));
   const showIcons = cust.showIcons !== false && !tpl.ats;
   const secHtml = (s) => `<section class="cv-section">${secTitle(s, lang, showIcons)}${renderSectionBody(s, lang, tpl, cust)}</section>`;
 
