@@ -1405,4 +1405,36 @@ app.get('/api/public/cv/:slug', async (c) => {
   return c.json(r)
 })
 
+// ============================================================================
+// 14. VECTOR TEXT-SELECTABLE PDF EXPORT (PUPPETEER PRODUCTION ENGINE)
+// ============================================================================
+
+app.post('/api/pdf/export', async (c) => {
+  try {
+    const body = await c.req.json()
+    const html = body.html
+    const title = body.title || 'CV-ATS'
+
+    if (!html) {
+      return c.json({ error: 'Missing HTML content for PDF export' }, 400)
+    }
+
+    const { renderPdfFromHtml } = await import('./pdfService.ts')
+    const pdfBuffer = await renderPdfFromHtml(html)
+    const safeFilename = encodeURIComponent(title.replace(/[^\w\s\-\u0600-\u06FF]/gi, '_')) + '.pdf'
+
+    return new Response(pdfBuffer, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${safeFilename}"; filename*=UTF-8''${safeFilename}`,
+        'Cache-Control': 'no-cache, no-store, must-revalidate'
+      }
+    })
+  } catch (err: any) {
+    console.error('PDF Export error:', err)
+    return c.json({ error: 'Failed to generate PDF via Puppeteer: ' + (err?.message || 'Unknown error') }, 500)
+  }
+})
+
 export default app

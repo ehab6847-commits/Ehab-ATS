@@ -19,6 +19,7 @@
   "dependencies": {
     "@hono/node-server": "^2.1.1",
     "hono": "^4.12.30",
+    "puppeteer-core": "^24.4.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {
