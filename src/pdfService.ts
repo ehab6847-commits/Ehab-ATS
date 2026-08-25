@@ -1,4 +1,4 @@
-﻿import puppeteer from 'puppeteer-core'
+import puppeteer from 'puppeteer-core'
 
 export interface PDFExportRequest {
   html: string
@@ -27,17 +27,23 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
     const page = await browser.newPage()
     await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 2 })
 
-    // Set full HTML content with network idle wait
+    // Set full HTML content with domcontentloaded
     await page.setContent(html, {
-      waitUntil: ['domcontentloaded', 'networkidle0'],
-      timeout: 30000
+      waitUntil: 'domcontentloaded',
+      timeout: 15000
     })
 
     // Emulate screen media to ensure exact preview matching without print degradation
     await page.emulateMediaType('screen')
 
     // Ensure all Arabic fonts (Cairo, Tajawal, etc.) are completely loaded
-    await page.evaluateHandle('document.fonts.ready')
+    try {
+      await page.evaluate(async () => {
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready
+        }
+      })
+    } catch {}
 
     // Generate Vector ATS-Compliant PDF with exact A4 dimensions
     const pdfBuffer = await page.pdf({
