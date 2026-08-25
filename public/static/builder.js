@@ -1245,8 +1245,6 @@ function bExportMenu() {
     </div>` : ''}
   `, true);
 }
-  `, true);
-}
 
 function bPDFEditorModal() {
   closeModal();
