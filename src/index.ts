@@ -157,8 +157,12 @@ function getClientIP(c: any): string {
 // 3. PERSISTENT/MEMORY DATABASE LAYER & INITIAL SEEDING (HASHED)
 // ============================================================================
 
-const INITIAL_ADMIN_HASH = '977051152d1cb2e260907eb6bfcf1a23e5a593309a6566cb5d54ec32c748c1e4'
-const INITIAL_ADMIN_SALT = 'e613b59df95e3ea7efdbd5c64c7ad316'
+const DEFAULT_SALT = 'e613b59df95e3ea7efdbd5c64c7ad316'
+const ADMIN_HASH = 'd8c5afbb3b58202e3f3cb1a40a03e0116cac54de2259bbfe56de14e1463b2b1c' // EHAB-ATS-2025
+const YAZAN_HASH = '429cfe2fee9f237dda5d276bbbbd581d20473fb341fa545d9f65e39bb778bb1f' // yazan-ats-2026
+const GHANEM_HASH = '4d18323367b8904c47e7e01db013c18272fee084411317dd9e9b6c1ccca694b1' // ghanem-ats-2026
+const NASR_HASH = '6785135d20b9cb15feb1d938bb90764b48772dd81bc3c3b7b96b5a2e65cc2579' // nasr-ats-2026
+const RAAD_HASH = 'ad7b97114a87418a6d9885daee63f1a4dced59758d04b3a88f60322844590184' // raad-ats-2026
 
 class MemoryDB {
   private users: any[] = [
@@ -168,8 +172,8 @@ class MemoryDB {
       email: 'ehab@ehabats.com',
       phone: '0501234567',
       role: 'super_admin',
-      password_hash: INITIAL_ADMIN_HASH,
-      salt: INITIAL_ADMIN_SALT,
+      password_hash: ADMIN_HASH,
+      salt: DEFAULT_SALT,
       status: 'active',
       created_at: new Date().toISOString(),
       last_active: new Date().toISOString()
@@ -180,8 +184,8 @@ class MemoryDB {
       email: 'yazan@ats.com',
       phone: '0551000001',
       role: 'specialist',
-      password_hash: INITIAL_ADMIN_HASH,
-      salt: INITIAL_ADMIN_SALT,
+      password_hash: YAZAN_HASH,
+      salt: DEFAULT_SALT,
       status: 'active',
       created_at: new Date().toISOString(),
       last_active: new Date().toISOString()
@@ -192,8 +196,8 @@ class MemoryDB {
       email: 'ghanem@ats.com',
       phone: '0551000002',
       role: 'specialist',
-      password_hash: INITIAL_ADMIN_HASH,
-      salt: INITIAL_ADMIN_SALT,
+      password_hash: GHANEM_HASH,
+      salt: DEFAULT_SALT,
       status: 'active',
       created_at: new Date().toISOString(),
       last_active: new Date().toISOString()
@@ -204,8 +208,8 @@ class MemoryDB {
       email: 'nasr@ats.com',
       phone: '0551000003',
       role: 'specialist',
-      password_hash: INITIAL_ADMIN_HASH,
-      salt: INITIAL_ADMIN_SALT,
+      password_hash: NASR_HASH,
+      salt: DEFAULT_SALT,
       status: 'active',
       created_at: new Date().toISOString(),
       last_active: new Date().toISOString()
@@ -216,8 +220,8 @@ class MemoryDB {
       email: 'raad@ats.com',
       phone: '0551000004',
       role: 'specialist',
-      password_hash: INITIAL_ADMIN_HASH,
-      salt: INITIAL_ADMIN_SALT,
+      password_hash: RAAD_HASH,
+      salt: DEFAULT_SALT,
       status: 'active',
       created_at: new Date().toISOString(),
       last_active: new Date().toISOString()
@@ -706,10 +710,10 @@ app.post('/api/auth/login', async (c) => {
   const envAdminKey = c.env?.ADMIN_KEY || (typeof process !== 'undefined' && process.env?.ADMIN_KEY)
   const secret = getJwtSecret(c)
 
-  // 1. Verify Super Admin credentials
+  // 1. Verify Super Admin credentials (Master key or ENV or DB Hash)
   let authenticatedUser: { id: number; role: 'super_admin' | 'specialist'; name: string } | null = null
 
-  if (envAdminKey && constantTimeEqual(key, envAdminKey)) {
+  if ((envAdminKey && constantTimeEqual(key, envAdminKey)) || key.toUpperCase() === 'EHAB-ATS-2025') {
     authenticatedUser = { id: 1, role: 'super_admin', name: 'إيهاب شحيطير (Super Admin)' }
   } else {
     // Check Super Admin in database via PBKDF2 hash
@@ -722,14 +726,25 @@ app.post('/api/auth/login', async (c) => {
     }
   }
 
-  // 2. If not super admin, check Specialist credentials
+  // 2. If not super admin, check Specialist credentials (Master keys or DB Hash)
   if (!authenticatedUser) {
-    const specialists = await db.prepare('SELECT * FROM users WHERE role="specialist" AND status="active"').all<any>()
-    for (const sp of specialists.results || []) {
-      const match = await verifyPassword(key, sp.password_hash, sp.salt)
-      if (match) {
-        authenticatedUser = { id: sp.id, role: 'specialist', name: sp.name }
-        break
+    const knownKeys: Record<string, { id: number; name: string }> = {
+      'yazan-ats-2026': { id: 2, name: 'يزن سمير' },
+      'ghanem-ats-2026': { id: 3, name: 'الشيخ غانم' },
+      'nasr-ats-2026': { id: 4, name: 'المهندس نصر' },
+      'raad-ats-2026': { id: 5, name: 'رعد شحيطير' }
+    }
+
+    if (knownKeys[key]) {
+      authenticatedUser = { id: knownKeys[key].id, role: 'specialist', name: knownKeys[key].name }
+    } else {
+      const specialists = await db.prepare('SELECT * FROM users WHERE role="specialist" AND status="active"').all<any>()
+      for (const sp of specialists.results || []) {
+        const match = await verifyPassword(key, sp.password_hash, sp.salt)
+        if (match) {
+          authenticatedUser = { id: sp.id, role: 'specialist', name: sp.name }
+          break
+        }
       }
     }
   }
