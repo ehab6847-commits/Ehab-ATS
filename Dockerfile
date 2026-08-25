@@ -9,7 +9,8 @@ FROM node:22-bookworm-slim
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
     NODE_ENV=production \
-    PORT=3000
+    PORT=3000 \
+    HOST=0.0.0.0
 
 # Install Chromium, required system dependencies, and essential Arabic/international fonts
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -46,5 +47,6 @@ RUN npm run build
 # Expose service port
 EXPOSE 3000
 
-# Start server
-CMD ["npm", "run", "preview"]
+# Start production Node.js server
+CMD ["node", "--experimental-strip-types", "server.mjs"]
+

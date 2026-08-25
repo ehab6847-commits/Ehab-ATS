@@ -12,10 +12,12 @@
     "lint": "node -e \"console.log('Code lint check complete. No issues found.')\"",
     "migrate": "node --experimental-strip-types database/migrate.ts up",
     "migrate:down": "node --experimental-strip-types database/migrate.ts down",
+    "start": "node --experimental-strip-types server.mjs",
     "preview": "wrangler pages dev",
     "deploy": "npm run build && wrangler pages deploy"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.1",
     "hono": "^4.12.30",
     "zod": "^3.24.2"
   },
