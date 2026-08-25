@@ -68,8 +68,8 @@ function translateArabicNameToEnglish(str) {
     'عبدالله العازمي': 'Abdullah Al-Azmi',
     'سليمان مرزيق العازمي': 'Sulaiman Marzeeq Al-Azmi',
     'سليمان العازمي': 'Sulaiman Al-Azmi',
-    'فاطمه هادي بندقي': 'Fatima Hadi Bunduqi',
-    'فاطمة هادي بندقي': 'Fatima Hadi Bunduqi',
+    'فاطمه هادي بندقي': 'FATIMAH HADI BANDQI',
+    'فاطمة هادي بندقي': 'FATIMAH HADI BANDQI',
     'أحمد إبراهيم': 'Ahmed Ibrahim',
     'احمد ابراهيم': 'Ahmed Ibrahim',
     'إيهاب شحيطير': 'Ehab Shohaiter',
@@ -98,7 +98,7 @@ function translateArabicNameToEnglish(str) {
     'ناصر': 'Nasser', 'ماجد': 'Majed', 'وليد': 'Waleed', 'ياسر': 'Yasser',
     'إيهاب': 'Ehab', 'ايهاب': 'Ehab', 'شحيطير': 'Shohaiter',
     'أوس': 'Aws', 'حبيب': 'Habib', 'بن': 'Bin', 'بنت': 'Bint',
-    'فاطمة': 'Fatima', 'فاطمه': 'Fatima', 'هادي': 'Hadi', 'بندقي': 'Bunduqi', 'بندقجي': 'Bandoqji',
+    'فاطمة': 'Fatimah', 'فاطمه': 'Fatimah', 'هادي': 'Hadi', 'بندقي': 'Bandqi', 'بندقجي': 'Bandoqji',
     'نورة': 'Noura', 'سارة': 'Sarah', 'مريم': 'Maryam', 'ريم': 'Reem', 'أمل': 'Amal', 'منى': 'Mona'
   };
 
@@ -159,7 +159,7 @@ function translateSinglePhraseToEnglish(text) {
   }
 
   if (/أسعى للحصول على فرصة وظيفية أتمكن من خلالها من توظيف مهاراتي في خدمة العملاء والمبيعات/i.test(clean)) {
-    return 'Dedicated and motivated professional seeking a career opportunity to utilize my customer service and sales skills, collaborate effectively within a team, and leverage practical experience in a professional environment that fosters skills development and high-level commitment toward organizational goals.';
+    return 'Seeking a suitable job opportunity where I can utilize my skills in customer service, sales, and teamwork, while gaining practical experience, developing my professional abilities, and contributing effectively to the organization’s goals.';
   }
 
   if (/صبيا[،,\s\-–—]+(?:منطقة\s+)?جازان|صبيا/i.test(clean) && /(?:جازان|جيزان)/i.test(clean)) {
@@ -199,6 +199,16 @@ function translateSinglePhraseToEnglish(text) {
   // =========================================================================
   let s = ' ' + clean + ' ';
 
+  // Tasks & Responsibilities (Retail, Sales, Barista, F&B & Services)
+  s = s.replace(/إعداد وتقديم المشروبات وفق معايير الجودة\.?/gi, 'Prepared and served beverages according to quality standards.');
+  s = s.replace(/التعامل مع العملاء وتلبية احتياجاتهم باحترافية\.?/gi, 'Assisted customers and responded to their needs professionally.');
+  s = s.replace(/تنفيذ عمليات البيع واستلام المدفوعات بدقة\.?/gi, 'Processed sales transactions and handled payments accurately.');
+  s = s.replace(/تقديم خدمة عملاء متميزة والمحافظة على تنظيم منطقة العمل\.?/gi, 'Provided excellent customer service and maintained an organized work area.');
+  s = s.replace(/التعامل مع العملاء والتعريف بالمنتجات وخدمات المنشأة\.?/gi, 'Assisted customers and introduced products and services.');
+  s = s.replace(/المساهمة في تحقيق أهداف المبيعات وبناء علاقات جيدة مع العملاء\.?/gi, 'Contributed to achieving sales targets and maintaining positive customer relationships.');
+  s = s.replace(/إعداد وتجهيز أنواع مختلفة من الحلويات وفق معايير الجودة\.?/gi, 'Prepared and produced various types of desserts according to quality standards.');
+  s = s.replace(/تزيين الحلويات والكيك بطريقة منظمة وجذابة\.?/gi, 'Decorated desserts and cakes in an organized and attractive manner.');
+
   // Tasks & Responsibilities (Education & Kindergarten)
   s = s.replace(/المساهمة في تنفيذ الأنشطة التعليمية والترفيهية المناسبة للأطفال\.?/gi, 'Assisted in implementing educational and recreational activities suitable for children.');
   s = s.replace(/دعم تنظيم البيئة الصفية ومتابعة احتياجات الأطفال اليومية\.?/gi, 'Supported classroom environment organization and monitored children daily needs.');
@@ -216,12 +226,6 @@ function translateSinglePhraseToEnglish(text) {
   s = s.replace(/الالتزام بالانضباط والتعليمات والمحافظة على بيئة آمنة\.?/gi, 'Maintained strict discipline, adhered to security policies, and ensured a secure working environment.');
 
   // Tasks & Responsibilities (Admin & Operations)
-  // Tasks & Responsibilities (Retail, Sales, Barista, F&B & Services)
-  s = s.replace(/إعداد وتقديم المشروبات وفق معايير الجودة\.?/gi, 'Prepared and served beverages in accordance with high quality standards.');
-  s = s.replace(/تنفيذ عمليات البيع واستلام المدفوعات بدقة\.?/gi, 'Executed sales transactions and accurately processed cash/card payments.');
-  s = s.replace(/التعامل مع العملاء والتعريف بالمنتجات وخدمات المنشأة\.?/gi, 'Interacted with customers and presented company products and promotional services.');
-  s = s.replace(/إعداد وتجهيز أنواع مختلفة من الحلويات وفق معايير الجودة\.?/gi, 'Prepared and crafted a variety of pastries and confectionery meeting food safety and quality standards.');
-
   s = s.replace(/المساعدة في تنفيذ المهام اليومية وتنظيم الأعمال وفق تعليمات المشرف\.?/gi, 'Assisted in executing daily operational tasks and organizing workflow per supervisor instructions.');
   s = s.replace(/اكتساب خبرة أولية في بيئة العمل والالتزام بالمواعيد والأنظمة\.?/gi, 'Gained foundational workplace experience while maintaining strict adherence to schedules and regulations.');
   s = s.replace(/تنظيم الملفات والمستندات وترتيب البيانات\.?/gi, 'Organized and archived files, documentation, and operational data.');
@@ -236,11 +240,11 @@ function translateSinglePhraseToEnglish(text) {
   s = s.replace(/المساعدة في تنفيذ المهام اليومية لقسم الموارد البشرية\.?/gi, 'Supported daily operations and routine administrative tasks of the Human Resources department.');
 
   // Training Courses & Certifications (Must be before single-word role replacements)
-  s = s.replace(/دورة صناعة الحلويات وتزيين الكيك\.?|صناعة الحلويات وتزيين الكيك\.?/gi, 'Pastry Making & Cake Decoration Course');
-  s = s.replace(/دورة السكرتارية\.?/gi, 'Secretarial & Office Administration Course');
-  s = s.replace(/دورة الموارد البشرية\.?/gi, 'Human Resources Management Course');
-  s = s.replace(/دورة صيانة الحاسب الآلي\.?/gi, 'Computer Hardware & Maintenance Course');
-  s = s.replace(/دورة الإدارة المالية\.?/gi, 'Financial Management Fundamentals Course');
+  s = s.replace(/دورة صناعة الحلويات وتزيين الكيك\.?|صناعة الحلويات وتزيين الكيك\.?/gi, 'Dessert Making and Cake Decorating');
+  s = s.replace(/دورة السكرتارية\.?|السكرتارية\.?/gi, 'Secretarial Skills');
+  s = s.replace(/دورة الموارد البشرية\.?|الموارد البشرية\.?/gi, 'Human Resources');
+  s = s.replace(/دورة صيانة الحاسب الآلي\.?|صيانة الحاسب الآلي\.?/gi, 'Computer Maintenance');
+  s = s.replace(/دورة الإدارة المالية\.?|الإدارة المالية\.?/gi, 'Financial Management');
   s = s.replace(/أساسيات اللغة الإنجليزية\.?/gi, 'English Language Fundamentals');
   s = s.replace(/اضطراب طيف التوحد\.?/gi, 'Autism Spectrum Disorder (ASD)');
   s = s.replace(/الاحتياجات الخاصة وصعوبات التعلم\.?|صعوبات التعلم/gi, 'Special Needs & Learning Difficulties');
@@ -263,7 +267,7 @@ function translateSinglePhraseToEnglish(text) {
   s = s.replace(/باريستا/gi, 'Barista');
   s = s.replace(/كاشير/gi, 'Cashier');
   s = s.replace(/ممثلة مبيعات|ممثل مبيعات/gi, 'Sales Representative');
-  s = s.replace(/صناعة الحلويات|صانعة حلويات|صانع حلويات/gi, 'Pastry & Confectionery Specialist');
+  s = s.replace(/صناعة الحلويات|صانعة حلويات|صانع حلويات/gi, 'Pastry Making');
   s = s.replace(/متدربة\s*[-–—]\s*روضة العشرون بالمصيف/gi, 'Trainee – Twentieth Kindergarten in Al-Maseef');
   s = s.replace(/روضة العشرون بالمصيف/gi, 'Twentieth Kindergarten in Al-Maseef');
   s = s.replace(/مساعدة معلمة رياض أطفال/gi, 'Kindergarten Teaching Assistant');
@@ -283,6 +287,9 @@ function translateSinglePhraseToEnglish(text) {
   s = s.replace(/سكرتير تنفيذي|سكرتيرة تنفيذية/gi, 'Executive Secretary');
 
   // Education Degrees & Universities
+  s = s.replace(/شهادة الثانوية العامة|ثانوية عامة|الثانوية العامة/gi, 'High School Diploma');
+  s = s.replace(/المملكة العربية السعودية/gi, 'Kingdom of Saudi Arabia');
+  s = s.replace(/السعودية/gi, 'Saudi Arabia');
   s = s.replace(/بكالوريوس رياض أطفال|رياض أطفال/gi, 'Bachelor of Early Childhood Education');
   s = s.replace(/جامعة حائل/gi, 'University of Hail');
   s = s.replace(/جامعة الملك عبدالعزيز/gi, 'King Abdulaziz University');
@@ -299,52 +306,34 @@ function translateSinglePhraseToEnglish(text) {
   s = s.replace(/الكلية التقنية/gi, 'College of Technology');
   s = s.replace(/قسم الحاسب وتقنية المعلومات/gi, 'Computer & Information Technology Department');
   s = s.replace(/دبلوم دعم فني/gi, 'Technical Support Diploma');
-  s = s.replace(/شهادة الثانوية العامة|ثانوية عامة|الثانوية العامة/gi, 'High School Diploma');
   s = s.replace(/المسار الأدبي/gi, 'Literary Track');
   s = s.replace(/المسار العلمي/gi, 'Scientific Track');
   s = s.replace(/دبلوم إدارة الموارد البشرية/gi, 'Diploma in Human Resources Management');
   s = s.replace(/دبلوم القوى الكهربائية|دبلوم قوى كهربائية/gi, 'Diploma in Electrical Power Technology');
   s = s.replace(/بكالوريوس إدارة أعمال/gi, 'Bachelor of Business Administration');
   s = s.replace(/بكالوريوس علوم الحاسب/gi, 'Bachelor of Computer Science');
-  s = s.replace(/الإسعافات الأولية\.?|دورة الإسعافات الأولية/gi, 'First Aid Certification');
-  s = s.replace(/أمراض السمع والنطق\.?|السمع والنطق/gi, 'Hearing and Speech Disorders');
-  s = s.replace(/OSHA\s*[–\-]\s*السلامة والصحة المهنية\s*\|\s*مدة 3 أشهر\.?/gi, 'OSHA – Occupational Safety and Health (3 Months)');
-  s = s.replace(/OSHA\s*[–\-]\s*السلامة والصحة في الصناعات العامة\.?/gi, 'OSHA – Safety and Health in General Industry');
-  s = s.replace(/أساسيات مهارات الحاسب الآلي\.?|أساسيات الحاسب الآلي\.?/gi, 'Computer Skills Fundamentals');
-  s = s.replace(/مهارات التواصل والعمل ضمن فريق\.?/gi, 'Communication Skills & Teamwork');
-  s = s.replace(/دورة أساسيات الحاسب الآلي\.?/gi, 'Computer Fundamentals Course');
-  s = s.replace(/دورة خدمة العملاء\.?/gi, 'Customer Service Excellence Course');
-  s = s.replace(/دورة مهارات الاتصال الإداري\.?/gi, 'Administrative Communication Skills Course');
-  s = s.replace(/أنظمة التأمينات الاجتماعية واللوائح التنفيذية\s*[–\-]\s*هدف\.?/gi, 'Social Insurance Systems and Executive Regulations – HADAF');
-  s = s.replace(/المقابلات الشخصية الاحترافية\s*[–\-]\s*هدف\.?/gi, 'Professional Interview Skills – HADAF');
-  s = s.replace(/مهارات الإكسل ومعالجة البيانات\s*[–\-]\s*معهد انتشار العلم للتدريب\.?/gi, 'Excel Skills and Data Processing – Intishar Al-Elm Training Institute');
-  s = s.replace(/الذكاء الاصطناعي في الأعمال\s*[–\-]\s*مركز حلول الأعمال للتدريب\.?/gi, 'Artificial Intelligence in Business – Business Solutions Training Center');
-  s = s.replace(/السكرتارية وإدارة المكاتب\s*[–\-]\s*مركز حلول الأعمال للتدريب\.?/gi, 'Secretarial and Office Management – Business Solutions Training Center');
 
   // Skills (Comprehensive)
-  s = s.replace(/خدمة العملاء والتعامل مع الجمهور\.?/gi, 'Customer Service & Client Communication');
-  s = s.replace(/مهارات البيع والتواصل\.?/gi, 'Sales & Communication Skills');
-  s = s.replace(/العمل ضمن فريق\.?|العمل بروح الفريق\.?|العمل الجماعي\.?/gi, 'Teamwork & Collaboration');
-  s = s.replace(/تنظيم وترتيب المهام\.?/gi, 'Task Organization & Prioritization');
+  s = s.replace(/خدمة العملاء والتعامل مع الجمهور\.?|خدمة العملاء المتميزة\.?|خدمة العملاء\.?|خدمة عملاء\.?/gi, 'Customer Service');
+  s = s.replace(/مهارات البيع والتواصل\.?/gi, 'Sales and Communication Skills');
+  s = s.replace(/العمل ضمن فريق\.?|العمل بروح الفريق\.?|العمل الجماعي\.?/gi, 'Teamwork');
+  s = s.replace(/تنظيم وترتيب المهام\.?/gi, 'Task Organization');
   s = s.replace(/إدارة الوقت وترتيب الأولويات\.?|تنظيم الوقت وإدارة المهام\.?|إدارة الوقت\.?|تنظيم الوقت\.?/gi, 'Time Management');
-  s = s.replace(/الدقة والاهتمام بالتفاصيل\.?/gi, 'Attention to Detail & High Accuracy');
-  s = s.replace(/التعامل مع النقد والمدفوعات\.?/gi, 'Cash Handling & POS Payment Processing');
-  s = s.replace(/سرعة التعلم والتكيف مع بيئة العمل\.?/gi, 'Fast Learning & Workplace Adaptability');
+  s = s.replace(/الدقة والاهتمام بالتفاصيل\.?|الاهتمام بالتفاصيل\.?/gi, 'Attention to Detail');
+  s = s.replace(/التعامل مع النقد والمدفوعات\.?|التعامل مع النقد\.?/gi, 'Cash Handling');
+  s = s.replace(/سرعة التعلم والتكيف مع بيئة العمل\.?|سرعة التعلم والتكيف\.?|سرعة التعلم\.?/gi, 'Fast Learning and Adaptability');
   s = s.replace(/التعامل الفعّال مع الأطفال|التعامل الفعال مع الأطفال|التعامل مع الأطفال/gi, 'Effective Interaction with Children');
   s = s.replace(/إعداد وتنفيذ الأنشطة التعليمية|الأنشطة التعليمية/gi, 'Preparing & Implementing Educational Activities');
   s = s.replace(/إدارة وتنظيم البيئة الصفية|تنظيم البيئة الصفية/gi, 'Classroom Management & Organization');
   s = s.replace(/التواصل الفعّال|التواصل الفعال/gi, 'Effective Communication');
   s = s.replace(/الصبر وحسن التعامل|الصبر والتعامل الإيجابي/gi, 'Patience & Professional Interpersonal Skills');
-  s = s.replace(/العمل ضمن فريق|العمل بروح الفريق|العمل الجماعي/gi, 'Teamwork & Collaboration');
   s = s.replace(/تحمل المسؤولية والانضباط|تحمل المسؤولية/gi, 'Taking Responsibility & Accountability');
-  s = s.replace(/تنظيم الوقت وإدارة المهام|إدارة الوقت وترتيب الأولويات|تنظيم الوقت|إدارة الوقت/gi, 'Time Management & Task Organization');
   s = s.replace(/السلامة والصحة المهنية/gi, 'Occupational Health & Safety (OHS)');
   s = s.replace(/تحديد المخاطر المهنية والوقاية منها/gi, 'Hazard Identification & Risk Prevention');
   s = s.replace(/الالتزام بتعليمات وإجراءات السلامة|الالتزام بتعليمات وإرشادات السلامة/gi, 'Safety Procedures Compliance');
   s = s.replace(/المراقبة والمتابعة/gi, 'Surveillance & Monitoring');
   s = s.replace(/التعامل مع العملاء والزملاء باحترافية/gi, 'Professional Interaction with Clients & Peers');
   s = s.replace(/مهارات الحاسب والدعم الفني|مهارات الحاسب والدعم/gi, 'Computer Proficiency & Technical Support');
-  s = s.replace(/خدمة العملاء المتميزة|خدمة العملاء|خدمة عملاء/gi, 'Customer Service Excellence');
   s = s.replace(/حل المشكلات واتخاذ القرار|حل المشكلات واتخاذ القرارات|حل المشكلات واتخاذ الإجراءات المناسبة|حل المشكلات/gi, 'Problem Solving & Decision Making');
   s = s.replace(/استخدام الحاسب الآلي وبرامج مايكروسوفت أوفيس|برامج Microsoft Office|برامج مايكروسوفت أوفيس/gi, 'Microsoft Office Suite Proficiency');
 
@@ -357,14 +346,13 @@ function translateSinglePhraseToEnglish(text) {
   s = s.replace(/اللغة الإنجليزية\s*:\s*ممتاز/gi, 'English: Fluent');
   s = s.replace(/اللغة العربية|العربية/gi, 'Arabic');
   s = s.replace(/اللغة الإنجليزية|الإنجليزية|الانجليزية/gi, 'English');
-  s = s.replace(/اللغة الأم|الأم/gi, 'Native');
-  s = s.replace(/متوسط/gi, 'Intermediate');
-  s = s.replace(/جيد\s*جد[اًاً]/gi, 'Very Good');
-  s = s.replace(/جيد/gi, 'Good');
-  s = s.replace(/\bجيد\b\.?/gi, 'Good');
-  s = s.replace(/\bممتاز\b\.?|\bبطلاقة\b\.?|\bطلاقة\b\.?/gi, 'Fluent');
-  s = s.replace(/مستوى متقدم|\bمتقدم\b\.?/gi, 'Advanced');
-  s = s.replace(/مستوى مبتدئ|\bمبتدئ\b\.?/gi, 'Beginner');
+  s = s.replace(/اللغة الأم|اللغة الام|الأم|الام/gi, 'Native');
+  s = s.replace(/مبتدئ|مبتدئة/gi, 'Beginner');
+  s = s.replace(/متوسط|متوسطة/gi, 'Intermediate');
+  s = s.replace(/متقدم|متقدمة/gi, 'Advanced');
+  s = s.replace(/ممتاز|ممتازة|بطلاقة|طلاقة/gi, 'Fluent');
+  s = s.replace(/جيد\s*جد[اًاً]|جيد جدا/gi, 'Very Good');
+  s = s.replace(/جيد|جيدة/gi, 'Good');
 
   // Locations & Cities
   s = s.replace(/صبيا[^\n\r]*?(?:جازان|جيزان)[^\n\r]*?(?:المملكة العربية السعودية|السعودية)?/gi, 'Sabya, Jazan, Saudi Arabia');
@@ -846,9 +834,18 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
     const dates = cleanL.match(/(?:14\d{2}هـ?|20\d{2}|19\d{2})/g);
     const isDuration = /(?:مدة الخبرة|سنة|سنتين|أشهر|شهر|years?|months?)/i.test(cleanL);
 
-    const isRoleKeyword = /(?:أخصائي|أخصائيه|مشرف|مشرفة|مسؤول|مسؤولة|مدير|مديرة|معلم|معلمة|مربي|مربية|فني|فنية|مهندس|مهندسة|كاتب|كاتبة|مساعد|مساعدة|متدرب|متدربة|حراسات|حراسة|حارس|رجل أمن|خدمة عملاء|كاشير|باريستا|ممثلة مبيعات|ممثل مبيعات|مبيعات|صناعة الحلويات|صانع حلويات|صانعة حلويات|طاهي|طاهية|شيف|سائق|منسق|منسقة|مندوب|مندوبة|مدخل بيانات|مدخلة بيانات|محاسب|محاسبة|سكرتير|سكرتيرة|ضابط|مراقب|مراقبة|مسوق|مسوقة|عامل|عاملة|مطور|محلل|دعم فني|سلامة وصحة|رياض أطفال|روضة|Trainee|Assistant|Teacher|Officer|Specialist|Manager|Engineer|Technician|Driver|Barista|Cashier|Sales Representative)/i.test(cleanL);
+    const isTaskActionVerb = /^(?:إعداد|تقديم|تنفيذ|التعامل|المساهمة|تزيين|متابعة|إدخال|تنظيم|تنسيق|المساعدة|استقبال|معالجة|أرشفة|صيانة|إدارة|دعم|الرد|تحقيق|بناء|المحافظة|فحص|تطوير|تصميم|تشغيل|مراقبة|الإشراف|الالتزام|Prepared|Assisted|Processed|Provided|Contributed|Decorated|Maintained|Managed|Handled|Developed|Executed)/i.test(cleanL);
 
-    const looksLikeNewTitle = !isBulletLine && (isRoleKeyword || cleanL.includes('|') || cleanL.includes(' - ') || cleanL.includes(' – ') || cleanL.length < 50);
+    const isExplicitRoleTitle = /^(?:أخصائي|أخصائيه|مشرف|مشرفة|مسؤول|مسؤولة|مدير|مديرة|معلم|معلمة|مربي|مربية|فني|فنية|مهندس|مهندسة|كاتب|كاتبة|مساعد|مساعدة|متدرب|متدربة|حراسات|حراسة|حارس|رجل أمن|خدمة عملاء|كاشير|باريستا|ممثلة مبيعات|ممثل مبيعات|مبيعات|صناعة الحلويات|صانع حلويات|صانعة حلويات|طاهي|طاهية|شيف|سائق|منسق|منسقة|مندوب|مندوبة|مدخل بيانات|مدخلة بيانات|محاسب|محاسبة|سكرتير|سكرتيرة|ضابط|مراقب|مراقبة|مسوق|مسوقة|عامل|عاملة|مطور|محلل|دعم فني|سلامة وصحة|رياض أطفال|روضة|Trainee|Assistant|Teacher|Officer|Specialist|Manager|Engineer|Technician|Driver|Barista|Cashier|Sales Representative|Pastry Making)(?:[\s\-–—|:]|$)/i.test(cleanL);
+
+    const looksLikeNewTitle = !isBulletLine && !isTaskActionVerb && (
+      isExplicitRoleTitle ||
+      cleanL.includes('|') ||
+      cleanL.includes(' - ') ||
+      cleanL.includes(' – ') ||
+      cleanL.includes(' — ') ||
+      (!currentExp && cleanL.length < 50)
+    );
 
     if (looksLikeNewTitle) {
       if (currentExp && (currentExp.roleAr || currentExp.descAr)) {

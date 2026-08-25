@@ -513,32 +513,51 @@ function renderSectionBody(sec, lang, tpl, cust = {}) {
   return items.map(it => `<div class="cv-item" style="font-weight:400"><span class="cv-item-role" style="font-weight:600">${tplEsc(String(v(it, 'nameAr', 'nameEn') || v(it, 'textAr', 'textEn')).replace(/[\*\_#~\`]/g, '').trim())}</span>${(it.descAr || it.descEn) ? `<div class="cv-item-desc" style="font-weight:400">${tplEsc(String(v(it, 'descAr', 'descEn')).replace(/[\*\_#~\`]/g, '').trim())}</div>` : ''}</div>`).join('');
 }
 
+function getSvgIcon(type, color = 'currentColor', size = '11px') {
+  const s = `style="width:${size};height:${size};display:inline-block;vertical-align:middle;fill:${color};margin-inline-end:4px;flex-shrink:0;"`;
+  if (type === 'phone') {
+    return `<svg ${s} viewBox="0 0 512 512"><path d="M164.9 24.6c-7.7-18.6-28-28.5-47.4-23.2l-88 24C12.1 30.2 0 46 0 64C0 311.4 200.6 512 448 512c18 0 33.8-12.1 38.6-29.5l24-88c5.3-19.4-4.6-39.7-23.2-47.4l-96-40c-16.3-6.8-35.2-2.1-46.3 11.6L304.7 368C234.3 334.7 177.3 277.7 144 207.3L193.3 167c13.7-11.2 18.4-30 11.6-46.3l-40-96z"/></svg>`;
+  }
+  if (type === 'email' || type === 'envelope') {
+    return `<svg ${s} viewBox="0 0 512 512"><path d="M48 64C21.5 64 0 85.5 0 112c0 15.1 7.1 29.3 19.2 38.4L236.8 313.6c11.4 8.5 27 8.5 38.4 0L492.8 150.4c12.1-9.1 19.2-23.3 19.2-38.4c0-26.5-21.5-48-48-48L48 64zM0 176L0 384c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-208L294.4 339.2c-22.8 17.1-54 17.1-76.8 0L0 176z"/></svg>`;
+  }
+  if (type === 'location' || type === 'marker' || type === 'map-marker-alt') {
+    return `<svg ${s} viewBox="0 0 384 512"><path d="M215.7 499.2C267 435 384 279.4 384 192C384 86 298 0 192 0S0 86 0 192c0 87.4 117 243 168.3 307.2c12.3 15.3 35.1 15.3 47.4 0zM192 128a64 64 0 1 1 0 128 64 64 0 1 1 0-128z"/></svg>`;
+  }
+  if (type === 'linkedin') {
+    return `<svg ${s} viewBox="0 0 448 512"><path d="M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.3 0-55.7 37.7-55.7 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.7-48.3 87.9-48.3 94 0 111.3 61.9 111.3 142.3V448z"/></svg>`;
+  }
+  if (type === 'website' || type === 'globe') {
+    return `<svg ${s} viewBox="0 0 512 512"><path d="M352 256c0 22.2-1.2 43.6-3.3 64l-185.3 0c-2.2-20.4-3.3-41.8-3.3-64s1.2-43.6 3.3-64l185.4 0c2.2 20.4 3.3 41.8 3.3 64zm28.8-64l76.2 0c-11.6-48.3-43.1-88.2-86.4-109.4c18.5 32.7 30.6 69.5 35.8 109.4l-25.6 0zm0 128c-5.2 39.9-17.3 76.7-35.8 109.4c43.3-21.2 74.8-61.1 86.4-109.4l-50.6 0zm-245.6 0c11.6 48.3 43.1 88.2 86.4 109.4c-18.5-32.7-30.6-69.5-35.8-109.4l-50.6 0zm0-128l76.2 0c5.2-39.9 17.3-76.7 35.8-109.4c-43.3 21.2-74.8 61.1-86.4 109.4l-25.6 0zM256 32c123.7 0 224 100.3 224 224s-100.3 224-224 224S32 379.7 32 256S132.3 32 256 32z"/></svg>`;
+  }
+  return '';
+}
+
 function renderContact(p, lang, allowContactIcons) {
   const bits = [];
   const show = allowContactIcons !== false;
-  const ic = (i) => show ? `<i class="${i}" style="margin-inline-end:6px;opacity:0.85;"></i>` : '';
   
   if (p.phone) {
     const rawPhone = String(p.phone).replace(/\s+/g, '');
-    bits.push(`<span dir="ltr" style="display:inline-flex;align-items:center;"><a href="tel:${tplEsc(rawPhone)}" class="cv-link cv-link-blue" style="color:#2563eb;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;">${ic('fas fa-phone')}<span>${tplEsc(p.phone)}</span></a></span>`);
+    bits.push(`<span dir="ltr" style="display:inline-flex;align-items:center;"><a href="tel:${tplEsc(rawPhone)}" class="cv-link cv-link-blue" style="color:#2563eb;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;">${show ? getSvgIcon('phone', '#2563eb', '12px') : ''}<span>${tplEsc(p.phone)}</span></a></span>`);
   }
   if (p.email) {
-    bits.push(`<span style="display:inline-flex;align-items:center;"><a href="mailto:${tplEsc(p.email)}" class="cv-link cv-link-blue" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;">${ic('fas fa-envelope')}<span>${tplEsc(p.email)}</span></a></span>`);
+    bits.push(`<span style="display:inline-flex;align-items:center;"><a href="mailto:${tplEsc(p.email)}" class="cv-link cv-link-blue" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;">${show ? getSvgIcon('email', '#2563eb', '12px') : ''}<span>${tplEsc(p.email)}</span></a></span>`);
   }
   const city = lang === 'en' ? (p.cityEn || (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(p.cityAr || p.city) : '') || p.city) : (p.cityAr || p.city || p.cityEn);
-  if (city) bits.push(`<span style="display:inline-flex;align-items:center;">${ic('fas fa-map-marker-alt')}<span>${tplEsc(city)}</span></span>`);
+  if (city) bits.push(`<span style="display:inline-flex;align-items:center;">${show ? getSvgIcon('location', '#475569', '12px') : ''}<span>${tplEsc(city)}</span></span>`);
   
   if (p.linkedin) {
     let lkUrl = p.linkedin.trim();
     if (!lkUrl.startsWith('http://') && !lkUrl.startsWith('https://')) {
       lkUrl = 'https://' + (lkUrl.startsWith('linkedin.com') ? '' : 'linkedin.com/in/') + lkUrl.replace(/^@/, '');
     }
-    bits.push(`<span dir="ltr" style="display:inline-flex;align-items:center;"><a href="${tplEsc(lkUrl)}" class="cv-link cv-link-blue" target="_blank" rel="noopener" style="color:#0a66c2;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;">${ic('fab fa-linkedin')}<span>${tplEsc(p.linkedin)}</span></a></span>`);
+    bits.push(`<span dir="ltr" style="display:inline-flex;align-items:center;"><a href="${tplEsc(lkUrl)}" class="cv-link cv-link-blue" target="_blank" rel="noopener" style="color:#0a66c2;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;">${show ? getSvgIcon('linkedin', '#0a66c2', '12px') : ''}<span>${tplEsc(p.linkedin)}</span></a></span>`);
   }
   if (p.website) {
     let webUrl = p.website.trim();
     if (!webUrl.startsWith('http://') && !webUrl.startsWith('https://')) webUrl = 'https://' + webUrl;
-    bits.push(`<span dir="ltr" style="display:inline-flex;align-items:center;"><a href="${tplEsc(webUrl)}" class="cv-link cv-link-blue" target="_blank" rel="noopener" style="color:#0284c7;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;">${ic('fas fa-globe')}<span>${tplEsc(p.website)}</span></a></span>`);
+    bits.push(`<span dir="ltr" style="display:inline-flex;align-items:center;"><a href="${tplEsc(webUrl)}" class="cv-link cv-link-blue" target="_blank" rel="noopener" style="color:#0284c7;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;">${show ? getSvgIcon('globe', '#0284c7', '12px') : ''}<span>${tplEsc(p.website)}</span></a></span>`);
   }
 
   // Nationality hidden per user request
@@ -731,10 +750,10 @@ function renderTemplate(templateId, data, cust, language) {
     const nameAr = nr.ar || p.nameAr || p.fullName || 'الاسم الكامل';
     const nameEn = nr.en || p.nameEn || (typeof translateArabicNameToEnglish === 'function' ? translateArabicNameToEnglish(nameAr) : '') || 'Full Name';
     const phoneRaw = String(p.phone || '').replace(/\s+/g, '');
-    const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:5px;"><i class="fas fa-phone" style="color:#1e293b;font-size:calc(var(--cv-fs, 10.5px) * 0.95);"></i><span>${tplEsc(p.phone)}</span></a>` : '';
-    const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:5px;"><i class="fas fa-envelope" style="color:#1e293b;font-size:calc(var(--cv-fs, 10.5px) * 0.95);"></i><span>${tplEsc(p.email)}</span></a>` : '';
+    const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('phone', '#1e293b', '11.5px')}<span>${tplEsc(p.phone)}</span></a>` : '';
+    const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('email', '#1e293b', '11.5px')}<span>${tplEsc(p.email)}</span></a>` : '';
     const cityText = p.cityAr || p.city || p.cityEn || 'المملكة العربية السعودية';
-    const cityHtml = cityText ? `<span style="display:inline-flex;align-items:center;gap:5px;color:#0f172a;"><i class="fas fa-map-marker-alt" style="color:#1e293b;font-size:calc(var(--cv-fs, 10.5px) * 0.95);"></i><span>${tplEsc(cityText)}</span></span>` : '';
+    const cityHtml = cityText ? `<span style="display:inline-flex;align-items:center;gap:4px;color:#0f172a;">${getSvgIcon('location', '#1e293b', '11.5px')}<span>${tplEsc(cityText)}</span></span>` : '';
 
     const headerHtml = `
       <div class="cv-merged-header" style="text-align:center;margin-bottom:3px!important;padding:0!important;">
@@ -1180,9 +1199,9 @@ function renderTemplate(templateId, data, cust, language) {
 
             <!-- Contact Information Block -->
             <div style="text-align:${dir === 'rtl' ? 'right' : 'left'};font-size:11.5px;line-height:1.7;color:#334155;">
-              ${phoneLink ? `<div>${phoneLink} <i class="fas fa-phone" style="color:var(--cv-color);margin-inline-start:6px;font-size:11px;"></i></div>` : ''}
-              ${emailLink ? `<div>${emailLink} <i class="fas fa-envelope" style="color:var(--cv-color);margin-inline-start:6px;font-size:11px;"></i></div>` : ''}
-              ${city ? `<div><span>${tplEsc(city)}</span> <i class="fas fa-map-marker-alt" style="color:var(--cv-color);margin-inline-start:6px;font-size:11px;"></i></div>` : ''}
+              ${phoneLink ? `<div style="display:flex;align-items:center;gap:4px;">${getSvgIcon('phone', 'var(--cv-color)', '11px')}${phoneLink}</div>` : ''}
+              ${emailLink ? `<div style="display:flex;align-items:center;gap:4px;">${getSvgIcon('email', 'var(--cv-color)', '11px')}${emailLink}</div>` : ''}
+              ${city ? `<div style="display:flex;align-items:center;gap:4px;">${getSvgIcon('location', 'var(--cv-color)', '11px')}<span>${tplEsc(city)}</span></div>` : ''}
             </div>
           </div>
 
@@ -1212,11 +1231,11 @@ function renderTemplate(templateId, data, cust, language) {
     const name = v(nr, 'ar', 'en') || 'الاسم الكامل';
     const jobTitle = v(tr, 'ar', 'en') || '';
     const phoneRaw = String(p.phone || '').replace(/\s+/g, '');
-    const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#000;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;"><i class="fas fa-phone" style="font-size:11px;"></i><span>${tplEsc(p.phone)}</span></a>` : '';
-    const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#000;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;"><i class="fas fa-envelope" style="font-size:11px;"></i><span>${tplEsc(p.email)}</span></a>` : '';
+    const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#000;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('phone', '#000', '11px')}<span>${tplEsc(p.phone)}</span></a>` : '';
+    const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#000;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('email', '#000', '11px')}<span>${tplEsc(p.email)}</span></a>` : '';
     const city = v(p, 'cityAr', 'cityEn') || v(p, 'city', 'city') || '';
-    const cityHtml = city ? `<span style="display:inline-flex;align-items:center;gap:6px;"><i class="fas fa-map-marker-alt" style="font-size:11px;"></i><span>${tplEsc(city)}</span></span>` : '';
-    const websiteHtml = p.website ? `<span style="display:inline-flex;align-items:center;gap:6px;"><i class="fas fa-globe" style="font-size:11px;"></i><span>${tplEsc(p.website)}</span></span>` : '';
+    const cityHtml = city ? `<span style="display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('location', '#000', '11px')}<span>${tplEsc(city)}</span></span>` : '';
+    const websiteHtml = p.website ? `<span style="display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('website', '#000', '11px')}<span>${tplEsc(p.website)}</span></span>` : '';
 
     const iconMap = {
       summary: 'fa-circle-info',
