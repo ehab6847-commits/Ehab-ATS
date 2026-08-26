@@ -1,4 +1,4 @@
-﻿import { serve } from '@hono/node-server'
+import { serve } from '@hono/node-server'
 import app from './src/index.ts'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -29,18 +29,18 @@ function findStaticFile(urlPath) {
   if (!cleanPath) return null
 
   const candidates = [
-    path.resolve('./dist', cleanPath),
     path.resolve('./public', cleanPath),
-    path.resolve('./dist/static', cleanPath),
-    path.resolve('./public/static', cleanPath)
+    path.resolve('./public/static', cleanPath),
+    path.resolve('./dist', cleanPath),
+    path.resolve('./dist/static', cleanPath)
   ]
 
   if (cleanPath.startsWith('static/')) {
     const sub = cleanPath.slice(7)
-    candidates.push(path.resolve('./dist/static', sub))
     candidates.push(path.resolve('./public/static', sub))
-    candidates.push(path.resolve('./dist', sub))
     candidates.push(path.resolve('./public', sub))
+    candidates.push(path.resolve('./dist/static', sub))
+    candidates.push(path.resolve('./dist', sub))
   }
 
   for (const p of candidates) {

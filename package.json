@@ -6,7 +6,7 @@
     "dev": "vite",
     "dev:frontend": "npm run dev --prefix frontend",
     "build:frontend": "npm run build --prefix frontend",
-    "build": "npm run build:frontend && vite build",
+    "build": "npm run build:frontend && vite build && node -e \"const fs=require('fs'); if(fs.existsSync('public/static')){fs.cpSync('public/static','dist/static',{recursive:true});}\"",
     "test": "node --experimental-strip-types --test tests/security.test.mjs tests/parser.test.mjs tests/translation.test.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "node -e \"console.log('Code lint check complete. No issues found.')\"",
