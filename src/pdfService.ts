@@ -75,7 +75,7 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
     const templatesCss = getTemplatesCss()
     const stylesCss = getStylesCss()
 
-    const requiredStyles = `
+    const inlineOverrides = `
       <style>
         ${stylesCss}
         ${templatesCss}
@@ -98,16 +98,20 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
           background: #ffffff !important;
           color: #0f172a !important;
           font-family: 'Cairo', 'Inter', 'Tajawal', sans-serif;
-          -webkit-print-color-adjust: exact !important;
-          print-color-adjust: exact !important;
+          width: 210mm !important;
+          min-height: 297mm !important;
+          overflow: visible !important;
         }
 
-        .cv-page, .cv-merged-bilingual-page, #cv-paper, [class*="cv-page"] {
+        .cv-page, .cv-merged-bilingual-page, [class*="cv-"] {
           width: 210mm !important;
           min-height: 297mm !important;
           box-sizing: border-box !important;
-          overflow: hidden !important;
+          overflow: visible !important;
           margin: 0 auto !important;
+          box-shadow: none !important;
+          border: none !important;
+          transform: none !important;
         }
 
         .cv-contact, .cv-merged-contact-box {
@@ -123,11 +127,6 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
           align-items: center !important;
           white-space: nowrap !important;
         }
-
-        .cv-section, .cv-item, .cv-merged-section-block {
-          break-inside: avoid !important;
-          page-break-inside: avoid !important;
-        }
       </style>
     `
 
@@ -138,16 +137,16 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
 
     // Insert stylesheets before </head>
     if (fullHtml.includes('</head>')) {
-      fullHtml = fullHtml.replace('</head>', `${requiredStyles}</head>`)
+      fullHtml = fullHtml.replace('</head>', `${inlineOverrides}</head>`)
     } else {
-      fullHtml = requiredStyles + fullHtml
+      fullHtml = inlineOverrides + fullHtml
     }
 
-    // 2. Set content with networkidle0
+    // 2. Set content with specified wait conditions
     try {
-      await page.setContent(fullHtml, { waitUntil: 'networkidle0', timeout: 12000 })
+      await page.setContent(fullHtml, { waitUntil: ['load', 'domcontentloaded', 'networkidle0'], timeout: 15000 })
     } catch {
-      await page.setContent(fullHtml, { waitUntil: 'domcontentloaded', timeout: 12000 })
+      await page.setContent(fullHtml, { waitUntil: 'domcontentloaded', timeout: 15000 })
     }
 
     // 3. Emulate screen media type
@@ -158,12 +157,15 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
       await page.evaluateHandle('document.fonts.ready')
     } catch {}
 
-    // 5. Generate Vector ATS-Compliant PDF with exact A4 settings
+    // 5. Short confirmation delay to guarantee DOM rendering
+    await new Promise(resolve => setTimeout(resolve, 500))
+
+    // 6. Generate Vector PDF with preferCSSPageSize: false
     const pdfBuffer = await page.pdf({
       format: 'A4',
       printBackground: true,
-      margin: { top: '0px', right: '0px', bottom: '0px', left: '0px' },
-      preferCSSPageSize: true
+      preferCSSPageSize: false,
+      margin: { top: '0px', right: '0px', bottom: '0px', left: '0px' }
     })
 
     return new Uint8Array(pdfBuffer)
