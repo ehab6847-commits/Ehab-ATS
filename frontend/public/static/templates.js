@@ -669,16 +669,17 @@ function renderTemplate(templateId, data, cust, language) {
   const accent = cust.accentColor || tpl.accent || color;
   const secGap = cust.secGap != null ? cust.secGap : 24;
   const itemGap = cust.itemGap != null ? cust.itemGap : 14;
-  const selectedFont = lang === 'en' ? (cust.fontEn || 'Times New Roman') : (cust.fontAr || 'Cairo');
+  const selectedFont = lang === 'en' ? (cust.fontEn || 'Inter') : (cust.fontAr || 'Cairo');
   const vars = [
     `--cv-color:${color}`, `--cv-accent:${accent}`,
     `--cv-line:${tpl.line || '2px solid ' + color}`,
     `--cv-fs:${cust.fontSize || 14}px`, `--cv-lh:${cust.lineHeight || 1.55}`,
     `--cv-margin:${cust.margin != null ? cust.margin : 40}px`,
     `--cv-sec-gap:${secGap}px`, `--cv-item-gap:${itemGap}px`,
+    `--cv-font:'${selectedFont}', sans-serif`,
     `--cv-font-ar:'${cust.fontAr || 'Cairo'}', sans-serif`,
     `--cv-font-en:'${cust.fontEn || 'Inter'}', 'Times New Roman', sans-serif`,
-    `font-family:'${selectedFont}', sans-serif`
+    `font-family:'${selectedFont}', sans-serif !important`
   ];
   if (tpl.bandBg) vars.push(`--cv-band-bg:${cust.themeColor || tpl.bandBg}`);
   if (tpl.sideBg) vars.push(`--cv-side-bg:${cust.themeColor || tpl.sideBg}`);

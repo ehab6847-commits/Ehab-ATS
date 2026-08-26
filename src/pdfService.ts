@@ -98,7 +98,15 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
     const templatesCss = getTemplatesCss()
     const stylesCss = getStylesCss()
 
+    const googleFontsLink = `
+      <link rel="preconnect" href="https://fonts.googleapis.com">
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+      <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700;800;900&family=Almarai:wght@300;400;700;800&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@300;400;600;700;800;900&family=Changa:wght@400;600;700;800&family=El+Messiri:wght@400;600;700&family=Fira+Sans:wght@300;400;500;700&family=IBM+Plex+Sans+Arabic:wght@300;400;600;700&family=Inter:wght@300;400;600;700;800&family=Kufam:wght@400;600;700;800&family=Lateef:wght@400;700&family=Lato:wght@300;400;700;900&family=Lemonada:wght@400;600;700&family=Mada:wght@400;600;700;800&family=Marhey:wght@400;600;700&family=Merriweather:wght@300;400;700;900&family=Montserrat:wght@300;400;600;700;800;900&family=Noto+Kufi+Arabic:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@300;400;600;700;800&family=Open+Sans:wght@300;400;600;700;800&family=Oswald:wght@400;600;700&family=Outfit:wght@300;400;600;700;800&family=Playfair+Display:wght@400;600;700;900&family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=Poppins:wght@300;400;500;600;700;800&family=Raleway:wght@300;400;600;700;800&family=Readex+Pro:wght@300;400;600;700&family=Reem+Kufi:wght@400;600;700&family=Roboto:wght@300;400;500;700;900&family=Rubik:wght@300;400;500;700;800&family=Scheherazade+New:wght@400;700&family=Space+Grotesk:wght@400;600;700&family=Tajawal:wght@300;400;500;700;800;900&family=Work+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    `
+
     const inlineOverrides = `
+      ${googleFontsLink}
       <style>
         ${stylesCss}
         ${templatesCss}
@@ -116,9 +124,18 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
           overflow: visible !important;
           background: #ffffff !important;
           color: #0f172a !important;
-          font-family: 'Cairo', 'Inter', 'Tajawal', sans-serif;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
+        }
+
+        .cv-page, [data-pdf-root="true"] {
+          font-family: var(--cv-font, var(--cv-font-ar, 'Cairo')), sans-serif !important;
+        }
+        .cv-page[dir="ltr"], [data-pdf-root="true"][dir="ltr"] {
+          font-family: var(--cv-font, var(--cv-font-en, 'Inter')), 'Times New Roman', sans-serif !important;
+        }
+        .cv-page *, [data-pdf-root="true"] * {
+          font-family: inherit;
         }
 
         [data-pdf-root="true"], .cv-page, .cv-merged-bilingual-page {
