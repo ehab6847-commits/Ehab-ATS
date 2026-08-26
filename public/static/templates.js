@@ -116,13 +116,15 @@ function mkPick(lang) {
   };
 }
 
-function secTitle(sec, lang, showIcons) {
+function secTitle(sec, lang, showIcons = true) {
   const def = SECTION_TYPES[sec.type] || SECTION_TYPES.custom;
   let t;
   if (sec.type === 'custom') {
     t = lang === 'en' ? (sec.titleEn || (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(sec.titleAr) : '') || sec.titleAr || 'Custom Section') : (sec.titleAr || sec.titleEn || 'قسم');
   } else {
-    t = lang === 'en' ? def.en : (lang === 'bilingual' ? def.ar + ' | ' + def.en : def.ar);
+    const enTitle = sec.titleEn || def.en;
+    const arTitle = sec.titleAr || def.ar;
+    t = lang === 'en' ? enTitle : (lang === 'bilingual' ? arTitle + ' | ' + enTitle : arTitle);
   }
   const icon = showIcons ? `<i class="fas ${def.icon}"></i>` : '';
   return `<h2 class="cv-sec-title">${icon}${tplEsc(t)}</h2>`;
@@ -133,7 +135,9 @@ function secTitleText(sec, lang) {
   if (sec.type === 'custom') {
     return lang === 'en' ? (sec.titleEn || sec.titleAr || 'Custom Section') : (sec.titleAr || sec.titleEn || 'قسم مخصص');
   }
-  return lang === 'en' ? def.en : (lang === 'bilingual' ? def.ar + ' | ' + def.en : (sec.titleAr || def.ar));
+  const enTitle = sec.titleEn || def.en;
+  const arTitle = sec.titleAr || def.ar;
+  return lang === 'en' ? enTitle : (lang === 'bilingual' ? arTitle + ' | ' + enTitle : arTitle);
 }
 
 function dateRange(item, lang) {
@@ -614,37 +618,37 @@ function ensureEnglishData(data) {
   if (!data) return;
   const p = data.personal || {};
   const srcName = (p.nameAr || p.fullNameAr || p.fullName || p.name || '').trim();
-  if (srcName) {
+  if (srcName && (!p.nameEn || /[\u0600-\u06FF]/.test(p.nameEn))) {
     p.nameEn = typeof translateArabicNameToEnglish === 'function'
       ? translateArabicNameToEnglish(srcName)
       : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcName) : srcName);
   }
   const srcTitle = (p.titleAr || p.jobTitleAr || p.title || p.jobTitle || '').trim();
-  if (srcTitle) {
+  if (srcTitle && (!p.titleEn || /[\u0600-\u06FF]/.test(p.titleEn))) {
     p.titleEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcTitle) : srcTitle;
   }
   const srcCity = (p.cityAr || p.city || '').trim();
-  if (srcCity) {
+  if (srcCity && (!p.cityEn || /[\u0600-\u06FF]/.test(p.cityEn))) {
     p.cityEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcCity) : srcCity;
   }
   const srcNat = (p.nationalityAr || p.nationality || '').trim();
-  if (srcNat) {
+  if (srcNat && (!p.nationalityEn || /[\u0600-\u06FF]/.test(p.nationalityEn))) {
     p.nationalityEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcNat) : srcNat;
   }
 
   (data.sections || []).forEach(sec => {
     const srcSecTitle = (sec.titleAr || sec.title || '').trim();
-    if (srcSecTitle) {
+    if (srcSecTitle && (!sec.titleEn || /[\u0600-\u06FF]/.test(sec.titleEn))) {
       sec.titleEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcSecTitle) : srcSecTitle;
     }
     const srcSecText = (sec.textAr || sec.text || '').trim();
-    if (srcSecText) {
+    if (srcSecText && (!sec.textEn || /[\u0600-\u06FF]/.test(sec.textEn))) {
       sec.textEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcSecText) : srcSecText;
     }
     (sec.items || []).forEach(it => {
       ['role', 'org', 'company', 'degree', 'school', 'desc', 'name', 'level', 'issuer', 'text'].forEach(k => {
         const ar = it[k + 'Ar'] || it[k];
-        if (ar) {
+        if (ar && (!it[k + 'En'] || /[\u0600-\u06FF]/.test(it[k + 'En']))) {
           it[k + 'En'] = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(String(ar)) : String(ar);
         }
       });

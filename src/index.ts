@@ -1335,15 +1335,26 @@ app.post('/api/ai/generate', async (c) => {
 
   const b = await c.req.json().catch(() => ({}))
   const db = getDB(c)
-  const user = c.get('authUser') as AuthUser
-  const system = String(b.system || 'أنت خبير كتابة سير ذاتية محترف متخصص في السوق السعودي وأنظمة ATS.').slice(0, 1000)
   const prompt = String(b.prompt || '').slice(0, 8000)
 
   if (!prompt) {
     return c.json({ error: 'prompt_required', message: 'نص الطلب مطلوب' }, 400)
   }
 
-  // AI keys are read strictly from Server Environment Variables
+  const langParam = b.language || (prompt.toLowerCase().includes('english') && !prompt.toLowerCase().includes('arabic') ? 'en' : 'ar')
+  const isTargetEn = langParam === 'en'
+  const system = String(b.system || (isTargetEn
+    ? `You are a professional Arabic-to-English resume translator.
+Translate meaning, not sounds and not letters.
+Never romanize Arabic sentences, paragraphs, job duties, skills, or headings.
+Use natural professional English suitable for a CV and ATS.
+Transliterate personal names, institution names, and place names only when they are proper nouns.
+Preserve emails, phone numbers, URLs, dates, and numeric values exactly.
+Do not invent facts, qualifications, employers, dates, or skills.
+Preserve every source section and bullet point.
+Return only valid JSON matching the schema: {"personal":{"nameAr":"","nameEn":"","titleAr":"","titleEn":"","email":"","phone":"","cityAr":"","cityEn":""},"sections":[{"id":"s1","type":"summary","titleAr":"","titleEn":"","visible":true,"textAr":"","textEn":""},{"id":"s2","type":"education","titleAr":"","titleEn":"","visible":true,"items":[{"degreeAr":"","degreeEn":"","schoolAr":"","schoolEn":"","year":"","gpa":""}]},{"id":"s3","type":"experience","titleAr":"","titleEn":"","visible":true,"items":[{"roleAr":"","roleEn":"","orgAr":"","orgEn":"","descAr":"","descEn":""}]},{"id":"s4","type":"training","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":"","issuerAr":"","issuerEn":"","year":""}]},{"id":"s5","type":"skills","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":""}]},{"id":"s6","type":"languages","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":"","levelAr":"","levelEn":""}]}]}`
+    : 'أنت خبير كتابة سير ذاتية محترف متخصص في السوق السعودي وأنظمة ATS.')).slice(0, 2000)
+
   const dsKey = c.env?.DEEPSEEK_API_KEY || (typeof process !== 'undefined' && process.env?.DEEPSEEK_API_KEY)
   const gmKey = c.env?.GEMINI_API_KEY || (typeof process !== 'undefined' && process.env?.GEMINI_API_KEY)
   const pref = b.provider || 'smart'

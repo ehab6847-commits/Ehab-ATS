@@ -301,7 +301,9 @@ function bSet(field, val) {
   B.resume[field] = val;
   if (field === 'language') {
     if (val === 'en' || val === 'bilingual') {
-      if (typeof ensureEnglishData === 'function') {
+      if (typeof translateResume === 'function') {
+        B.data = translateResume(B.data, { sourceLanguage: 'ar', targetLanguage: val });
+      } else if (typeof ensureEnglishData === 'function') {
         ensureEnglishData(B.data, true);
       }
     }
@@ -915,9 +917,12 @@ async function runOneShotAI() {
 
   try {
     let upd = null;
+    const translateFn = (typeof window !== 'undefined' && window.translateResume) || (typeof translateResume === 'function' ? translateResume : null);
     const parserFn = (typeof window !== 'undefined' && window.parseUserRawResumeText) || (typeof parseUserRawResumeText === 'function' ? parseUserRawResumeText : null);
 
-    if (parserFn) {
+    if (translateFn) {
+      upd = translateFn(text, { targetLanguage: lang });
+    } else if (parserFn) {
       upd = parserFn(text, lang);
     }
 

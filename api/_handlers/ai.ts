@@ -95,7 +95,18 @@ export default async function handler(req: any, res: any) {
   }
 
   const { task, prompt, language, resume_id } = parseResult.data
-  const systemPrompt = 'أنت خبير محترف في إعداد وفحص وتطوير السير الذاتية باللغتين العربية والإنجليزية وفق أعلى معايير أنظمة تتبع المتقدمين ATS.'
+  const isTargetEn = language === 'en' || (prompt.toLowerCase().includes('english') && !prompt.toLowerCase().includes('arabic'))
+  const systemPrompt = isTargetEn
+    ? `You are a professional Arabic-to-English resume translator.
+Translate meaning, not sounds and not letters.
+Never romanize Arabic sentences, paragraphs, job duties, skills, or headings.
+Use natural professional English suitable for a CV and ATS.
+Transliterate personal names, institution names, and place names only when they are proper nouns.
+Preserve emails, phone numbers, URLs, dates, and numeric values exactly.
+Do not invent facts, qualifications, employers, dates, or skills.
+Preserve every source section and bullet point.
+Return only valid JSON matching the schema: {"personal":{"nameAr":"","nameEn":"","titleAr":"","titleEn":"","email":"","phone":"","cityAr":"","cityEn":""},"sections":[{"id":"s1","type":"summary","titleAr":"","titleEn":"","visible":true,"textAr":"","textEn":""},{"id":"s2","type":"education","titleAr":"","titleEn":"","visible":true,"items":[{"degreeAr":"","degreeEn":"","schoolAr":"","schoolEn":"","year":"","gpa":""}]},{"id":"s3","type":"experience","titleAr":"","titleEn":"","visible":true,"items":[{"roleAr":"","roleEn":"","orgAr":"","orgEn":"","descAr":"","descEn":""}]},{"id":"s4","type":"training","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":"","issuerAr":"","issuerEn":"","year":""}]},{"id":"s5","type":"skills","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":""}]},{"id":"s6","type":"languages","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":"","levelAr":"","levelEn":""}]}]}`
+    : 'أنت خبير محترف في إعداد وفحص وتطوير السير الذاتية باللغتين العربية والإنجليزية وفق أعلى معايير أنظمة تتبع المتقدمين ATS.'
 
   let text = ''
   let used = 'المحرك الذكي الداخلي'
