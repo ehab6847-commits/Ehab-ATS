@@ -1,8 +1,31 @@
+import fs from 'fs'
+import path from 'path'
 import puppeteer from 'puppeteer-core'
 
 export interface PDFExportRequest {
   html: string
   title?: string
+}
+
+let cachedTemplatesCss = ''
+function getTemplatesCss(): string {
+  if (cachedTemplatesCss) return cachedTemplatesCss
+  try {
+    const candidates = [
+      path.join(process.cwd(), 'public', 'static', 'templates.css'),
+      path.join(process.cwd(), 'dist', 'static', 'templates.css'),
+      path.join(__dirname, '..', 'public', 'static', 'templates.css')
+    ]
+    for (const p of candidates) {
+      if (fs.existsSync(p)) {
+        cachedTemplatesCss = fs.readFileSync(p, 'utf-8')
+        break
+      }
+    }
+  } catch (err) {
+    console.error('Failed to read templates.css:', err)
+  }
+  return cachedTemplatesCss
 }
 
 export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
@@ -27,8 +50,21 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
     const page = await browser.newPage()
     await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 2 })
 
+    // Inline templates.css and robust fonts directly into HTML
+    const templatesCss = getTemplatesCss()
+    let processedHtml = html
+    if (templatesCss) {
+      processedHtml = processedHtml.replace(
+        /<link[^>]*href=["'][^"']*templates\.css[^"']*["'][^>]*>/gi,
+        `<style>${templatesCss}</style>`
+      )
+      if (!processedHtml.includes(templatesCss.slice(0, 40))) {
+        processedHtml = processedHtml.replace('</head>', `<style>${templatesCss}</style></head>`)
+      }
+    }
+
     // Set full HTML content with domcontentloaded
-    await page.setContent(html, {
+    await page.setContent(processedHtml, {
       waitUntil: 'domcontentloaded',
       timeout: 15000
     })
@@ -42,31 +78,19 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
         if (document.fonts && document.fonts.ready) {
           await document.fonts.ready;
         }
-        const style = document.createElement('style');
-        style.textContent = `
-          @page { size: A4 portrait; margin: 0; }
-          html, body {
-            width: 210mm !important;
-            height: 297mm !important;
-            max-height: 297mm !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            overflow: hidden !important;
-            box-sizing: border-box !important;
+
+        // Smart single-page fit auto-scaler
+        const pageEl = document.querySelector('.cv-page, .cv-merged-bilingual-page, body > div') as HTMLElement | null;
+        if (pageEl) {
+          pageEl.style.margin = '0 auto';
+          pageEl.style.boxSizing = 'border-box';
+          const scrollH = pageEl.scrollHeight || document.body.scrollHeight;
+          if (scrollH > 1122) {
+            const scaleFactor = Math.max(0.82, 1118 / scrollH);
+            pageEl.style.transform = `scale(${scaleFactor})`;
+            pageEl.style.transformOrigin = 'top center';
           }
-          .cv-page, .cv-merged-bilingual-page, [class*="cv-"] {
-            width: 210mm !important;
-            max-height: 297mm !important;
-            margin: 0 auto !important;
-            box-sizing: border-box !important;
-            overflow: hidden !important;
-            page-break-after: avoid !important;
-            page-break-inside: avoid !important;
-            break-after: avoid !important;
-            break-inside: avoid !important;
-          }
-        `;
-        document.head.appendChild(style);
+        }
       });
     } catch {}
 

@@ -1527,8 +1527,8 @@ async function printInCleanA4Iframe() {
     const candName = p.nameAr || p.nameEn || (B.resume && B.resume.title) || 'Resume';
     const tpl = (B.resume && B.resume.template) || 'ats1';
     const lang = (B.resume && B.resume.language) || 'ar';
-    const cust = B.cust || {};
-    const cvHtml = renderTemplate(tpl, B.data, cust, lang);
+    const wrapEl = document.getElementById('b-preview-wrap');
+    const cvHtml = (wrapEl && wrapEl.firstElementChild) ? wrapEl.innerHTML : renderTemplate(tpl, B.data, cust, lang);
 
     // Create isolated sandbox iframe fallback for 100% clean A4 print
     let iframe = document.getElementById('cv-print-iframe');
@@ -1641,7 +1641,8 @@ async function exportVectorPdf() {
 
   toast('جاري معالجة وتصدير ملف الـ PDF بنصوص حقيقية 100% (صفحة واحدة A4)... 🚀', 'info');
 
-  const cvHtml = renderTemplate(tpl, B.data, cust, lang);
+  const wrapEl = document.getElementById('b-preview-wrap');
+  const cvHtml = (wrapEl && wrapEl.firstElementChild) ? wrapEl.innerHTML : renderTemplate(tpl, B.data, cust, lang);
 
   const fullHtml = `<!DOCTYPE html>
 <html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}">

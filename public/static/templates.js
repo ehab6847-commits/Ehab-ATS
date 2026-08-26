@@ -910,15 +910,13 @@ function renderTemplate(templateId, data, cust, language) {
           <div style="width:100%;border-bottom:1.5px solid #475569;margin:1px 0 2px 0;"></div>
 
           <!-- Dual Column Content Row with Vertical Divider starting below the underline -->
-          <div style="display:table;width:100%;table-layout:fixed;direction:ltr;border-collapse:collapse;margin:0!important;padding:0!important;box-sizing:border-box;">
-            <div style="display:table-row;">
-              <div class="cv-merged-col-en" dir="ltr" style="display:table-cell;width:49%;vertical-align:top;padding-right:8px;padding-left:0;text-align:left;box-sizing:border-box;">
-                ${enContent || arContent}
-              </div>
-              <div class="cv-merged-divider-col" style="display:table-cell;width:2%;border-left:1.5px solid #cbd5e1;vertical-align:top;box-sizing:border-box;"></div>
-              <div class="cv-merged-col-ar" dir="rtl" style="display:table-cell;width:49%;vertical-align:top;padding-left:8px;padding-right:0;text-align:right;box-sizing:border-box;">
-                ${arContent || enContent}
-              </div>
+          <div class="cv-merged-row" style="display:flex;flex-direction:row;width:100%;direction:ltr;margin:0!important;padding:0!important;box-sizing:border-box;">
+            <div class="cv-merged-col-en" dir="ltr" style="width:49%;flex:0 0 49%;padding-right:8px;padding-left:0;text-align:left;box-sizing:border-box;">
+              ${enContent || arContent}
+            </div>
+            <div class="cv-merged-divider-col" style="width:2%;flex:0 0 2%;border-left:1.5px solid #cbd5e1;box-sizing:border-box;"></div>
+            <div class="cv-merged-col-ar" dir="rtl" style="width:49%;flex:0 0 49%;padding-left:8px;padding-right:0;text-align:right;box-sizing:border-box;">
+              ${arContent || enContent}
             </div>
           </div>
         </div>
