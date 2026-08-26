@@ -142,11 +142,11 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
       fullHtml = inlineOverrides + fullHtml
     }
 
-    // 2. Set content with specified wait conditions
+    // 2. Set content fast with domcontentloaded
     try {
-      await page.setContent(fullHtml, { waitUntil: ['load', 'domcontentloaded', 'networkidle0'], timeout: 15000 })
+      await page.setContent(fullHtml, { waitUntil: 'domcontentloaded', timeout: 10000 })
     } catch {
-      await page.setContent(fullHtml, { waitUntil: 'domcontentloaded', timeout: 15000 })
+      await page.setContent(fullHtml, { timeout: 10000 })
     }
 
     // 3. Emulate screen media type
@@ -157,14 +157,27 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
       await page.evaluateHandle('document.fonts.ready')
     } catch {}
 
-    // 5. Short confirmation delay to guarantee DOM rendering
-    await new Promise(resolve => setTimeout(resolve, 500))
+    // 5. Smart 1-Page Auto-fit
+    try {
+      await page.evaluate(() => {
+        const pageEl = document.querySelector('.cv-page, .cv-merged-bilingual-page, [class*="cv-"]') as HTMLElement | null;
+        if (pageEl) {
+          const scrollH = pageEl.scrollHeight;
+          if (scrollH > 1122) {
+            const scale = Math.max(0.80, 1118 / scrollH);
+            pageEl.style.transform = `scale(${scale})`;
+            pageEl.style.transformOrigin = 'top center';
+          }
+        }
+      });
+    } catch {}
 
-    // 6. Generate Vector PDF with preferCSSPageSize: false
+    // 6. Generate EXACT 1-Page Vector PDF
     const pdfBuffer = await page.pdf({
       format: 'A4',
+      pageRanges: '1',
       printBackground: true,
-      preferCSSPageSize: false,
+      preferCSSPageSize: true,
       margin: { top: '0px', right: '0px', bottom: '0px', left: '0px' }
     })
 

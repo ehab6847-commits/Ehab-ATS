@@ -1641,15 +1641,7 @@ async function exportVectorPdf(forPrint = false) {
 
   toast('جاري معالجة وتصدير ملف الـ PDF بنصوص حقيقية 100% عبر السيرفر... 🚀', 'info');
 
-  // 1. Extract full container HTML via cloneNode
-  const previewWrap = document.getElementById('b-preview-wrap');
-  const cvEl = previewWrap ? previewWrap.querySelector('.cv-page, .cv-merged-bilingual-page, [class*="cv-"]') : null;
-  const clonedHtml = cvEl ? cvEl.outerHTML : (previewWrap ? previewWrap.innerHTML : renderTemplate(tpl, B.data, cust, lang));
-
-  // 2. Extract and merge all page styles & stylesheets (Tailwind, templates, fonts, fontawesome)
-  const pageStyles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
-    .map(el => el.outerHTML)
-    .join('\n');
+  const cvHtml = renderTemplate(tpl, B.data, cust, lang);
 
   const fullHtml = `<!DOCTYPE html>
 <html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}">
@@ -1657,55 +1649,13 @@ async function exportVectorPdf(forPrint = false) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=794, initial-scale=1">
   <title>${bEsc(candName)} - ATS Resume</title>
-  ${pageStyles}
-  <style>
-    * {
-      box-sizing: border-box !important;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-      color-adjust: exact !important;
-    }
-    @page {
-      size: A4 portrait;
-      margin: 0 !important;
-    }
-    html, body {
-      margin: 0 !important;
-      padding: 0 !important;
-      width: 210mm !important;
-      min-height: 297mm !important;
-      overflow: visible !important;
-      background: #ffffff !important;
-      color: #0f172a !important;
-      box-sizing: border-box !important;
-      font-family: 'Cairo', 'Inter', sans-serif;
-    }
-    .cv-page, .cv-merged-bilingual-page, [class*="cv-"] {
-      width: 210mm !important;
-      min-height: 297mm !important;
-      margin: 0 auto !important;
-      box-shadow: none !important;
-      border: none !important;
-      box-sizing: border-box !important;
-      overflow: visible !important;
-      transform: none !important;
-    }
-    .cv-contact, .cv-merged-contact-box {
-      display: flex !important;
-      flex-direction: row !important;
-      flex-wrap: nowrap !important;
-      justify-content: space-around !important;
-      align-items: center !important;
-    }
-    .cv-contact span, .cv-contact a, .cv-merged-contact-box span, .cv-merged-contact-box a {
-      display: inline-flex !important;
-      align-items: center !important;
-      white-space: nowrap !important;
-    }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700&family=Almarai:wght@300;400;700&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@300;400;600;700;800&family=Changa:wght@400;600;700&family=El+Messiri:wght@400;600;700&family=Fira+Sans:wght@300;400;500;700&family=IBM+Plex+Sans+Arabic:wght@300;400;600;700&family=Inter:wght@300;400;600;700&family=Kufam:wght@400;600;700&family=Lateef:wght@400;700&family=Lato:wght@300;400;700&family=Lemonada:wght@400;600;700&family=Mada:wght@400;600;700&family=Marhey:wght@400;600;700&family=Merriweather:wght@300;400;700&family=Montserrat:wght@300;400;600;700&family=Noto+Kufi+Arabic:wght@400;600;700&family=Noto+Sans+Arabic:wght@300;400;600;700&family=Open+Sans:wght@300;400;600;700&family=Oswald:wght@400;600;700&family=Outfit:wght@300;400;600;700&family=Playfair+Display:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;600;700&family=Poppins:wght@300;400;500;600;700&family=Raleway:wght@300;400;600;700&family=Readex+Pro:wght@300;400;600;700&family=Reem+Kufi:wght@400;600;700&family=Roboto:wght@300;400;500;700&family=Rubik:wght@300;400;500;700&family=Scheherazade+New:wght@400;700&family=Space+Grotesk:wght@400;600;700&family=Tajawal:wght@300;400;500;700&family=Work+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 <body class="font-cairo">
-  ${clonedHtml}
+  ${cvHtml}
 </body>
 </html>`;
 
