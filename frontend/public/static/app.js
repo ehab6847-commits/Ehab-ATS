@@ -112,19 +112,19 @@ function ensureSpecialistsList() {
     },
     {
       id: 6,
-      name: '[مقعد شاغر - متاح للإضافة والتفعيل]',
-      role: 'مختص سير ذاتية (شاغر)',
-      access_key: 'vacant-slot-2026',
-      username: 'vacant_slot',
-      email: 'vacant@ehabats.com',
-      phone: '—',
-      status: 'vacant',
+      name: 'شهاب احمد عبدالله',
+      role: 'مختص سير ذاتية معتمد',
+      access_key: 'shehab-ats-2026',
+      username: 'shehab_ahmed',
+      email: 'shehab@ehabats.com',
+      phone: '0551000005',
+      status: 'active',
       created_at: new Date().toISOString()
     }
   ];
 
   let list = getLocal(CLIENT_STORAGE_KEYS.specialists, null);
-  if (!Array.isArray(list) || list.length < 5 || !list.some(u => u.name.includes('يزن سمير')) || !list.some(u => u.name.includes('الشيخ غانم'))) {
+  if (!Array.isArray(list) || list.length < 6 || !list.some(u => u.name.includes('شهاب احمد عبدالله'))) {
     list = defaults;
     setLocal(CLIENT_STORAGE_KEYS.specialists, list);
   }

@@ -163,6 +163,7 @@ const YAZAN_HASH = '429cfe2fee9f237dda5d276bbbbd581d20473fb341fa545d9f65e39bb778
 const GHANEM_HASH = '4d18323367b8904c47e7e01db013c18272fee084411317dd9e9b6c1ccca694b1' // ghanem-ats-2026
 const NASR_HASH = '6785135d20b9cb15feb1d938bb90764b48772dd81bc3c3b7b96b5a2e65cc2579' // nasr-ats-2026
 const RAAD_HASH = 'ad7b97114a87418a6d9885daee63f1a4dced59758d04b3a88f60322844590184' // raad-ats-2026
+const SHEHAB_HASH = '07d03d471d146de8dad4bdd39c44ff9711188a6c5443a4af58fbc5092d1f3f62' // shehab-ats-2026
 
 class MemoryDB {
   private users: any[] = [
@@ -228,15 +229,15 @@ class MemoryDB {
     },
     {
       id: 6,
-      name: '[مقعد شاغر - متاح للإضافة]',
-      email: 'vacant@ats.com',
-      phone: '—',
+      name: 'شهاب احمد عبدالله',
+      email: 'shehab@ats.com',
+      phone: '0551000005',
       role: 'specialist',
-      password_hash: '',
-      salt: '',
-      status: 'vacant',
+      password_hash: SHEHAB_HASH,
+      salt: DEFAULT_SALT,
+      status: 'active',
       created_at: new Date().toISOString(),
-      last_active: '—'
+      last_active: new Date().toISOString()
     }
   ]
   private clients: any[] = []
@@ -732,11 +733,13 @@ app.post('/api/auth/login', async (c) => {
       'yazan-ats-2026': { id: 2, name: 'يزن سمير' },
       'ghanem-ats-2026': { id: 3, name: 'الشيخ غانم' },
       'nasr-ats-2026': { id: 4, name: 'المهندس نصر' },
-      'raad-ats-2026': { id: 5, name: 'رعد شحيطير' }
+      'raad-ats-2026': { id: 5, name: 'رعد شحيطير' },
+      'shehab-ats-2026': { id: 6, name: 'شهاب احمد عبدالله' }
     }
 
-    if (knownKeys[key]) {
-      authenticatedUser = { id: knownKeys[key].id, role: 'specialist', name: knownKeys[key].name }
+    const normKey = key.toLowerCase()
+    if (knownKeys[normKey]) {
+      authenticatedUser = { id: knownKeys[normKey].id, role: 'specialist', name: knownKeys[normKey].name }
     } else {
       const specialists = await db.prepare('SELECT * FROM users WHERE role="specialist" AND status="active"').all<any>()
       for (const sp of specialists.results || []) {
