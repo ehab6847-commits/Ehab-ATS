@@ -123,6 +123,12 @@ label.fld { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6p
 }
 
 @media print {
+  /* Hide ONLY UI chrome elements */
+  header.glass, header.sticky, #builder-header, #app-header, nav, aside, #sidebar, #b-form, .modal, .modal-backdrop, .glass-strong, button, .no-print, .print-banner, #toasts, .fld, #b-dock-wrap, #b-cust-strip, .tpl-dock-card, .mini-btn, .modal-box, #b-preview-customizer {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
   html, body {
     margin: 0 !important;
     padding: 0 !important;
@@ -137,24 +143,8 @@ label.fld { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6p
     color-adjust: exact !important;
   }
 
-  /* Hide app navigation and controls only (keep CV template header visible) */
-  header.glass, header.sticky, #builder-header, #app-header, nav, aside, #sidebar, #b-form, .modal, .modal-backdrop, .glass-strong, button, .no-print, .print-banner, #toasts, .fld, #b-dock-wrap, #b-cust-strip, .tpl-dock-card, .mini-btn, .modal-box {
-    display: none !important;
-    visibility: hidden !important;
-  }
-
-  /* Ensure resume template headers are 100% visible */
-  header.cv-header-center, header.cv-header-formal, header.cv-header-band, .cv-header, .cv-header * {
-    display: block !important;
-    visibility: visible !important;
-  }
-  header.cv-header-split, .cv-header-split {
-    display: flex !important;
-    visibility: visible !important;
-  }
-
   /* Workspace reset */
-  #root, .builder-grid, .builder-preview-col, #b-preview-outer {
+  #root, .builder-grid, .builder-preview-col, #b-preview-outer, #b-preview-wrap {
     display: block !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -162,29 +152,19 @@ label.fld { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6p
     margin: 0 !important;
     padding: 0 !important;
     background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    transform: none !important;
     overflow: visible !important;
     position: static !important;
   }
 
-  #b-preview-wrap {
-    display: block !important;
-    width: 210mm !important;
-    min-height: 297mm !important;
-    margin: 0 auto !important;
-    padding: 0 !important;
-    border: none !important;
-    box-shadow: none !important;
-    transform: none !important;
-    background: transparent !important;
-    overflow: visible !important;
-  }
-
-  .cv-page, #cv-paper, #print-area {
+  .cv-page, .cv-merged-bilingual-page, #cv-paper, #print-area {
     display: block !important;
     visibility: visible !important;
     width: 210mm !important;
-    min-height: 297mm !important;
     max-width: 210mm !important;
+    max-height: 297mm !important;
     margin: 0 auto !important;
     padding: 0 !important;
     box-sizing: border-box !important;
@@ -192,17 +172,32 @@ label.fld { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6p
     border: none !important;
     transform: none !important;
     background: #ffffff !important;
-    overflow: visible !important;
+    overflow: hidden !important;
     page-break-after: avoid !important;
     break-after: avoid !important;
     page-break-inside: avoid !important;
+    break-inside: avoid !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     color-adjust: exact !important;
   }
 
+  /* Keep contact bars and horizontal alignments intact without breaking into vertical blocks */
+  .cv-contact, .cv-merged-contact-box {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: space-around !important;
+    align-items: center !important;
+  }
+
+  .cv-contact span, .cv-contact a, .cv-merged-contact-box span, .cv-merged-contact-box a {
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
   /* Prevent awkward page break cuts inside sections */
-  .cv-section, .cv-item {
+  .cv-section, .cv-item, .cv-merged-section-block {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }

@@ -750,21 +750,21 @@ function renderTemplate(templateId, data, cust, language) {
     const nameAr = nr.ar || p.nameAr || p.fullName || 'الاسم الكامل';
     const nameEn = nr.en || p.nameEn || (typeof translateArabicNameToEnglish === 'function' ? translateArabicNameToEnglish(nameAr) : '') || 'Full Name';
     const phoneRaw = String(p.phone || '').replace(/\s+/g, '');
-    const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('phone', '#1e293b', '11.5px')}<span>${tplEsc(p.phone)}</span></a>` : '';
-    const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('email', '#1e293b', '11.5px')}<span>${tplEsc(p.email)}</span></a>` : '';
+    const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">${getSvgIcon('phone', '#1e293b', '11.5px')}<span>${tplEsc(p.phone)}</span></a>` : '';
+    const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">${getSvgIcon('email', '#1e293b', '11.5px')}<span>${tplEsc(p.email)}</span></a>` : '';
     const cityText = p.cityAr || p.city || p.cityEn || 'المملكة العربية السعودية';
-    const cityHtml = cityText ? `<span style="display:inline-flex;align-items:center;gap:4px;color:#0f172a;">${getSvgIcon('location', '#1e293b', '11.5px')}<span>${tplEsc(cityText)}</span></span>` : '';
+    const cityHtml = cityText ? `<span style="display:inline-flex;align-items:center;gap:4px;color:#0f172a;white-space:nowrap;">${getSvgIcon('location', '#1e293b', '11.5px')}<span>${tplEsc(cityText)}</span></span>` : '';
 
     const headerHtml = `
       <div class="cv-merged-header" style="text-align:center;margin-bottom:3px!important;padding:0!important;">
         <h1 class="cv-name" style="font-size:calc(var(--cv-fs, 10.5px) * 1.95);font-weight:900;color:#000000;margin:0 0 1px;letter-spacing:normal;line-height:1.15;">${tplEsc(nameAr)}</h1>
         <div class="cv-name-en" style="font-size:calc(var(--cv-fs, 10.5px) * 1.15);font-weight:800;color:#334155;letter-spacing:0.5px;margin-bottom:3px;">${tplEsc(nameEn)}</div>
-        <div class="cv-merged-contact-wrap" style="width:100%;margin-bottom:1px;box-sizing:border-box;">
-          <div class="cv-merged-contact-box" style="width:100%;display:flex;align-items:center;justify-content:space-around;background:#e9ecef;border:1px solid #d1d5db;border-radius:3px;padding:3px 10px;font-size:calc(var(--cv-fs, 10.5px) * 0.92);color:#0f172a;direction:rtl;box-sizing:border-box;">
+        <div class="cv-merged-contact-wrap" style="width:100%;margin-bottom:2px;box-sizing:border-box;">
+          <div class="cv-merged-contact-box" style="width:100%;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-evenly;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:4px;padding:3px 8px;font-size:calc(var(--cv-fs, 10.5px) * 0.92);color:#0f172a;direction:rtl;box-sizing:border-box;white-space:nowrap;">
             ${cityHtml}
-            <span style="color:#94a3b8;font-weight:600;">|</span>
+            <span style="color:#94a3b8;font-weight:600;margin:0 4px;">|</span>
             ${emailLink}
-            <span style="color:#94a3b8;font-weight:600;">|</span>
+            <span style="color:#94a3b8;font-weight:600;margin:0 4px;">|</span>
             ${phoneLink}
           </div>
         </div>
@@ -856,7 +856,7 @@ function renderTemplate(templateId, data, cust, language) {
         enContent = (s.items || []).map(it => `
           <div style="border:1px solid #e2e8f0;border-left:3.5px solid #475569;padding:2.5px 6px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
             <div>${tplEsc(it.degreeEn || it.degreeAr || '')}</div>
-            ${it.schoolEn ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(it.schoolEn)}</div>` : ''}
+            ${(it.schoolEn || it.schoolAr) ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(it.schoolEn || it.schoolAr)}</div>` : ''}
           </div>
         `).join('');
       } else if (isSkills) {
@@ -898,12 +898,12 @@ function renderTemplate(templateId, data, cust, language) {
       }
 
       return `
-        <div class="cv-merged-section-block" style="margin-top:1px!important;margin-bottom:2px!important;padding:0!important;box-sizing:border-box;">
+        <div class="cv-merged-section-block" style="margin-top:2px!important;margin-bottom:3px!important;padding:0!important;box-sizing:border-box;">
           <!-- Continuous Section Title Row (English on Left, Arabic on Right) -->
-          <div style="display:flex;justify-content:space-between;align-items:flex-end;width:100%;direction:ltr;padding-bottom:1px;margin-top:1px;box-sizing:border-box;">
-            <div class="cv-merged-en-title" dir="ltr" style="width:49%;font-weight:900;font-size:calc(var(--cv-fs, 10.5px) * 1.08);color:#000000;letter-spacing:0.5px;text-transform:uppercase;text-align:left;box-sizing:border-box;">${tplEsc(enTitle)}</div>
+          <div style="display:flex;flex-direction:row;justify-content:space-between;align-items:flex-end;width:100%;direction:ltr;padding-bottom:1px;box-sizing:border-box;">
+            <div class="cv-merged-en-title" dir="ltr" style="width:49%;font-weight:900;font-size:calc(var(--cv-fs, 10.5px) * 1.05);color:#0f172a;letter-spacing:0.5px;text-transform:uppercase;text-align:left;box-sizing:border-box;">${tplEsc(enTitle)}</div>
             <div style="width:2%;"></div>
-            <div class="cv-merged-ar-title" dir="rtl" style="width:49%;font-weight:900;font-size:calc(var(--cv-fs, 10.5px) * 1.08);color:#000000;text-align:right;box-sizing:border-box;">${tplEsc(arTitle)}</div>
+            <div class="cv-merged-ar-title" dir="rtl" style="width:49%;font-weight:900;font-size:calc(var(--cv-fs, 10.5px) * 1.05);color:#0f172a;text-align:right;box-sizing:border-box;">${tplEsc(arTitle)}</div>
           </div>
           
           <!-- ONE SINGLE CONTINUOUS SOLID LINE under the titles across the entire width of the section -->
@@ -913,11 +913,11 @@ function renderTemplate(templateId, data, cust, language) {
           <div style="display:table;width:100%;table-layout:fixed;direction:ltr;border-collapse:collapse;margin:0!important;padding:0!important;box-sizing:border-box;">
             <div style="display:table-row;">
               <div class="cv-merged-col-en" dir="ltr" style="display:table-cell;width:49%;vertical-align:top;padding-right:8px;padding-left:0;text-align:left;box-sizing:border-box;">
-                ${enContent}
+                ${enContent || arContent}
               </div>
               <div class="cv-merged-divider-col" style="display:table-cell;width:2%;border-left:1.5px solid #cbd5e1;vertical-align:top;box-sizing:border-box;"></div>
               <div class="cv-merged-col-ar" dir="rtl" style="display:table-cell;width:49%;vertical-align:top;padding-left:8px;padding-right:0;text-align:right;box-sizing:border-box;">
-                ${arContent}
+                ${arContent || enContent}
               </div>
             </div>
           </div>
