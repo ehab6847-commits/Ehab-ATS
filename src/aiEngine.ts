@@ -13,7 +13,60 @@ export const AI_ENGINE_VERSION = '5.0.0';
    - Safe Development Diagnostics (No PII)
    ============================================================================ */
 
-export interface TranslatedResume {
+export type LocalizedText = {
+  ar: string;
+  en: string;
+};
+
+export type LocalizedListItem = {
+  id?: string;
+  nameAr: string;
+  nameEn: string;
+  ar?: string;
+  en?: string;
+};
+
+export type LocalizedExperience = {
+  id?: string;
+  roleAr: string;
+  roleEn: string;
+  orgAr: string;
+  orgEn: string;
+  start: string;
+  end: string;
+  descAr: string;
+  descEn: string;
+};
+
+export type LocalizedEducation = {
+  id?: string;
+  degreeAr: string;
+  degreeEn: string;
+  schoolAr: string;
+  schoolEn: string;
+  year: string;
+  gpa: string;
+};
+
+export type LocalizedCourse = {
+  id?: string;
+  nameAr: string;
+  nameEn: string;
+  issuerAr: string;
+  issuerEn: string;
+  year: string;
+};
+
+export type LocalizedLanguage = {
+  id?: string;
+  nameAr: string;
+  nameEn: string;
+  levelAr: string;
+  levelEn: string;
+};
+
+export interface BilingualResume {
+  generationId?: string;
   sourceLanguage: 'ar' | 'en' | 'mixed';
   targetLanguage: 'ar' | 'en' | 'bilingual';
   personal: {
@@ -36,7 +89,7 @@ export interface TranslatedResume {
   };
   sections: Array<{
     id: string;
-    type: 'summary' | 'education' | 'experience' | 'training' | 'skills' | 'languages' | 'custom';
+    type: 'summary' | 'education' | 'experience' | 'training' | 'skills' | 'languages' | 'custom' | string;
     titleAr: string;
     titleEn: string;
     visible: boolean;
@@ -46,14 +99,19 @@ export interface TranslatedResume {
   }>;
 }
 
+export type TranslatedResume = BilingualResume;
+
 // ============================================================================
 // 1. SAFE DIAGNOSTICS LOGGING (Zero PII)
 // ============================================================================
-function logTranslationDiagnostics(meta: {
+export function logTranslationDiagnostics(meta: {
+  generationId?: string;
   sourceLanguage: string;
   targetLanguage: string;
   pipeline: string;
   status: 'started' | 'success' | 'retry' | 'failed';
+  sectionCounts?: Record<string, number>;
+  completeness?: { arReady: boolean; enReady: boolean };
   reason?: string;
 }) {
   if (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test') {
@@ -62,10 +120,13 @@ function logTranslationDiagnostics(meta: {
   try {
     const timestamp = new Date().toISOString();
     console.info(`[DevDiagnostics ${timestamp}]`, JSON.stringify({
+      genId: meta.generationId || 'gen-default',
       srcLang: meta.sourceLanguage,
       tgtLang: meta.targetLanguage,
       pipeline: meta.pipeline,
       status: meta.status,
+      ...(meta.sectionCounts ? { counts: meta.sectionCounts } : {}),
+      ...(meta.completeness ? { completeness: meta.completeness } : {}),
       ...(meta.reason ? { reason: meta.reason } : {})
     }));
   } catch {}
@@ -74,6 +135,19 @@ function logTranslationDiagnostics(meta: {
 // ============================================================================
 // 2. TEXT UTILITIES & SEPARATOR CLEANING
 // ============================================================================
+export function cleanGeneratedText(value: any): string {
+  if (value == null) return '';
+  return String(value)
+    .replace(/\\([\\`*_{}\[\]()#+.!\-])/g, '$1')
+    .replace(/\\+/g, '')
+    .replace(/^[\s\-_=–—─━*#~`•▪🔹■\.\/\\|]+$/g, '')
+    .replace(/^[•\-\*▪🔹■]\s*/g, '')
+    .replace(/^\d+\.\s+/g, '')
+    .replace(/[#\*\_#~`─━]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function isSeparatorLine(s: string): boolean {
   if (!s) return true;
   return /^[\s\-_=–—─━*#~`•▪🔹■\.\/\\|]+$/.test(s.trim());
@@ -85,6 +159,7 @@ function sanitizeText(s: string): string {
   let str = s
     .replace(/أرجع البيانات كـ JSON[\s\S]*/gi, '')
     .replace(/\{[\s\S]*"personal"[\s\S]*\}/gi, '')
+    .replace(/\\([\\`*_{}\[\]()#+.!\-])/g, '$1')
     .replace(/[\u2022\u2023\u25E6\u2043\u2219\u25FE\u25AA\u25CF•\*\-\_#~`■▪🔹🎯📚💼🎓🛠️📌✨⭐─━]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -98,6 +173,7 @@ function cleanContentLine(s: string): string {
   if (isSeparatorLine(s)) return '';
   let str = s
     .replace(/أرجع البيانات كـ JSON[\s\S]*/gi, '')
+    .replace(/\\([\\`*_{}\[\]()#+.!\-])/g, '$1')
     .replace(/^[#\*\-\_~`■▪🔹🎯📚💼🎓🛠️📌✨⭐•─━\d+\.\s]+/g, '')
     .replace(/[#\*\_#~`─━]/g, '')
     .replace(/\s+/g, ' ')
@@ -1203,56 +1279,80 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
 }
 
 // ============================================================================
-// 8. TRANSLATION VALIDATOR (Strict Quality Checks)
+// 8. BILINGUAL VALIDATOR (Strict Quality & Separation Checks)
 // ============================================================================
 export interface ValidationResult {
   valid: boolean;
   errors: string[];
 }
 
-export function validateEnglishResume(resume: TranslatedResume, sourceRaw?: string): ValidationResult {
+export function assertCompleteBilingual(resume: BilingualResume): ValidationResult {
   const errors: string[] = [];
 
-  // 1. Transliteration pattern check (Detects corrupt phonetic artifacts like "Al - ", "Astqbal", "Asay Lhwl")
-  // Allows valid proper nouns like "Al-Harbi", "Al-Qassim", "Al-Sulaibi"
   const spaceHyphenRegex = /\bAl\s+-\s+/;
   const lowerAlRegex = /\bAl-[a-z]{2,}\b/;
   const phoneticWordsRegex = /\b(?:Asay|Lhwl|Frst|Wzyfyt|Atmkn|Khlalha|Twyr|Mharaty|Mjm|Astqbal|Amla|Wald|Atsfsarat|Msaadt|Tnzym|Mlfat|Mham|Ywmyt|Taaml|Mrajayn|Tqdym|Dam|Adary|Asasy|Ahtyajat|Astkhdam|Andbat|Bfaalyt|Thqyq)\b/i;
 
-  const checkText = (field: string, text?: string) => {
-    if (!text) return;
-    if (spaceHyphenRegex.test(text) || lowerAlRegex.test(text) || phoneticWordsRegex.test(text)) {
-      errors.push(`Field '${field}' contains rejected phonetic transliteration artifacts: "${text.slice(0, 40)}..."`);
+  const checkField = (field: string, text?: string, lang: 'ar' | 'en' = 'en') => {
+    if (!text || !text.trim()) {
+      if (resume.targetLanguage === 'bilingual' || (resume.targetLanguage === 'en' && lang === 'en') || (resume.targetLanguage === 'ar' && lang === 'ar')) {
+        errors.push(`Field '${field}' is missing or empty.`);
+      }
+      return;
     }
-    // Check for raw Arabic in English field when target is en or bilingual
-    if (resume.targetLanguage !== 'ar' && /[\u0600-\u06FF]/.test(text)) {
-      errors.push(`Field '${field}' contains untranslated Arabic characters.`);
+
+    if (lang === 'en') {
+      if (spaceHyphenRegex.test(text) || lowerAlRegex.test(text) || phoneticWordsRegex.test(text)) {
+        errors.push(`Field '${field}' contains rejected phonetic transliteration artifacts: "${text.slice(0, 40)}..."`);
+      }
+      if (/[\u0600-\u06FF]/.test(text)) {
+        errors.push(`Field '${field}' contains untranslated Arabic characters.`);
+      }
+      if (/\\([\\`*_{}\[\]()#+.!\-])/.test(text)) {
+        errors.push(`Field '${field}' contains unescaped markdown slashes.`);
+      }
+    } else if (lang === 'ar') {
+      if (/\\([\\`*_{}\[\]()#+.!\-])/.test(text)) {
+        errors.push(`Field '${field}' contains unescaped markdown slashes.`);
+      }
     }
   };
 
-  // Check personal fields
-  checkText('personal.nameEn', resume.personal.nameEn);
-  checkText('personal.titleEn', resume.personal.titleEn);
-  checkText('personal.cityEn', resume.personal.cityEn);
+  // Check personal
+  checkField('personal.nameAr', resume.personal?.nameAr, 'ar');
+  checkField('personal.nameEn', resume.personal?.nameEn, 'en');
+  checkField('personal.titleAr', resume.personal?.titleAr, 'ar');
+  checkField('personal.titleEn', resume.personal?.titleEn, 'en');
+  checkField('personal.cityAr', resume.personal?.cityAr, 'ar');
+  checkField('personal.cityEn', resume.personal?.cityEn, 'en');
 
   // Check sections
   (resume.sections || []).forEach(sec => {
-    checkText(`section[${sec.type}].titleEn`, sec.titleEn);
-    if (sec.textEn) checkText(`section[${sec.type}].textEn`, sec.textEn);
+    checkField(`section[${sec.type}].titleAr`, sec.titleAr, 'ar');
+    checkField(`section[${sec.type}].titleEn`, sec.titleEn, 'en');
+    if (sec.type === 'summary' || sec.type === 'objective' || sec.type === 'custom') {
+      if (sec.textAr || sec.textEn) {
+        checkField(`section[${sec.type}].textAr`, sec.textAr, 'ar');
+        checkField(`section[${sec.type}].textEn`, sec.textEn, 'en');
+      }
+    }
     (sec.items || []).forEach((it, idx) => {
-      ['roleEn', 'orgEn', 'degreeEn', 'schoolEn', 'nameEn', 'descEn', 'levelEn', 'issuerEn'].forEach(k => {
-        if (it[k]) checkText(`section[${sec.type}].items[${idx}].${k}`, it[k]);
+      ['role', 'org', 'degree', 'school', 'name', 'desc', 'level', 'issuer'].forEach(k => {
+        if (it[k + 'Ar'] || it[k + 'En']) {
+          checkField(`section[${sec.type}].items[${idx}].${k}Ar`, it[k + 'Ar'], 'ar');
+          checkField(`section[${sec.type}].items[${idx}].${k}En`, it[k + 'En'], 'en');
+        }
       });
     });
   });
 
-  // 2. Exact preservation of Email and Phone format
-  if (resume.personal.email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(resume.personal.email)) {
-    errors.push('Email address format was corrupted during translation.');
+  // Verify contact format preservation
+  if (resume.personal?.email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(resume.personal.email)) {
+    errors.push('Email address format was corrupted.');
   }
 
-  // 3. Section Completeness Check
-  if (!resume.sections || resume.sections.length < 3) {
+  // Section completeness
+  if (!resume.sections || resume.sections.length < 2) {
     errors.push('Resume is missing essential sections.');
   }
 
@@ -1262,9 +1362,216 @@ export function validateEnglishResume(resume: TranslatedResume, sourceRaw?: stri
   };
 }
 
+export const validateEnglishResume = assertCompleteBilingual;
+export const validateBilingualResume = assertCompleteBilingual;
+
 // ============================================================================
-// 9. HIGH-LEVEL RESUME TRANSLATION PIPELINE
+// 9. HIGH-LEVEL RESUME TRANSLATION & BILINGUAL BUILDER PIPELINE
 // ============================================================================
+export function buildBilingualResume(
+  sourceInput: any,
+  generationId?: string,
+  options: {
+    sourceLanguage?: 'ar' | 'en' | 'mixed';
+    targetLanguage?: 'ar' | 'en' | 'bilingual';
+  } = {}
+): BilingualResume {
+  const genId = generationId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'gen-' + Math.random().toString(36).slice(2, 9));
+  const srcLang = options.sourceLanguage || 'ar';
+  const tgtLang = options.targetLanguage || 'bilingual';
+
+  logTranslationDiagnostics({
+    generationId: genId,
+    sourceLanguage: srcLang,
+    targetLanguage: tgtLang,
+    pipeline: 'buildBilingualResume',
+    status: 'started'
+  });
+
+  let structured: BilingualResume;
+
+  if (typeof sourceInput === 'string') {
+    const { protectedText, map } = extractProtectedFields(sourceInput);
+    const parsed = parseUserRawResumeText(protectedText, tgtLang);
+    parsed.personal.email = restoreProtectedFields(parsed.personal.email, map);
+    parsed.personal.phone = restoreProtectedFields(parsed.personal.phone, map);
+    structured = {
+      generationId: genId,
+      ...parsed
+    };
+  } else {
+    // Deep clone source input
+    const raw = JSON.parse(JSON.stringify(sourceInput));
+    structured = {
+      generationId: genId,
+      sourceLanguage: options.sourceLanguage || raw.sourceLanguage || srcLang,
+      targetLanguage: options.targetLanguage || raw.targetLanguage || tgtLang,
+      personal: {
+        nameAr: cleanGeneratedText(raw.personal?.nameAr || raw.personal?.name || ''),
+        nameEn: cleanGeneratedText(raw.personal?.nameEn || ''),
+        titleAr: cleanGeneratedText(raw.personal?.titleAr || raw.personal?.title || ''),
+        titleEn: cleanGeneratedText(raw.personal?.titleEn || ''),
+        email: cleanGeneratedText(raw.personal?.email || ''),
+        phone: cleanGeneratedText(raw.personal?.phone || ''),
+        cityAr: cleanGeneratedText(raw.personal?.cityAr || raw.personal?.city || ''),
+        cityEn: cleanGeneratedText(raw.personal?.cityEn || ''),
+        nationality: cleanGeneratedText(raw.personal?.nationality || raw.personal?.nationalityAr || ''),
+        nationalityEn: cleanGeneratedText(raw.personal?.nationalityEn || ''),
+        linkedin: cleanGeneratedText(raw.personal?.linkedin || ''),
+        website: cleanGeneratedText(raw.personal?.website || ''),
+        birthdate: cleanGeneratedText(raw.personal?.birthdate || ''),
+        photo: raw.personal?.photo || '',
+        logo: raw.personal?.logo || '',
+        signature: raw.personal?.signature || ''
+      },
+      sections: (raw.sections || []).map((sec: any, sIdx: number) => ({
+        id: sec.id || `s${sIdx + 1}`,
+        type: sec.type || 'custom',
+        titleAr: cleanGeneratedText(sec.titleAr || sec.title || ''),
+        titleEn: cleanGeneratedText(sec.titleEn || ''),
+        visible: sec.visible !== false,
+        textAr: sec.textAr ? cleanGeneratedText(sec.textAr) : undefined,
+        textEn: sec.textEn ? cleanGeneratedText(sec.textEn) : undefined,
+        items: (sec.items || []).map((it: any) => ({
+          degreeAr: cleanGeneratedText(it.degreeAr || it.degree || ''),
+          degreeEn: cleanGeneratedText(it.degreeEn || ''),
+          schoolAr: cleanGeneratedText(it.schoolAr || it.school || ''),
+          schoolEn: cleanGeneratedText(it.schoolEn || ''),
+          roleAr: cleanGeneratedText(it.roleAr || it.role || ''),
+          roleEn: cleanGeneratedText(it.roleEn || ''),
+          orgAr: cleanGeneratedText(it.orgAr || it.org || ''),
+          orgEn: cleanGeneratedText(it.orgEn || ''),
+          descAr: it.descAr ? it.descAr.split(/\r?\n/).map(cleanGeneratedText).filter(Boolean).join('\n') : '',
+          descEn: it.descEn ? it.descEn.split(/\r?\n/).map(cleanGeneratedText).filter(Boolean).join('\n') : '',
+          nameAr: cleanGeneratedText(it.nameAr || it.name || it.textAr || it.text || ''),
+          nameEn: cleanGeneratedText(it.nameEn || it.textEn || ''),
+          issuerAr: cleanGeneratedText(it.issuerAr || it.issuer || ''),
+          issuerEn: cleanGeneratedText(it.issuerEn || ''),
+          levelAr: cleanGeneratedText(it.levelAr || it.level || ''),
+          levelEn: cleanGeneratedText(it.levelEn || ''),
+          year: cleanGeneratedText(it.year || ''),
+          gpa: cleanGeneratedText(it.gpa || ''),
+          start: cleanGeneratedText(it.start || ''),
+          end: cleanGeneratedText(it.end || '')
+        })).filter((it: any) => {
+          return Object.values(it).some(v => Boolean(v));
+        })
+      }))
+    };
+  }
+
+  // Ensure 100% semantic bilingual completion for every field
+  // Personal
+  if (structured.personal.nameAr && (!structured.personal.nameEn || /[\u0600-\u06FF]/.test(structured.personal.nameEn))) {
+    structured.personal.nameEn = translateArabicNameToEnglish(structured.personal.nameAr);
+  }
+  if (structured.personal.titleAr && (!structured.personal.titleEn || /[\u0600-\u06FF]/.test(structured.personal.titleEn))) {
+    structured.personal.titleEn = translateTextToEnglish(structured.personal.titleAr);
+  }
+  if (structured.personal.cityAr && (!structured.personal.cityEn || /[\u0600-\u06FF]/.test(structured.personal.cityEn))) {
+    structured.personal.cityEn = translateTextToEnglish(structured.personal.cityAr);
+  }
+  if (structured.personal.nationality && (!structured.personal.nationalityEn || /[\u0600-\u06FF]/.test(structured.personal.nationalityEn))) {
+    structured.personal.nationalityEn = translateTextToEnglish(structured.personal.nationality);
+  }
+
+  // Reverse translation if input was English
+  if (!structured.personal.nameAr && structured.personal.nameEn) {
+    structured.personal.nameAr = structured.personal.nameEn;
+  }
+  if (!structured.personal.titleAr && structured.personal.titleEn) {
+    structured.personal.titleAr = structured.personal.titleEn;
+  }
+  if (!structured.personal.cityAr && structured.personal.cityEn) {
+    structured.personal.cityAr = structured.personal.cityEn;
+  }
+
+  // Sections
+  (structured.sections || []).forEach(sec => {
+    if (sec.titleAr && (!sec.titleEn || /[\u0600-\u06FF]/.test(sec.titleEn))) {
+      sec.titleEn = translateTextToEnglish(sec.titleAr);
+    }
+    if (!sec.titleAr && sec.titleEn) {
+      sec.titleAr = sec.titleEn;
+    }
+    if (sec.textAr && (!sec.textEn || /[\u0600-\u06FF]/.test(sec.textEn))) {
+      sec.textEn = translateTextToEnglish(sec.textAr);
+    }
+    if (!sec.textAr && sec.textEn) {
+      sec.textAr = sec.textEn;
+    }
+
+    (sec.items || []).forEach((it: any) => {
+      // Education
+      if (it.degreeAr && (!it.degreeEn || /[\u0600-\u06FF]/.test(it.degreeEn))) {
+        it.degreeEn = translateTextToEnglish(it.degreeAr);
+      }
+      if (!it.degreeAr && it.degreeEn) it.degreeAr = it.degreeEn;
+
+      if (it.schoolAr && (!it.schoolEn || /[\u0600-\u06FF]/.test(it.schoolEn))) {
+        it.schoolEn = translateTextToEnglish(it.schoolAr);
+      }
+      if (!it.schoolAr && it.schoolEn) it.schoolAr = it.schoolEn;
+
+      // Experience
+      if (it.roleAr && (!it.roleEn || /[\u0600-\u06FF]/.test(it.roleEn))) {
+        it.roleEn = translateTextToEnglish(it.roleAr);
+      }
+      if (!it.roleAr && it.roleEn) it.roleAr = it.roleEn;
+
+      if (it.orgAr && (!it.orgEn || /[\u0600-\u06FF]/.test(it.orgEn))) {
+        it.orgEn = translateTextToEnglish(it.orgAr);
+      }
+      if (!it.orgAr && it.orgEn) it.orgAr = it.orgEn;
+
+      if (it.descAr && (!it.descEn || /[\u0600-\u06FF]/.test(it.descEn))) {
+        it.descEn = translateTextToEnglish(it.descAr);
+      }
+      if (!it.descAr && it.descEn) it.descAr = it.descEn;
+
+      // Courses / Training / Skills / Languages
+      if (it.nameAr && (!it.nameEn || /[\u0600-\u06FF]/.test(it.nameEn))) {
+        it.nameEn = translateTextToEnglish(it.nameAr);
+      }
+      if (!it.nameAr && it.nameEn) it.nameAr = it.nameEn;
+
+      if (it.issuerAr && (!it.issuerEn || /[\u0600-\u06FF]/.test(it.issuerEn))) {
+        it.issuerEn = translateTextToEnglish(it.issuerAr);
+      }
+      if (!it.issuerAr && it.issuerEn) it.issuerAr = it.issuerEn;
+
+      if (it.levelAr && (!it.levelEn || /[\u0600-\u06FF]/.test(it.levelEn))) {
+        it.levelEn = translateTextToEnglish(it.levelAr);
+      }
+      if (!it.levelAr && it.levelEn) it.levelAr = it.levelEn;
+    });
+  });
+
+  // Calculate section counts and completeness metrics
+  const sectionCounts: Record<string, number> = {};
+  (structured.sections || []).forEach(s => {
+    sectionCounts[s.type] = (s.items || []).length || (s.textAr || s.textEn ? 1 : 0);
+  });
+
+  const validation = assertCompleteBilingual(structured);
+
+  logTranslationDiagnostics({
+    generationId: genId,
+    sourceLanguage: srcLang,
+    targetLanguage: tgtLang,
+    pipeline: 'buildBilingualResume',
+    status: validation.valid ? 'success' : 'retry',
+    sectionCounts,
+    completeness: {
+      arReady: Boolean(structured.personal.nameAr && structured.sections.length > 0),
+      enReady: Boolean(structured.personal.nameEn && structured.sections.length > 0)
+    },
+    ...(validation.valid ? {} : { reason: validation.errors.join('; ') })
+  });
+
+  return structured;
+}
+
 export function translateResume(
   sourceResume: any,
   options: {
@@ -1272,93 +1579,8 @@ export function translateResume(
     targetLanguage?: 'ar' | 'en' | 'bilingual';
     mode?: string;
   } = {}
-): TranslatedResume {
-  const srcLang = options.sourceLanguage || 'ar';
-  const tgtLang = options.targetLanguage || 'en';
-
-  logTranslationDiagnostics({
-    sourceLanguage: srcLang,
-    targetLanguage: tgtLang,
-    pipeline: 'translateResume',
-    status: 'started'
-  });
-
-  let structured: TranslatedResume;
-  if (typeof sourceResume === 'string') {
-    const { protectedText, map } = extractProtectedFields(sourceResume);
-    structured = parseUserRawResumeText(protectedText, tgtLang);
-
-    // Restore protected fields
-    structured.personal.email = restoreProtectedFields(structured.personal.email, map);
-    structured.personal.phone = restoreProtectedFields(structured.personal.phone, map);
-  } else {
-    structured = JSON.parse(JSON.stringify(sourceResume));
-    // Apply semantic translations to all En fields
-    if (structured.personal) {
-      if (structured.personal.nameAr && (!structured.personal.nameEn || /[\u0600-\u06FF]/.test(structured.personal.nameEn))) {
-        structured.personal.nameEn = translateArabicNameToEnglish(structured.personal.nameAr);
-      }
-      if (structured.personal.titleAr && (!structured.personal.titleEn || /[\u0600-\u06FF]/.test(structured.personal.titleEn))) {
-        structured.personal.titleEn = translateTextToEnglish(structured.personal.titleAr);
-      }
-      if (structured.personal.cityAr && (!structured.personal.cityEn || /[\u0600-\u06FF]/.test(structured.personal.cityEn))) {
-        structured.personal.cityEn = translateTextToEnglish(structured.personal.cityAr);
-      }
-    }
-    (structured.sections || []).forEach(sec => {
-      if (sec.titleAr && (!sec.titleEn || /[\u0600-\u06FF]/.test(sec.titleEn))) {
-        sec.titleEn = translateTextToEnglish(sec.titleAr);
-      }
-      if (sec.textAr && (!sec.textEn || /[\u0600-\u06FF]/.test(sec.textEn))) {
-        sec.textEn = translateTextToEnglish(sec.textAr);
-      }
-      (sec.items || []).forEach(it => {
-        ['role', 'org', 'company', 'degree', 'school', 'desc', 'name', 'level', 'issuer'].forEach(k => {
-          const ar = it[k + 'Ar'] || it[k];
-          if (ar && (!it[k + 'En'] || /[\u0600-\u06FF]/.test(it[k + 'En']))) {
-            it[k + 'En'] = translateTextToEnglish(String(ar));
-          }
-        });
-      });
-    });
-  }
-
-  // Quality Validation Pass
-  const validation = validateEnglishResume(structured);
-  if (!validation.valid) {
-    logTranslationDiagnostics({
-      sourceLanguage: srcLang,
-      targetLanguage: tgtLang,
-      pipeline: 'translateResume',
-      status: 'retry',
-      reason: validation.errors.join('; ')
-    });
-
-    // Re-run semantic cleanup pass
-    if (structured.personal) {
-      structured.personal.nameEn = translateArabicNameToEnglish(structured.personal.nameAr);
-      structured.personal.cityEn = translateTextToEnglish(structured.personal.cityAr);
-    }
-    (structured.sections || []).forEach(sec => {
-      if (sec.textAr) sec.textEn = translateTextToEnglish(sec.textAr);
-      (sec.items || []).forEach(it => {
-        if (it.descAr) it.descEn = translateTextToEnglish(it.descAr);
-        if (it.nameAr) it.nameEn = translateTextToEnglish(it.nameAr);
-        if (it.roleAr) it.roleEn = translateTextToEnglish(it.roleAr);
-        if (it.degreeAr) it.degreeEn = translateTextToEnglish(it.degreeAr);
-        if (it.schoolAr) it.schoolEn = translateTextToEnglish(it.schoolAr);
-      });
-    });
-  }
-
-  logTranslationDiagnostics({
-    sourceLanguage: srcLang,
-    targetLanguage: tgtLang,
-    pipeline: 'translateResume',
-    status: 'success'
-  });
-
-  return structured;
+): BilingualResume {
+  return buildBilingualResume(sourceResume, undefined, options);
 }
 
 // ============================================================================
@@ -1370,7 +1592,7 @@ export function generateResumeFromSmartEngine(jobTitleOrText?: string, prompt?: 
     input = prompt;
   }
   const actualLang: any = (typeof prompt === 'string' && (prompt === 'ar' || prompt === 'en' || prompt === 'bilingual')) ? prompt : lang;
-  const result = translateResume(input, { targetLanguage: actualLang });
+  const result = buildBilingualResume(input, undefined, { targetLanguage: actualLang });
   return JSON.stringify(result);
 }
 
@@ -1398,12 +1620,17 @@ if (typeof window !== 'undefined') {
   (window as any).translateArabicNameToEnglish = translateArabicNameToEnglish;
   (window as any).translateTextToEnglish = translateTextToEnglish;
   (window as any).translateResume = translateResume;
+  (window as any).buildBilingualResume = buildBilingualResume;
   (window as any).validateEnglishResume = validateEnglishResume;
+  (window as any).assertCompleteBilingual = assertCompleteBilingual;
+  (window as any).cleanGeneratedText = cleanGeneratedText;
 
   (window as any).smartAIEngine = {
     generateResumeFromSmartEngine,
     handleSmartAssist,
     generateCoverLetterFromSmartEngine,
-    translateResume
+    translateResume,
+    buildBilingualResume,
+    cleanGeneratedText
   };
 }

@@ -85,18 +85,23 @@ function resolveTitle(p) {
 function mkPick(lang) {
   return function (item, arKey, enKey) {
     if (!item) return '';
-    const baseKey = arKey.replace(/Ar$/, '');
-    const ar = (item[arKey] || item[baseKey] || item[baseKey + 'Ar'] || '').trim();
-    let en = (item[enKey] || item[baseKey + 'En'] || '').trim();
+    const baseKey = arKey ? arKey.replace(/Ar$/, '') : '';
+    const cleanFn = typeof cleanGeneratedText === 'function' ? cleanGeneratedText : s => String(s || '').trim();
+
+    const arRaw = (item[arKey] || item[baseKey + 'Ar'] || item[baseKey] || '').trim();
+    const enRaw = (item[enKey] || item[baseKey + 'En'] || '').trim();
+
+    const ar = cleanFn(arRaw);
+    let en = cleanFn(enRaw);
 
     if (lang === 'en') {
       if (en && !/[\u0600-\u06FF]/.test(en)) {
-        return tplEsc(en);
+        return en;
       }
       if (ar && typeof translateTextToEnglish === 'function') {
-        return tplEsc(translateTextToEnglish(ar));
+        return translateTextToEnglish(ar);
       }
-      return tplEsc(en || ar);
+      return en;
     }
     if (lang === 'bilingual') {
       let enVal = '';
@@ -108,11 +113,12 @@ function mkPick(lang) {
         enVal = en;
       }
       if (ar && enVal && ar !== enVal) {
-        return tplEsc(ar) + '<span class="cv-bilingual-sub">' + tplEsc(enVal) + '</span>';
+        return ar + ' | ' + enVal;
       }
-      return tplEsc(ar || enVal);
+      return ar || enVal;
     }
-    return tplEsc(ar || en);
+    // Strict Arabic
+    return ar;
   };
 }
 
@@ -616,6 +622,11 @@ const SIDE_SECTION_KINDS = ['skills', 'languages', 'certs', 'list'];
 
 function ensureEnglishData(data) {
   if (!data) return;
+  if (typeof buildBilingualResume === 'function') {
+    const res = buildBilingualResume(data, data.generationId, { targetLanguage: 'bilingual' });
+    Object.assign(data, res);
+    return;
+  }
   const p = data.personal || {};
   const srcName = (p.nameAr || p.fullNameAr || p.fullName || p.name || '').trim();
   if (srcName && (!p.nameEn || /[\u0600-\u06FF]/.test(p.nameEn))) {
@@ -665,7 +676,9 @@ function renderTemplate(templateId, data, cust, language) {
   data = data || {};
   const lang = language || 'ar';
 
-  if (lang === 'en' || lang === 'bilingual' || tpl.layout === 'ats_merged_bilingual' || tpl.layout === 'bilingual_split') {
+  if (typeof buildBilingualResume === 'function') {
+    data = buildBilingualResume(data, data.generationId, { targetLanguage: lang });
+  } else if (lang === 'en' || lang === 'bilingual' || tpl.layout === 'ats_merged_bilingual' || tpl.layout === 'bilingual_split') {
     ensureEnglishData(data);
   }
   const dir = lang === 'en' ? 'ltr' : 'rtl';
@@ -804,44 +817,44 @@ function renderTemplate(templateId, data, cust, language) {
       const enTitle = (mapped.en || s.titleEn || s.type).toUpperCase();
       const arTitle = mapped.ar || s.titleAr || s.type;
 
-      // Arabic Content (Right Side)
+      // Arabic Content (Right Side) - Strictly Arabic Only
       let arContent = '';
       if (isText) {
         arContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.3);font-size:var(--cv-fs, 10.5px);color:#0f172a;margin:0;padding:0;">${tplEsc(s.textAr || (s.items?.[0]?.textAr) || '').replace(/\n/g, '<br>')}</div>`;
       } else if (isEdu) {
-        arContent = (s.items || []).map(it => `
+        arContent = (s.items || []).filter(it => it.degreeAr || it.schoolAr).map(it => `
           <div style="border:1px solid #e2e8f0;border-right:3.5px solid #475569;padding:2.5px 6px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
-            <div>${tplEsc(it.degreeAr || it.degreeEn || '')}</div>
+            <div>${tplEsc(it.degreeAr || '')}</div>
             ${it.schoolAr ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(it.schoolAr)}</div>` : ''}
           </div>
         `).join('');
       } else if (isSkills) {
-        arContent = (s.items || []).map((it, idx) => `
+        arContent = (s.items || []).filter(it => it.nameAr).map((it, idx) => `
           <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
             <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
-            <span style="font-weight:600;">${tplEsc(it.nameAr || it.nameEn || '')}</span>
+            <span style="font-weight:600;">${tplEsc(it.nameAr || '')}</span>
           </div>
         `).join('');
       } else if (isLangs) {
-        arContent = (s.items || []).map(it => `
+        arContent = (s.items || []).filter(it => it.nameAr).map(it => `
           <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-right:3.5px solid #475569;background:#f8fafc;padding:2px 6px;border-radius:2px;margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);line-height:1.2;box-sizing:border-box;">
-            <span style="font-weight:700;color:#0f172a;display:inline-flex;align-items:center;">${tplEsc(it.nameAr || it.nameEn || '')}</span>
-            <span style="color:#475569;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 10.5px) * 0.9);">${tplEsc(it.levelAr || it.levelEn || '')}</span>
+            <span style="font-weight:700;color:#0f172a;display:inline-flex;align-items:center;">${tplEsc(it.nameAr || '')}</span>
+            <span style="color:#475569;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 10.5px) * 0.9);">${tplEsc(it.levelAr || '')}</span>
           </div>
         `).join('');
       } else if (isCerts) {
-        arContent = (s.items || []).map(it => `
+        arContent = (s.items || []).filter(it => it.nameAr).map(it => `
           <div style="display:flex;align-items:flex-start;gap:4px;line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);color:#0f172a;">
             <span style="color:#b91c1c;font-weight:900;line-height:1.2;font-size:1.15em;flex-shrink:0;">•</span>
-            <span style="font-weight:600;">${tplEsc(it.nameAr || it.nameEn || '')}${(it.issuerAr || it.issuerEn) ? ' (' + tplEsc(it.issuerAr || it.issuerEn) + ')' : ''}</span>
+            <span style="font-weight:600;">${tplEsc(it.nameAr || '')}${it.issuerAr ? ' (' + tplEsc(it.issuerAr) + ')' : ''}</span>
           </div>
         `).join('');
       } else {
-        // Experience / Timeline: NO bullet on the role/company title; bullet points ONLY on tasks (desc)
-        arContent = (s.items || []).map(it => {
-          const role = it.roleAr || it.roleEn || '';
-          const org = it.orgAr || it.orgEn || '';
-          const desc = it.descAr || it.descEn || '';
+        // Experience / Timeline: NO bullet on role/company; bullet points ONLY on tasks (desc)
+        arContent = (s.items || []).filter(it => it.roleAr || it.descAr).map(it => {
+          const role = it.roleAr || '';
+          const org = it.orgAr || '';
+          const desc = it.descAr || '';
           return `
             <div style="margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);">
               <div style="font-weight:700;color:#0f172a;line-height:1.3;font-size:calc(var(--cv-fs, 10.5px) * 1.02);margin-bottom:1px;">
@@ -853,44 +866,44 @@ function renderTemplate(templateId, data, cust, language) {
         }).join('');
       }
 
-      // English Content (Left Side)
+      // English Content (Left Side) - Strictly English Only
       let enContent = '';
       if (isText) {
-        enContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.3);font-size:var(--cv-fs, 10.5px);color:#0f172a;margin:0;padding:0;">${tplEsc(s.textEn || s.textAr || '').replace(/\n/g, '<br>')}</div>`;
+        enContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.3);font-size:var(--cv-fs, 10.5px);color:#0f172a;margin:0;padding:0;">${tplEsc(s.textEn || (s.items?.[0]?.textEn) || '').replace(/\n/g, '<br>')}</div>`;
       } else if (isEdu) {
-        enContent = (s.items || []).map(it => `
+        enContent = (s.items || []).filter(it => it.degreeEn || it.schoolEn).map(it => `
           <div style="border:1px solid #e2e8f0;border-left:3.5px solid #475569;padding:2.5px 6px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
-            <div>${tplEsc(it.degreeEn || it.degreeAr || '')}</div>
-            ${(it.schoolEn || it.schoolAr) ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(it.schoolEn || it.schoolAr)}</div>` : ''}
+            <div>${tplEsc(it.degreeEn || '')}</div>
+            ${it.schoolEn ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(it.schoolEn)}</div>` : ''}
           </div>
         `).join('');
       } else if (isSkills) {
-        enContent = (s.items || []).map((it, idx) => `
+        enContent = (s.items || []).filter(it => it.nameEn).map((it, idx) => `
           <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
             <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
-            <span style="font-weight:600;">${tplEsc(it.nameEn || it.nameAr || '')}</span>
+            <span style="font-weight:600;">${tplEsc(it.nameEn || '')}</span>
           </div>
         `).join('');
       } else if (isLangs) {
-        enContent = (s.items || []).map(it => `
+        enContent = (s.items || []).filter(it => it.nameEn).map(it => `
           <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-left:3.5px solid #475569;background:#f8fafc;padding:2px 6px;border-radius:2px;margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);line-height:1.2;box-sizing:border-box;">
-            <span style="font-weight:700;color:#0f172a;display:inline-flex;align-items:center;">${tplEsc(it.nameEn || it.nameAr || '')}</span>
-            <span style="color:#475569;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 10.5px) * 0.9);">${tplEsc(it.levelEn || it.levelAr || '')}</span>
+            <span style="font-weight:700;color:#0f172a;display:inline-flex;align-items:center;">${tplEsc(it.nameEn || '')}</span>
+            <span style="color:#475569;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 10.5px) * 0.9);">${tplEsc(it.levelEn || '')}</span>
           </div>
         `).join('');
       } else if (isCerts) {
-        enContent = (s.items || []).map(it => `
+        enContent = (s.items || []).filter(it => it.nameEn).map(it => `
           <div style="display:flex;align-items:flex-start;gap:4px;line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);color:#0f172a;">
             <span style="color:#b91c1c;font-weight:900;line-height:1.2;font-size:1.15em;flex-shrink:0;">•</span>
-            <span style="font-weight:600;">${tplEsc(it.nameEn || it.nameAr || '')}${(it.issuerEn || it.issuerAr) ? ' (' + tplEsc(it.issuerEn || it.issuerAr) + ')' : ''}</span>
+            <span style="font-weight:600;">${tplEsc(it.nameEn || '')}${it.issuerEn ? ' (' + tplEsc(it.issuerEn) + ')' : ''}</span>
           </div>
         `).join('');
       } else {
-        // Experience / Timeline: NO bullet on the role/company title; bullet points ONLY on tasks (desc)
-        enContent = (s.items || []).map(it => {
-          const role = it.roleEn || it.roleAr || '';
-          const org = it.orgEn || it.orgAr || '';
-          const desc = it.descEn || it.descAr || '';
+        // Experience / Timeline: NO bullet on role/company; bullet points ONLY on tasks (desc)
+        enContent = (s.items || []).filter(it => it.roleEn || it.descEn).map(it => {
+          const role = it.roleEn || '';
+          const org = it.orgEn || '';
+          const desc = it.descEn || '';
           return `
             <div style="margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);">
               <div style="font-weight:700;color:#0f172a;line-height:1.3;font-size:calc(var(--cv-fs, 10.5px) * 1.02);margin-bottom:1px;">
@@ -917,11 +930,11 @@ function renderTemplate(templateId, data, cust, language) {
           <!-- Dual Column Content Row with Vertical Divider starting below the underline -->
           <div class="cv-merged-row" style="display:flex;flex-direction:row;width:100%;direction:ltr;margin:0!important;padding:0!important;box-sizing:border-box;">
             <div class="cv-merged-col-en" dir="ltr" style="width:49%;flex:0 0 49%;padding-right:8px;padding-left:0;text-align:left;box-sizing:border-box;">
-              ${enContent || arContent}
+              ${enContent}
             </div>
             <div class="cv-merged-divider-col" style="width:2%;flex:0 0 2%;border-left:1.5px solid #cbd5e1;box-sizing:border-box;"></div>
             <div class="cv-merged-col-ar" dir="rtl" style="width:49%;flex:0 0 49%;padding-left:8px;padding-right:0;text-align:right;box-sizing:border-box;">
-              ${arContent || enContent}
+              ${arContent}
             </div>
           </div>
         </div>
@@ -1574,6 +1587,25 @@ function defaultResumeData() {
       { id: 's6', type: 'certifications', visible: true, items: [] }
     ]
   };
+}
+
+if (typeof window !== 'undefined') {
+  window.TEMPLATE_DEFS = TEMPLATE_DEFS;
+  window.SECTION_TYPES = SECTION_TYPES;
+  window.renderTemplate = renderTemplate;
+  window.renderSectionBody = renderSectionBody;
+  window.secTitle = secTitle;
+  window.ensureEnglishData = ensureEnglishData;
+  window.defaultResumeData = defaultResumeData;
+}
+if (typeof globalThis !== 'undefined') {
+  globalThis.TEMPLATE_DEFS = TEMPLATE_DEFS;
+  globalThis.SECTION_TYPES = SECTION_TYPES;
+  globalThis.renderTemplate = renderTemplate;
+  globalThis.renderSectionBody = renderSectionBody;
+  globalThis.secTitle = secTitle;
+  globalThis.ensureEnglishData = ensureEnglishData;
+  globalThis.defaultResumeData = defaultResumeData;
 }
 
 if (typeof window !== 'undefined') {

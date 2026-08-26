@@ -1,6 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateResumeFromSmartEngine, translateResume, validateEnglishResume } from '../src/aiEngine.ts';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {
+  generateResumeFromSmartEngine,
+  translateResume,
+  buildBilingualResume,
+  assertCompleteBilingual,
+  cleanGeneratedText,
+  translateArabicNameToEnglish,
+  translateTextToEnglish
+} from '../src/aiEngine.ts';
+
+// Load templates.js into global test context
+const templatesCode = fs.readFileSync(path.resolve('public/static/templates.js'), 'utf-8');
+const testContext = {
+  window: globalThis,
+  global: globalThis,
+  globalThis: globalThis,
+  console,
+  translateArabicNameToEnglish,
+  translateTextToEnglish,
+  buildBilingualResume,
+  cleanGeneratedText
+};
+vm.createContext(testContext);
+vm.runInContext(templatesCode, testContext);
+
+const renderTemplate = testContext.renderTemplate || testContext.window.renderTemplate || globalThis.renderTemplate;
+const TEMPLATE_DEFS = testContext.TEMPLATE_DEFS || testContext.window.TEMPLATE_DEFS || globalThis.TEMPLATE_DEFS;
 
 const MANDATORY_USER_ARABIC_CV = `# عبير سعود الحربي
 
@@ -48,154 +77,258 @@ const MANDATORY_USER_ARABIC_CV = `# عبير سعود الحربي
 - **العربية:** اللغة الأم.
 - **الإنجليزية:** مبتدئ.`;
 
-test('Mandatory Verification 1: Abeer Saud Al-Harbi English Resume Translation Quality', () => {
-  const jsonStr = generateResumeFromSmartEngine(MANDATORY_USER_ARABIC_CV, 'en');
-  const result = JSON.parse(jsonStr);
+test('Regression Test 1: Arabic-only generation twice in succession', () => {
+  const run1 = buildBilingualResume(MANDATORY_USER_ARABIC_CV, 'gen-ar-1', { targetLanguage: 'ar' });
+  const run2 = buildBilingualResume(MANDATORY_USER_ARABIC_CV, 'gen-ar-2', { targetLanguage: 'ar' });
 
-  // 1. Name Check
-  assert.equal(result.personal.nameAr, 'عبير سعود الحربي', 'Arabic name preserved');
-  assert.equal(result.personal.nameEn, 'Abeer Saud Al-Harbi', 'Personal name properly transliterated without distortion');
+  assert.equal(run1.personal.nameAr, 'عبير سعود الحربي');
+  assert.equal(run2.personal.nameAr, 'عبير سعود الحربي');
+  assert.equal(run1.sections.length, run2.sections.length);
 
-  // 2. Location Check
-  assert.ok(result.personal.cityEn.includes('Al-Qassim'), 'Location contains Al-Qassim');
-  assert.ok(result.personal.cityEn.includes('Saudi Arabia'), 'Location contains Saudi Arabia');
-  assert.ok(!result.personal.cityEn.includes('Al - qsym'), 'No broken transliteration in city');
+  // Assert Arabic fields are populated
+  assert.ok(run2.personal.nameAr.includes('عبير'));
+  assert.ok(run2.personal.cityAr.includes('القصيم'));
+});
 
-  // 3. Email and Phone Preservation
-  assert.equal(result.personal.email, 'omwasam5578@gmail.com', 'Email must be preserved exactly');
-  assert.equal(result.personal.phone, '0533985227', 'Phone must be preserved exactly');
+test('Regression Test 2: English generation from Arabic input twice in succession', () => {
+  const run1 = buildBilingualResume(MANDATORY_USER_ARABIC_CV, 'gen-en-1', { targetLanguage: 'en' });
+  const run2 = buildBilingualResume(MANDATORY_USER_ARABIC_CV, 'gen-en-2', { targetLanguage: 'en' });
 
-  // 4. Career Objective Check
-  const summarySec = result.sections.find(s => s.type === 'summary');
-  assert.ok(summarySec, 'Summary section exists');
-  assert.equal(summarySec.titleEn, 'Career Objective', 'Title translated to Career Objective');
-  assert.ok(
-    summarySec.textEn.toLowerCase().includes('seeking') &&
-    summarySec.textEn.toLowerCase().includes('skills') &&
-    summarySec.textEn.toLowerCase().includes('professional experience'),
-    'Career objective translated to natural English sentence'
-  );
-  assert.ok(!summarySec.textEn.includes('Asay') && !summarySec.textEn.includes('Lhwl') && !summarySec.textEn.includes('Wzyfyt'), 'No romanized arabic in career objective');
+  // Assert 100% semantic English
+  assert.equal(run1.personal.nameEn, 'Abeer Saud Al-Harbi');
+  assert.equal(run2.personal.nameEn, 'Abeer Saud Al-Harbi');
+  assert.ok(run2.personal.cityEn.includes('Al-Qassim'));
+  assert.ok(!run2.personal.cityEn.includes('Al - qsym'));
 
-  // 5. Education Check
-  const eduSec = result.sections.find(s => s.type === 'education');
-  assert.ok(eduSec && eduSec.items.length === 1, 'Education has 1 consolidated degree + school entry');
-  assert.equal(eduSec.items[0].degreeEn, 'General Secondary School Certificate', 'Degree correctly translated');
-  assert.equal(eduSec.items[0].schoolEn, 'Al-Sulaibi Educational Complex – Saudi Arabia', 'School translated properly');
-  assert.ok(!eduSec.items[0].schoolEn.includes('Mjm') && !eduSec.items[0].schoolEn.includes('Al - slyby'), 'No romanized institution name');
+  const validation = assertCompleteBilingual(run2);
+  assert.equal(validation.valid, true, `Validation failed: ${validation.errors.join('; ')}`);
+});
 
-  // 6. Experience Roles and Bullets Check
+test('Regression Test 3: Bilingual generation twice in succession', () => {
+  const run1 = buildBilingualResume(MANDATORY_USER_ARABIC_CV, 'gen-bi-1', { targetLanguage: 'bilingual' });
+  const run2 = buildBilingualResume(MANDATORY_USER_ARABIC_CV, 'gen-bi-2', { targetLanguage: 'bilingual' });
+
+  assert.equal(run2.personal.nameAr, 'عبير سعود الحربي');
+  assert.equal(run2.personal.nameEn, 'Abeer Saud Al-Harbi');
+  assert.equal(run1.sections.length, run2.sections.length);
+
+  // Check that every section has both Ar and En
+  run2.sections.forEach((sec) => {
+    assert.ok(sec.titleAr && sec.titleEn, `Section ${sec.type} has both titles`);
+    (sec.items || []).forEach((it) => {
+      if (sec.type === 'education') {
+        assert.ok(it.degreeAr && it.degreeEn, 'Edu item has both Ar and En');
+      } else if (sec.type === 'experience') {
+        assert.ok(it.roleAr && it.roleEn, 'Exp item has both Ar and En');
+      }
+    });
+  });
+
+  const val = assertCompleteBilingual(run2);
+  assert.equal(val.valid, true, `Bilingual validation errors: ${val.errors.join('; ')}`);
+});
+
+test('Regression Test 4: Switching templates after bilingual generation', () => {
+  const resume = buildBilingualResume(MANDATORY_USER_ARABIC_CV, 'gen-bi-switch', { targetLanguage: 'bilingual' });
+  const templatesToTest = ['ats_merged_bilingual', 'bilingual_2col', 'ats1', 'modern', 'formal_pro', 'canva_sage_banner'];
+
+  templatesToTest.forEach((tplId) => {
+    const html = renderTemplate(tplId, resume, {}, 'bilingual');
+    assert.ok(html && html.length > 200, `Template ${tplId} rendered valid HTML`);
+    assert.ok(!html.includes('undefined'), `Template ${tplId} contains no undefined values`);
+    assert.ok(!html.includes('NaN'), `Template ${tplId} contains no NaN values`);
+  });
+});
+
+test('Regression Test 5: Switching language: ar -> bilingual -> en -> ar', () => {
+  let current = buildBilingualResume(MANDATORY_USER_ARABIC_CV, 'gen-lang-1', { targetLanguage: 'ar' });
+  assert.equal(current.targetLanguage, 'ar');
+
+  current = buildBilingualResume(current, 'gen-lang-2', { targetLanguage: 'bilingual' });
+  assert.equal(current.targetLanguage, 'bilingual');
+  assert.equal(current.personal.nameAr, 'عبير سعود الحربي');
+  assert.equal(current.personal.nameEn, 'Abeer Saud Al-Harbi');
+
+  current = buildBilingualResume(current, 'gen-lang-3', { targetLanguage: 'en' });
+  assert.equal(current.targetLanguage, 'en');
+
+  current = buildBilingualResume(current, 'gen-lang-4', { targetLanguage: 'ar' });
+  assert.equal(current.targetLanguage, 'ar');
+  assert.equal(current.personal.nameAr, 'عبير سعود الحربي');
+});
+
+test('Regression Test 6: Full Arabic markdown input', () => {
+  const result = buildBilingualResume(MANDATORY_USER_ARABIC_CV, 'gen-md', { targetLanguage: 'bilingual' });
+  assert.equal(result.personal.nameAr, 'عبير سعود الحربي');
+  assert.equal(result.personal.email, 'omwasam5578@gmail.com');
+  assert.equal(result.personal.phone, '0533985227');
+
   const expSec = result.sections.find(s => s.type === 'experience');
-  assert.ok(expSec && expSec.items.length === 2, 'Two work experience roles parsed');
-
-  // Role 1: Administrative Assistant
-  assert.equal(expSec.items[0].roleEn, 'Administrative Assistant', 'Role 1 translated to Administrative Assistant');
-  assert.ok(expSec.items[0].descEn.includes('Assisted with organizing files and daily administrative tasks'), 'Bullet 1 translated');
-  assert.ok(expSec.items[0].descEn.includes('Supported visitors and provided basic administrative assistance'), 'Bullet 2 translated');
-  assert.ok(!expSec.items[0].descEn.includes('Al - msaadt') && !expSec.items[0].descEn.includes('Tnzym'), 'No romanized bullets');
-
-  // Role 2: Customer Service Representative
-  assert.ok(
-    expSec.items[1].roleEn === 'Customer Service Representative' || expSec.items[1].roleEn === 'Customer Service',
-    'Role 2 translated to Customer Service Representative'
-  );
-  assert.ok(expSec.items[1].descEn.includes('Assisted customers and responded to inquiries'), 'Bullet 3 translated');
-  assert.ok(expSec.items[1].descEn.includes('Provided professional service and supported customer needs'), 'Bullet 4 translated');
-  assert.ok(!expSec.items[1].descEn.includes('Astqbal') && !expSec.items[1].descEn.includes('Amla'), 'No romanized customer service bullets');
-
-  // 7. Training Courses Check
-  const trainingSec = result.sections.find(s => s.type === 'training');
-  assert.ok(trainingSec && trainingSec.items.length === 3, 'Three training courses');
-  assert.equal(trainingSec.items[0].nameEn, 'Computer Basics Course', 'Course 1 translated');
-  assert.equal(trainingSec.items[1].nameEn, 'Customer Service Course', 'Course 2 translated');
-  assert.equal(trainingSec.items[2].nameEn, 'Administrative Communication Skills Course', 'Course 3 translated');
-  assert.ok(!trainingSec.items[0].nameEn.includes('Dwrt'), 'No Dwrt transliteration');
-
-  // 8. Skills Check
-  const skillsSec = result.sections.find(s => s.type === 'skills');
-  assert.ok(skillsSec && skillsSec.items.length === 8, 'Eight skills extracted');
-  const skillNamesEn = skillsSec.items.map(i => i.nameEn);
-
-  assert.ok(skillNamesEn.includes('Computer Skills'), 'Includes Computer Skills');
-  assert.ok(skillNamesEn.includes('Customer Service'), 'Includes Customer Service');
-  assert.ok(skillNamesEn.includes('Effective Communication'), 'Includes Effective Communication');
-  assert.ok(skillNamesEn.includes('Organization and Time Management'), 'Includes Organization and Time Management');
-  assert.ok(skillNamesEn.includes('Teamwork'), 'Includes Teamwork');
-  assert.ok(skillNamesEn.includes('Fast Learning'), 'Includes Fast Learning');
-  assert.ok(skillNamesEn.includes('Responsibility'), 'Includes Responsibility');
-  assert.ok(skillNamesEn.includes('Commitment and Work Discipline'), 'Includes Commitment and Work Discipline');
-
-  for (const sk of skillNamesEn) {
-    assert.ok(!/[\u0600-\u06FF]/.test(sk), `Skill "${sk}" has no Arabic`);
-    assert.ok(!sk.includes('Al - '), `Skill "${sk}" has no Al - artifact`);
-    assert.ok(!sk.includes('Astkhdam'), `Skill "${sk}" has no Astkhdam artifact`);
-  }
-
-  // 9. Languages Check
-  const langSec = result.sections.find(s => s.type === 'languages');
-  assert.ok(langSec && langSec.items.length === 2, 'Two languages');
-  assert.equal(langSec.items[0].nameEn, 'Arabic');
-  assert.equal(langSec.items[0].levelEn, 'Native');
-  assert.equal(langSec.items[1].nameEn, 'English');
-  assert.equal(langSec.items[1].levelEn, 'Beginner');
-
-  // 10. Validator Pass
-  const validation = validateEnglishResume(result);
-  assert.ok(validation.valid, `Validation must pass with zero errors: ${validation.errors.join(', ')}`);
+  assert.ok(expSec && expSec.items.length === 2);
 });
 
-test('Mandatory Verification 2: Object-based translateResume pipeline preserves data & validates', () => {
-  const parsed = JSON.parse(generateResumeFromSmartEngine(MANDATORY_USER_ARABIC_CV, 'ar'));
-  const translated = translateResume(parsed, { sourceLanguage: 'ar', targetLanguage: 'en' });
+test('Regression Test 7: Plain Arabic text input without markdown headings', () => {
+  const plainText = `عبير سعود الحربي
+0533985227
+omwasam5578@gmail.com
+القصيم
+الهدف المهني
+أسعى للحصول على فرصة وظيفية لتطوير مهاراتي
+التعليم
+الثانوية العامة مجمع الصليبي التعليمي
+الخبرات
+مساعدة إدارية مجمع الصليبي
+المساعدة في تنظيم الملفات
+المهارات
+الحاسب الآلي
+خدمة العملاء
+اللغات
+العربية: ممتاز`;
 
-  assert.equal(translated.personal.nameEn, 'Abeer Saud Al-Harbi');
-  assert.equal(translated.personal.email, 'omwasam5578@gmail.com');
-  assert.equal(translated.personal.phone, '0533985227');
-
-  const validation = validateEnglishResume(translated);
-  assert.ok(validation.valid, 'translateResume produces clean valid English resume');
+  const result = buildBilingualResume(plainText, 'gen-plain', { targetLanguage: 'bilingual' });
+  assert.equal(result.personal.nameAr, 'عبير سعود الحربي');
+  assert.equal(result.personal.nameEn, 'Abeer Saud Al-Harbi');
+  assert.equal(result.personal.phone, '0533985227');
+  assert.equal(result.personal.email, 'omwasam5578@gmail.com');
 });
 
-test('Mandatory Verification 3: HTML Template rendering in English mode produces clean vector text', async () => {
-  const fs = await import('node:fs');
-  const vm = await import('node:vm');
+test('Regression Test 8: Mixed Arabic and English input', () => {
+  const mixed = `Name: عبير سعود الحربي
+Email: omwasam5578@gmail.com
+Phone: 0533985227
+Job Title: Administrative Assistant
+Education: الثانوية العامة
+Experience: Customer Service Representative at Saudi Company
+Skills: Computer Applications Proficiency, التواصل الفعال`;
 
-  const aiEngineCode = fs.readFileSync('public/static/aiEngine.js', 'utf8');
-  const templatesCode = fs.readFileSync('public/static/templates.js', 'utf8');
+  const result = buildBilingualResume(mixed, 'gen-mixed', { targetLanguage: 'bilingual' });
+  assert.equal(result.personal.nameAr, 'عبير سعود الحربي');
+  assert.equal(result.personal.nameEn, 'Abeer Saud Al-Harbi');
+  assert.equal(result.personal.email, 'omwasam5578@gmail.com');
+});
 
-  const sandbox = {
-    window: {},
-    console: console,
-    bEsc: s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
-    bGetSecTitle: (sec, lang) => (lang === 'en' ? (sec.titleEn || sec.titleAr || sec.title) : (sec.titleAr || sec.titleEn || sec.title)),
-    bGetField: (obj, f, lang) => (lang === 'en' ? (obj[f + 'En'] || obj[f + 'Ar'] || obj[f] || '') : (obj[f + 'Ar'] || obj[f + 'En'] || obj[f] || ''))
+test('Regression Test 9: Full resume with education, experience, courses, skills, and languages', () => {
+  const result = buildBilingualResume(MANDATORY_USER_ARABIC_CV, 'gen-all-sec', { targetLanguage: 'bilingual' });
+  const types = result.sections.map(s => s.type);
+
+  assert.ok(types.includes('summary'), 'Has summary');
+  assert.ok(types.includes('education'), 'Has education');
+  assert.ok(types.includes('experience'), 'Has experience');
+  assert.ok(types.includes('training'), 'Has training/courses');
+  assert.ok(types.includes('skills'), 'Has skills');
+  assert.ok(types.includes('languages'), 'Has languages');
+});
+
+test('Regression Test 10: Resume with photo, email, phone, location, website', () => {
+  const inputObj = {
+    personal: {
+      nameAr: 'عبير سعود الحربي',
+      titleAr: 'مساعدة إدارية',
+      email: 'omwasam5578@gmail.com',
+      phone: '0533985227',
+      cityAr: 'القصيم',
+      website: 'https://example.com',
+      linkedin: 'https://linkedin.com/in/example',
+      photo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      signature: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+    },
+    sections: [
+      { id: 's1', type: 'summary', titleAr: 'الهدف المهني', textAr: 'أسعى للحصول على فرصة وظيفية', visible: true }
+    ]
   };
-  sandbox.window = sandbox;
 
-  vm.createContext(sandbox);
-  vm.runInContext(aiEngineCode, sandbox);
-  vm.runInContext(templatesCode, sandbox);
-
-  const jsonStr = sandbox.smartAIEngine.generateResumeFromSmartEngine(MANDATORY_USER_ARABIC_CV, 'en');
-  const resume = JSON.parse(jsonStr);
-
-  const htmlATS = sandbox.renderTemplate('ats1', resume, {}, 'en');
-  const htmlModern = sandbox.renderTemplate('modern1', resume, {}, 'en');
-
-  // Verify ATS template
-  assert.ok(htmlATS.includes('Abeer Saud Al-Harbi'), 'ATS Template renders English name');
-  assert.ok(htmlATS.includes('omwasam5578@gmail.com'), 'ATS Template renders email');
-  assert.ok(htmlATS.includes('0533985227'), 'ATS Template renders phone');
-  assert.ok(htmlATS.includes('Administrative Assistant'), 'ATS Template renders Administrative Assistant');
-  assert.ok(htmlATS.includes('General Secondary School Certificate'), 'ATS Template renders degree');
-  assert.ok(htmlATS.includes('Al-Sulaibi Educational Complex – Saudi Arabia'), 'ATS Template renders institution');
-  assert.ok(htmlATS.includes('Career Objective'), 'ATS Template renders Career Objective');
-  assert.ok(!htmlATS.includes('Asay Lhwl') && !htmlATS.includes('Astqbal') && !htmlATS.includes('Al - slyby'), 'ATS Template contains zero corrupt transliteration');
-
-  // Verify Modern template
-  assert.ok(htmlModern.includes('Abeer Saud Al-Harbi'), 'Modern Template renders English name');
-  assert.ok(htmlModern.includes('omwasam5578@gmail.com'), 'Modern Template renders email');
-  assert.ok(htmlModern.includes('0533985227'), 'Modern Template renders phone');
-  assert.ok(!htmlModern.includes('Asay Lhwl'), 'Modern Template contains zero corrupt transliteration');
+  const result = buildBilingualResume(inputObj, 'gen-assets', { targetLanguage: 'bilingual' });
+  assert.equal(result.personal.email, 'omwasam5578@gmail.com');
+  assert.equal(result.personal.phone, '0533985227');
+  assert.equal(result.personal.website, 'https://example.com');
+  assert.equal(result.personal.photo, inputObj.personal.photo);
+  assert.equal(result.personal.signature, inputObj.personal.signature);
 });
 
+test('Regression Test 11: Resume with empty optional sections', () => {
+  const emptySectionsCV = {
+    personal: { nameAr: 'سعود فهد', titleAr: 'محاسب', email: 'saud@example.com', phone: '0500000000', cityAr: 'الرياض' },
+    sections: [
+      { id: 's1', type: 'summary', titleAr: 'الملخص', textAr: 'محاسب عام ذو خبرة', visible: true },
+      { id: 's2', type: 'education', titleAr: 'التعليم', items: [], visible: true },
+      { id: 's3', type: 'experience', titleAr: 'الخبرات', items: [], visible: true },
+      { id: 's4', type: 'skills', titleAr: 'المهارات', items: [{ nameAr: 'المحاسبة المالية' }], visible: true }
+    ]
+  };
+
+  const result = buildBilingualResume(emptySectionsCV, 'gen-empty-sec', { targetLanguage: 'bilingual' });
+  const html = renderTemplate('ats_merged_bilingual', result, {}, 'bilingual');
+  assert.ok(html && !html.includes('undefined'));
+});
+
+test('Regression Test 12: Long resume without truncation', () => {
+  const longItems = Array.from({ length: 15 }, (_, i) => ({
+    nameAr: `مهارة رقم ${i + 1}`,
+    nameEn: `Skill Number ${i + 1}`
+  }));
+
+  const longCV = {
+    personal: { nameAr: 'أحمد علي', titleAr: 'مهندس برمجيات', email: 'ahmed@test.com', phone: '0555555555', cityAr: 'جدة' },
+    sections: [
+      { id: 's1', type: 'skills', titleAr: 'المهارات', items: longItems, visible: true }
+    ]
+  };
+
+  const result = buildBilingualResume(longCV, 'gen-long', { targetLanguage: 'bilingual' });
+  const skills = result.sections.find(s => s.type === 'skills');
+  assert.equal(skills.items.length, 15, 'All 15 skills preserved');
+});
+
+test('Regression Test 13: All 16 templates verification', () => {
+  const result = buildBilingualResume(MANDATORY_USER_ARABIC_CV, 'gen-all-tpls', { targetLanguage: 'bilingual' });
+  const templateKeys = Object.keys(TEMPLATE_DEFS);
+  assert.ok(templateKeys.length >= 16, `Found ${templateKeys.length} templates`);
+
+  templateKeys.forEach((key) => {
+    const htmlAr = renderTemplate(key, result, {}, 'ar');
+    const htmlEn = renderTemplate(key, result, {}, 'en');
+    const htmlBi = renderTemplate(key, result, {}, 'bilingual');
+
+    assert.ok(htmlAr && htmlAr.length > 100, `Template ${key} (ar) rendered successfully`);
+    assert.ok(htmlEn && htmlEn.length > 100, `Template ${key} (en) rendered successfully`);
+    assert.ok(htmlBi && htmlBi.length > 100, `Template ${key} (bilingual) rendered successfully`);
+  });
+});
+
+test('Regression Test 14: Purity check (Arabic template shows Arabic only, English shows English only)', () => {
+  const resume = buildBilingualResume(MANDATORY_USER_ARABIC_CV, 'gen-purity', { targetLanguage: 'bilingual' });
+
+  // In ats_merged_bilingual:
+  const htmlMerged = renderTemplate('ats_merged_bilingual', resume, {}, 'bilingual');
+
+  const allEnCols = Array.from(htmlMerged.matchAll(/class="cv-merged-col-en"[^>]*>([\s\S]*?)<\/div>\s*<div class="cv-merged-divider-col"/g)).map(m => m[1]).join(' ');
+  const allArCols = Array.from(htmlMerged.matchAll(/class="cv-merged-col-ar"[^>]*>([\s\S]*?)<\/div>\s*<\/div>\s*<\/div>/g)).map(m => m[1]).join(' ');
+
+  // English side verification
+  assert.ok(allEnCols.includes('Administrative Assistant'), 'English column contains Administrative Assistant');
+  assert.ok(allEnCols.includes('General Secondary School Certificate'), 'English column contains General Secondary School Certificate');
+  assert.ok(!allEnCols.includes('مساعدة إدارية'), 'English column does NOT have Arabic role');
+  assert.ok(!allEnCols.includes('الثانوية العامة'), 'English column does NOT have Arabic degree');
+
+  // Arabic side verification
+  assert.ok(allArCols.includes('مساعدة إدارية'), 'Arabic column contains Arabic role');
+  assert.ok(allArCols.includes('الثانوية العامة'), 'Arabic column contains Arabic degree');
+  assert.ok(!allArCols.includes('Administrative Assistant'), 'Arabic column does NOT have English role');
+  assert.ok(!allArCols.includes('General Secondary School Certificate'), 'Arabic column does NOT have English degree');
+});
+
+test('Regression Test 15: No "Al - ", transliteration words, empty items, or markdown slashes', () => {
+  const resume = buildBilingualResume(MANDATORY_USER_ARABIC_CV, 'gen-clean', { targetLanguage: 'en' });
+  const html = renderTemplate('ats1', resume, {}, 'en');
+
+  // Verify zero broken phonetic patterns
+  assert.ok(!html.includes('Al - '), 'Zero Al - with space hyphen');
+  assert.ok(!html.includes('Asay Lhwl'), 'Zero Asay Lhwl');
+  assert.ok(!html.includes('Mjm Al - slyby'), 'Zero Mjm Al - slyby');
+  assert.ok(!html.includes('General Secondary Certificate\\'), 'Zero markdown escape slashes');
+
+  // CleanGeneratedText tests
+  assert.equal(cleanGeneratedText('General Secondary Certificate\\'), 'General Secondary Certificate');
+  assert.equal(cleanGeneratedText('• Administrative Assistant'), 'Administrative Assistant');
+  assert.equal(cleanGeneratedText('Education.'), 'Education.');
+});

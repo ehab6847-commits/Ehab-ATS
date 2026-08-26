@@ -300,12 +300,12 @@ function exitBuilder() {
 function bSet(field, val) {
   B.resume[field] = val;
   if (field === 'language') {
-    if (val === 'en' || val === 'bilingual') {
-      if (typeof translateResume === 'function') {
-        B.data = translateResume(B.data, { sourceLanguage: 'ar', targetLanguage: val });
-      } else if (typeof ensureEnglishData === 'function') {
-        ensureEnglishData(B.data, true);
-      }
+    if (typeof buildBilingualResume === 'function') {
+      B.data = buildBilingualResume(B.data, B.data.generationId, { targetLanguage: val });
+    } else if (typeof translateResume === 'function') {
+      B.data = translateResume(B.data, { targetLanguage: val });
+    } else if (typeof ensureEnglishData === 'function') {
+      ensureEnglishData(B.data, true);
     }
     bTouched();
     renderBuilder();
@@ -915,12 +915,19 @@ async function runOneShotAI() {
   const st = document.getElementById('oneshot-status');
   if (st) st.innerHTML = '<div class="spinner !w-4 !h-4 !border-2 inline-block ml-1"></div> جاري تنظيم البيانات وتوليد محتوى السيرة الذاتية بالذكاء الاصطناعي...';
 
+  const genId = (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'gen-' + Date.now());
+  const reqId = genId;
+  B.activeRequestId = reqId;
+
   try {
     let upd = null;
+    const bilingualBuilderFn = (typeof window !== 'undefined' && window.buildBilingualResume) || (typeof buildBilingualResume === 'function' ? buildBilingualResume : null);
     const translateFn = (typeof window !== 'undefined' && window.translateResume) || (typeof translateResume === 'function' ? translateResume : null);
     const parserFn = (typeof window !== 'undefined' && window.parseUserRawResumeText) || (typeof parseUserRawResumeText === 'function' ? parseUserRawResumeText : null);
 
-    if (translateFn) {
+    if (bilingualBuilderFn) {
+      upd = bilingualBuilderFn(text, genId, { targetLanguage: lang });
+    } else if (translateFn) {
       upd = translateFn(text, { targetLanguage: lang });
     } else if (parserFn) {
       upd = parserFn(text, lang);
@@ -930,22 +937,38 @@ async function runOneShotAI() {
       try {
         const { data } = await api.post('/ai/generate', { prompt: text, task: 'full_resume', language: lang, resume_id: B.id });
         const m = (data.text || '').match(/\{[\s\S]*\}/);
-        if (m) upd = JSON.parse(m[0]);
+        if (m) {
+          const rawParsed = JSON.parse(m[0]);
+          if (bilingualBuilderFn) {
+            upd = bilingualBuilderFn(rawParsed, genId, { targetLanguage: lang });
+          } else {
+            upd = rawParsed;
+          }
+        }
       } catch (err) {
         console.warn('Backend AI fallback error:', err);
       }
     }
 
+    if (B.activeRequestId !== reqId) {
+      console.warn('Dropping stale AI generation response', reqId);
+      return;
+    }
+
     if (!upd || !upd.sections || !upd.personal) throw new Error('تعذر معالجة النص، يرجى التأكد من كتابة البيانات بوضوح');
+
+    // Deep clone with structuredClone (or JSON clone fallback)
+    const cloned = typeof structuredClone === 'function' ? structuredClone(upd) : JSON.parse(JSON.stringify(upd));
 
     // Retain existing uploaded photos/logos/signatures if any
     if (B.data && B.data.personal) {
-      upd.personal.photo = B.data.personal.photo || '';
-      upd.personal.logo = B.data.personal.logo || '';
-      upd.personal.signature = B.data.personal.signature || '';
+      cloned.personal.photo = B.data.personal.photo || '';
+      cloned.personal.logo = B.data.personal.logo || '';
+      cloned.personal.signature = B.data.personal.signature || '';
     }
 
-    B.data = upd;
+    cloned.generationId = genId;
+    B.data = cloned;
     B.resume.language = lang;
 
     const bLangSelect = document.getElementById('b-lang');

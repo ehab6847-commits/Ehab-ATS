@@ -16,16 +16,32 @@ function logTranslationDiagnostics(meta) {
   try {
     const timestamp = new Date().toISOString();
     console.info(`[DevDiagnostics ${timestamp}]`, JSON.stringify({
+      genId: meta.generationId || 'gen-default',
       srcLang: meta.sourceLanguage,
       tgtLang: meta.targetLanguage,
       pipeline: meta.pipeline,
       status: meta.status,
+      ...(meta.sectionCounts ? { counts: meta.sectionCounts } : {}),
+      ...(meta.completeness ? { completeness: meta.completeness } : {}),
       ...(meta.reason ? { reason: meta.reason } : {})
     }));
   } catch {}
 }
 
 // 2. TEXT UTILITIES & SEPARATOR CLEANING
+function cleanGeneratedText(value) {
+  if (value == null) return '';
+  return String(value)
+    .replace(/\\([\\`*_{}\[\]()#+.!\-])/g, '$1')
+    .replace(/\\+/g, '')
+    .replace(/^[\s\-_=–—─━*#~`•▪🔹■\.\/\\|]+$/g, '')
+    .replace(/^[•\-\*▪🔹■]\s*/g, '')
+    .replace(/^\d+\.\s+/g, '')
+    .replace(/[#\*\_#~`─━]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function isSeparatorLine(s) {
   if (!s) return true;
   return /^[\s\-_=–—─━*#~`•▪🔹■\.\/\\|]+$/.test(s.trim());
@@ -37,6 +53,7 @@ function sanitizeText(s) {
   let str = s
     .replace(/أرجع البيانات كـ JSON[\s\S]*/gi, '')
     .replace(/\{[\s\S]*"personal"[\s\S]*\}/gi, '')
+    .replace(/\\([\\`*_{}\[\]()#+.!\-])/g, '$1')
     .replace(/[\u2022\u2023\u25E6\u2043\u2219\u25FE\u25AA\u25CF•\*\-\_#~`■▪🔹🎯📚💼🎓🛠️📌✨⭐─━]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -50,6 +67,7 @@ function cleanContentLine(s) {
   if (isSeparatorLine(s)) return '';
   let str = s
     .replace(/أرجع البيانات كـ JSON[\s\S]*/gi, '')
+    .replace(/\\([\\`*_{}\[\]()#+.!\-])/g, '$1')
     .replace(/^[#\*\-\_~`■▪🔹🎯📚💼🎓🛠️📌✨⭐•─━\d+\.\s]+/g, '')
     .replace(/[#\*\_#~`─━]/g, '')
     .replace(/\s+/g, ' ')
@@ -855,10 +873,10 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
     if (gpa) deg = deg.replace(gpa, '').trim();
 
     eduItems.push({
-      degreeAr: deg || cleanL,
-      degreeEn: translateTextToEnglish(deg || cleanL),
-      schoolAr: sch,
-      schoolEn: sch ? translateTextToEnglish(sch) : '',
+      degreeAr: cleanGeneratedText(deg || cleanL),
+      degreeEn: cleanGeneratedText(translateTextToEnglish(deg || cleanL)),
+      schoolAr: cleanGeneratedText(sch),
+      schoolEn: cleanGeneratedText(sch ? translateTextToEnglish(sch) : ''),
       year: yr,
       gpa: gpa
     });
@@ -909,10 +927,10 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
       org = org.replace(/\s*\([^)]*\)/g, '').trim();
 
       currentExp = {
-        roleAr: role,
-        roleEn: translateTextToEnglish(role),
-        orgAr: org,
-        orgEn: org ? translateTextToEnglish(org) : '',
+        roleAr: cleanGeneratedText(role),
+        roleEn: cleanGeneratedText(translateTextToEnglish(role)),
+        orgAr: cleanGeneratedText(org),
+        orgEn: cleanGeneratedText(org ? translateTextToEnglish(org) : ''),
         start: dates && dates[0] ? dates[0].replace(/هـ?/, 'H') : '',
         end: dates && dates[1] ? dates[1].replace(/هـ?/, 'H') : '',
         descAr: '',
@@ -928,8 +946,8 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
 
     if (!currentExp) {
       currentExp = {
-        roleAr: titleAr || 'خبرة عملية',
-        roleEn: titleAr ? translateTextToEnglish(titleAr) : 'Work Experience',
+        roleAr: cleanGeneratedText(titleAr || 'خبرة عملية'),
+        roleEn: cleanGeneratedText(titleAr ? translateTextToEnglish(titleAr) : 'Work Experience'),
         orgAr: '',
         orgEn: '',
         start: dates && dates[0] ? dates[0].replace(/هـ?/, 'H') : '',
@@ -963,10 +981,10 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
       issuer = parts.slice(1).filter(p => !p.match(/(?:14\d{2}|20\d{2}|19\d{2})/)).join(' – ');
     }
     courseItems.push({
-      nameAr: name,
-      nameEn: translateTextToEnglish(name),
-      issuerAr: issuer,
-      issuerEn: issuer ? translateTextToEnglish(issuer) : '',
+      nameAr: cleanGeneratedText(name),
+      nameEn: cleanGeneratedText(translateTextToEnglish(name)),
+      issuerAr: cleanGeneratedText(issuer),
+      issuerEn: cleanGeneratedText(issuer ? translateTextToEnglish(issuer) : ''),
       year: yr
     });
   });
@@ -981,12 +999,12 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
 
     const parts = cleanL.split(/[,،•\n\|\/\–\-]/).map(s => cleanContentLine(s).replace(/\.+$/, '').trim()).filter(Boolean);
     parts.forEach(p => {
-      const trimmed = p.trim();
+      const trimmed = cleanGeneratedText(p.trim());
       if (trimmed && trimmed.length >= 2 && !isSeparatorLine(trimmed) && !addedSkills.has(trimmed.toLowerCase())) {
         addedSkills.add(trimmed.toLowerCase());
         skillItems.push({
           nameAr: trimmed,
-          nameEn: translateTextToEnglish(trimmed)
+          nameEn: cleanGeneratedText(translateTextToEnglish(trimmed))
         });
       }
     });
@@ -1006,10 +1024,10 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
     }
     const cleanLevel = level.replace(/\.+$/, '').trim();
     langItems.push({
-      nameAr: name,
-      nameEn: translateTextToEnglish(name),
-      levelAr: cleanLevel,
-      levelEn: translateTextToEnglish(cleanLevel)
+      nameAr: cleanGeneratedText(name),
+      nameEn: cleanGeneratedText(translateTextToEnglish(name)),
+      levelAr: cleanGeneratedText(cleanLevel),
+      levelEn: cleanGeneratedText(translateTextToEnglish(cleanLevel))
     });
   });
 
@@ -1033,18 +1051,18 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
     sourceLanguage: 'ar',
     targetLanguage: (lang === 'en' ? 'en' : (lang === 'bilingual' ? 'bilingual' : 'ar')),
     personal: {
-      nameAr: nameAr || 'الاسم الكامل',
-      nameEn: nameEn || (nameAr ? translateArabicNameToEnglish(nameAr) : 'Full Name'),
-      titleAr: titleAr || 'أخصائي',
-      titleEn: titleEn || 'Specialist',
+      nameAr: cleanGeneratedText(nameAr || 'الاسم الكامل'),
+      nameEn: cleanGeneratedText(nameEn || (nameAr ? translateArabicNameToEnglish(nameAr) : 'Full Name')),
+      titleAr: cleanGeneratedText(titleAr || 'أخصائي'),
+      titleEn: cleanGeneratedText(titleEn || 'Specialist'),
       email: email || '',
       phone: phone || '',
-      cityAr: cityAr || 'المملكة العربية السعودية',
-      cityEn: cityEn || 'Saudi Arabia',
+      cityAr: cleanGeneratedText(cityAr || 'المملكة العربية السعودية'),
+      cityEn: cleanGeneratedText(cityEn || 'Saudi Arabia'),
       linkedin: '',
       website: '',
-      nationality: nationalityAr || 'سعودي',
-      nationalityEn: nationalityEn || 'Saudi',
+      nationality: cleanGeneratedText(nationalityAr || 'سعودي'),
+      nationalityEn: cleanGeneratedText(nationalityEn || 'Saudi'),
       birthdate: '',
       photo: '',
       logo: '',
@@ -1057,8 +1075,8 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
         titleAr: 'الهدف المهني',
         titleEn: 'Career Objective',
         visible: true,
-        textAr: summaryTextAr,
-        textEn: summaryTextEn
+        textAr: cleanGeneratedText(summaryTextAr),
+        textEn: cleanGeneratedText(summaryTextEn)
       },
       {
         id: 's2',
@@ -1101,182 +1119,5 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
         items: langItems
       }
     ]
-  };
-}
-
-// 8. TRANSLATION VALIDATOR
-function validateEnglishResume(resume, sourceRaw) {
-  const errors = [];
-
-  const spaceHyphenRegex = /\bAl\s+-\s+/;
-  const lowerAlRegex = /\bAl-[a-z]{2,}\b/;
-  const phoneticWordsRegex = /\b(?:Asay|Lhwl|Frst|Wzyfyt|Atmkn|Khlalha|Twyr|Mharaty|Mjm|Astqbal|Amla|Wald|Atsfsarat|Msaadt|Tnzym|Mlfat|Mham|Ywmyt|Taaml|Mrajayn|Tqdym|Dam|Adary|Asasy|Ahtyajat|Astkhdam|Andbat|Bfaalyt|Thqyq)\b/i;
-
-  const checkText = (field, text) => {
-    if (!text) return;
-    if (spaceHyphenRegex.test(text) || lowerAlRegex.test(text) || phoneticWordsRegex.test(text)) {
-      errors.push(`Field '${field}' contains rejected phonetic transliteration artifacts: "${text.slice(0, 40)}..."`);
-    }
-    if (resume.targetLanguage !== 'ar' && /[\u0600-\u06FF]/.test(text)) {
-      errors.push(`Field '${field}' contains untranslated Arabic characters.`);
-    }
-  };
-
-  checkText('personal.nameEn', resume.personal?.nameEn);
-  checkText('personal.titleEn', resume.personal?.titleEn);
-  checkText('personal.cityEn', resume.personal?.cityEn);
-
-  (resume.sections || []).forEach(sec => {
-    checkText(`section[${sec.type}].titleEn`, sec.titleEn);
-    if (sec.textEn) checkText(`section[${sec.type}].textEn`, sec.textEn);
-    (sec.items || []).forEach((it, idx) => {
-      ['roleEn', 'orgEn', 'degreeEn', 'schoolEn', 'nameEn', 'descEn', 'levelEn', 'issuerEn'].forEach(k => {
-        if (it[k]) checkText(`section[${sec.type}].items[${idx}].${k}`, it[k]);
-      });
-    });
-  });
-
-  if (resume.personal?.email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(resume.personal.email)) {
-    errors.push('Email address format was corrupted during translation.');
-  }
-
-  if (!resume.sections || resume.sections.length < 3) {
-    errors.push('Resume is missing essential sections.');
-  }
-
-  return {
-    valid: errors.length === 0,
-    errors
-  };
-}
-
-// 9. HIGH-LEVEL RESUME TRANSLATION PIPELINE
-function translateResume(sourceResume, options = {}) {
-  const srcLang = options.sourceLanguage || 'ar';
-  const tgtLang = options.targetLanguage || 'en';
-
-  logTranslationDiagnostics({
-    sourceLanguage: srcLang,
-    targetLanguage: tgtLang,
-    pipeline: 'translateResume',
-    status: 'started'
-  });
-
-  let structured;
-  if (typeof sourceResume === 'string') {
-    const { protectedText, map } = extractProtectedFields(sourceResume);
-    structured = parseUserRawResumeText(protectedText, tgtLang);
-
-    structured.personal.email = restoreProtectedFields(structured.personal.email, map);
-    structured.personal.phone = restoreProtectedFields(structured.personal.phone, map);
-  } else {
-    structured = JSON.parse(JSON.stringify(sourceResume));
-    if (structured.personal) {
-      if (structured.personal.nameAr && (!structured.personal.nameEn || /[\u0600-\u06FF]/.test(structured.personal.nameEn))) {
-        structured.personal.nameEn = translateArabicNameToEnglish(structured.personal.nameAr);
-      }
-      if (structured.personal.titleAr && (!structured.personal.titleEn || /[\u0600-\u06FF]/.test(structured.personal.titleEn))) {
-        structured.personal.titleEn = translateTextToEnglish(structured.personal.titleAr);
-      }
-      if (structured.personal.cityAr && (!structured.personal.cityEn || /[\u0600-\u06FF]/.test(structured.personal.cityEn))) {
-        structured.personal.cityEn = translateTextToEnglish(structured.personal.cityAr);
-      }
-    }
-    (structured.sections || []).forEach(sec => {
-      if (sec.titleAr && (!sec.titleEn || /[\u0600-\u06FF]/.test(sec.titleEn))) {
-        sec.titleEn = translateTextToEnglish(sec.titleAr);
-      }
-      if (sec.textAr && (!sec.textEn || /[\u0600-\u06FF]/.test(sec.textEn))) {
-        sec.textEn = translateTextToEnglish(sec.textAr);
-      }
-      (sec.items || []).forEach(it => {
-        ['role', 'org', 'company', 'degree', 'school', 'desc', 'name', 'level', 'issuer'].forEach(k => {
-          const ar = it[k + 'Ar'] || it[k];
-          if (ar && (!it[k + 'En'] || /[\u0600-\u06FF]/.test(it[k + 'En']))) {
-            it[k + 'En'] = translateTextToEnglish(String(ar));
-          }
-        });
-      });
-    });
-  }
-
-  const validation = validateEnglishResume(structured);
-  if (!validation.valid) {
-    logTranslationDiagnostics({
-      sourceLanguage: srcLang,
-      targetLanguage: tgtLang,
-      pipeline: 'translateResume',
-      status: 'retry',
-      reason: validation.errors.join('; ')
-    });
-
-    if (structured.personal) {
-      structured.personal.nameEn = translateArabicNameToEnglish(structured.personal.nameAr);
-      structured.personal.cityEn = translateTextToEnglish(structured.personal.cityAr);
-    }
-    (structured.sections || []).forEach(sec => {
-      if (sec.textAr) sec.textEn = translateTextToEnglish(sec.textAr);
-      (sec.items || []).forEach(it => {
-        if (it.descAr) it.descEn = translateTextToEnglish(it.descAr);
-        if (it.nameAr) it.nameEn = translateTextToEnglish(it.nameAr);
-        if (it.roleAr) it.roleEn = translateTextToEnglish(it.roleAr);
-        if (it.degreeAr) it.degreeEn = translateTextToEnglish(it.degreeAr);
-        if (it.schoolAr) it.schoolEn = translateTextToEnglish(it.schoolAr);
-      });
-    });
-  }
-
-  logTranslationDiagnostics({
-    sourceLanguage: srcLang,
-    targetLanguage: tgtLang,
-    pipeline: 'translateResume',
-    status: 'success'
-  });
-
-  return structured;
-}
-
-// 10. SMART ENGINE EXPORTS & BROWSER BINDINGS
-function generateResumeFromSmartEngine(jobTitleOrText, prompt, lang = 'ar') {
-  let input = jobTitleOrText || prompt || 'أخصائي';
-  if (prompt && typeof prompt === 'string' && prompt.length > (jobTitleOrText ? jobTitleOrText.length : 0)) {
-    input = prompt;
-  }
-  const actualLang = (typeof prompt === 'string' && (prompt === 'ar' || prompt === 'en' || prompt === 'bilingual')) ? prompt : lang;
-  const result = translateResume(input, { targetLanguage: actualLang });
-  return JSON.stringify(result);
-}
-
-function handleSmartAssist(action, dataJson, resume_id) {
-  let parsed;
-  try {
-    parsed = typeof dataJson === 'string' ? JSON.parse(dataJson) : dataJson;
-  } catch {
-    parsed = JSON.parse(generateResumeFromSmartEngine('أخصائي'));
-  }
-  return JSON.stringify(parsed);
-}
-
-function generateCoverLetterFromSmartEngine(name, job, company, points, lang = 'ar') {
-  const isEn = lang === 'en';
-  if (isEn) {
-    return `Dear Hiring Manager,\n\nI am writing to express my strong interest in the position${company ? ' at ' + company : ''}. With solid professional experience in Saudi Arabia, I am confident in my ability to make an immediate impact on your team.\n\nSincerely,\n${name || 'Applicant'}`;
-  }
-  return `السادة / فريق التوظيف المحترمين،\n\nالسلام عليكم ورحمة الله وبركاته،،\n\nأتقدم إليكم بخالص الرغبة والاهتمام بالترشح للوظيفة${company ? ' في شركة ' + company : ''}. متسلحاً بخبرة عملية متقدمة ومؤهلات مهنية مناسبة.\n\nوتقبلوا فائق الاحترام والتقدير،،\n\n${name || 'المتقدم'}`;
-}
-
-if (typeof window !== 'undefined') {
-  window.parseUserRawResumeText = parseUserRawResumeText;
-  window.classifySectionHeading = classifySectionHeading;
-  window.translateArabicNameToEnglish = translateArabicNameToEnglish;
-  window.translateTextToEnglish = translateTextToEnglish;
-  window.translateResume = translateResume;
-  window.validateEnglishResume = validateEnglishResume;
-
-  window.smartAIEngine = {
-    generateResumeFromSmartEngine,
-    handleSmartAssist,
-    generateCoverLetterFromSmartEngine,
-    translateResume
   };
 }
