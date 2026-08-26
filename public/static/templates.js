@@ -729,7 +729,7 @@ function renderTemplate(templateId, data, cust, language) {
     `).join('');
 
     return `
-      <div class="${cls} cv-tinted-cards" dir="${dir}" ${styleAttr}>
+      <div class="${cls} cv-tinted-cards" data-pdf-root="true" dir="${dir}" ${styleAttr}>
         <div class="cv-inner">
           ${renderHeader(tpl, data, cust, lang)}
           ${topMetricsHtml}
@@ -924,7 +924,7 @@ function renderTemplate(templateId, data, cust, language) {
     }).join('');
 
     return `
-      <div class="${cls} cv-merged-bilingual-page" dir="rtl" ${styleAttr}>
+      <div class="${cls} cv-merged-bilingual-page" data-pdf-root="true" dir="rtl" ${styleAttr}>
         <div class="cv-inner" style="padding:var(--cv-margin, 10px 16px);width:100%;box-sizing:border-box;">
           ${headerHtml}
           <div class="cv-merged-sections-wrap" style="width:100%;box-sizing:border-box;">
@@ -977,7 +977,7 @@ function renderTemplate(templateId, data, cust, language) {
     `).join('');
 
     return `
-      <div class="${cls} cv-bilingual-split-page" dir="rtl" ${styleAttr}>
+      <div class="${cls} cv-bilingual-split-page" data-pdf-root="true" dir="rtl" ${styleAttr}>
         <div class="cv-inner">
           ${headerHtml}
           <div class="bilingual-container" dir="rtl" style="display:table; width:100%; table-layout:fixed;">
@@ -1096,7 +1096,7 @@ function renderTemplate(templateId, data, cust, language) {
     }
 
     return `
-      <div class="${cls} cv-canva-ribbon-page" dir="${dir}" ${styleAttr}>
+      <div class="${cls} cv-canva-ribbon-page" data-pdf-root="true" dir="${dir}" ${styleAttr}>
         <div class="cv-inner" style="padding:28px 36px;">
           <!-- Top Header -->
           <div style="text-align:center;margin-bottom:14px;">
@@ -1182,7 +1182,7 @@ function renderTemplate(templateId, data, cust, language) {
     }).join('');
 
     return `
-      <div class="${cls} cv-canva-spine-page" dir="${dir}" style="${vars.join(';')};position:relative;overflow:hidden;background:#ffffff;">
+      <div class="${cls} cv-canva-spine-page" data-pdf-root="true" dir="${dir}" style="${vars.join(';')};position:relative;overflow:hidden;background:#ffffff;">
         <!-- Rightmost Side Accent Stripe -->
         <div style="position:absolute;${dir === 'rtl' ? 'right:0;' : 'left:0;'}top:0;bottom:0;width:34px;background:var(--cv-color);z-index:1;"></div>
 
@@ -1327,7 +1327,7 @@ function renderTemplate(templateId, data, cust, language) {
     }).join('');
 
     return `
-      <div class="${cls} cv-canva-framed-beige-page" dir="${dir}" style="${vars.join(';')};background:#f6ede4!important;color:#000;padding:var(--cv-margin, 20px 24px);">
+      <div class="${cls} cv-canva-framed-beige-page" data-pdf-root="true" dir="${dir}" style="${vars.join(';')};background:#f6ede4!important;color:#000;padding:var(--cv-margin, 20px 24px);">
         <!-- Top Header Box -->
         <div style="border:2px solid #000000;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;background:transparent;box-sizing:border-box;">
           <!-- Left: 2x2 Contact Info Grid -->
@@ -1462,7 +1462,7 @@ function renderTemplate(templateId, data, cust, language) {
     }).join('');
 
     return `
-      <div class="${cls} cv-canva-sage-page" dir="${dir}" style="${vars.join(';')};background:#ffffff!important;color:#0f172a;padding:0 0 20px 0;">
+      <div class="${cls} cv-canva-sage-page" data-pdf-root="true" dir="${dir}" style="${vars.join(';')};background:#ffffff!important;color:#0f172a;padding:0 0 20px 0;">
         <!-- Top Solid Header Banner -->
         <div style="background:#4d5b53;color:#ffffff;padding:18px 24px 14px;margin-bottom:12px;">
           <div style="text-align:${dir === 'rtl' ? 'right' : 'left'};margin-bottom:8px;">
@@ -1515,7 +1515,7 @@ function renderTemplate(templateId, data, cust, language) {
     `).join('');
 
     return `
-      <div class="${cls} cv-canva-page" dir="${dir}" ${styleAttr}>
+      <div class="${cls} cv-canva-page" data-pdf-root="true" dir="${dir}" ${styleAttr}>
         ${headerHtml}
         <div class="cv-inner" style="padding:0 24px 24px">
           ${secCards}
@@ -1537,7 +1537,7 @@ function renderTemplate(templateId, data, cust, language) {
     const jt = lang === 'en' ? (tr.en || tr.ar) : (tr.ar || tr.en);
     const hasTitle = Boolean(tr.ar || tr.en);
     const jtHtml = hasTitle ? `<div class="cv-jobtitle">${tplEsc(jt || '')}</div>` : '';
-    return `<div class="${cls}" dir="${dir}" ${styleAttr}>
+    return `<div class="${cls}" data-pdf-root="true" dir="${dir}" ${styleAttr}>
       <div class="cv-sidebar-wrap">
         <aside class="cv-side">
           ${photo}
@@ -1551,10 +1551,10 @@ function renderTemplate(templateId, data, cust, language) {
   }
 
   if (tpl.header === 'band') {
-    return `<div class="${cls}" dir="${dir}" ${styleAttr}>${renderHeader(tpl, data, cust, lang)}<div class="cv-inner" style="padding-top:24px">${sections.map(secHtml).join('')}${sig}</div>${qr}</div>`;
+    return `<div class="${cls}" data-pdf-root="true" dir="${dir}" ${styleAttr}>${renderHeader(tpl, data, cust, lang)}<div class="cv-inner" style="padding-top:24px">${sections.map(secHtml).join('')}${sig}</div>${qr}</div>`;
   }
 
-  return `<div class="${cls}" dir="${dir}" ${styleAttr}><div class="cv-inner">${renderHeader(tpl, data, cust, lang)}${sections.map(secHtml).join('')}${sig}</div>${qr}</div>`;
+  return `<div class="${cls}" data-pdf-root="true" dir="${dir}" ${styleAttr}><div class="cv-inner">${renderHeader(tpl, data, cust, lang)}${sections.map(secHtml).join('')}${sig}</div>${qr}</div>`;
 }
 
 function defaultResumeData() {

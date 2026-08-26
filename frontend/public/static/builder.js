@@ -1641,14 +1641,45 @@ async function generatePdf(forPrint = false) {
 
   toast('جاري تصدير ملف الـ PDF بنصوص حقيقية عبر السيرفر... 🚀', 'info');
 
-  // 1. Get HTML of the main CV A4 container
+  // 1. Get HTML of the main CV A4 container with verified root element selection
   const previewWrap = document.getElementById('b-preview-wrap');
-  const cvEl = previewWrap ? (previewWrap.querySelector('.cv-page, .cv-merged-bilingual-page, [class*="cv-"]') || previewWrap.firstElementChild) : null;
-  const containerHtml = cvEl ? cvEl.outerHTML : renderTemplate(tpl, B.data, cust, lang);
+  const cvEl = document.querySelector('#b-preview-wrap [data-pdf-root="true"]')
+    || document.querySelector('#b-preview-wrap > .cv-page, #b-preview-wrap > .cv-merged-bilingual-page')
+    || (previewWrap ? previewWrap.firstElementChild : null);
 
-  // 2. Collect all active Tailwind and CSS stylesheets
+  if (!cvEl) {
+    toast('لم يتم العثور على عنصر السيرة الذاتية للتصدير', 'err');
+    return;
+  }
+
+  const previewTextLen = (previewWrap ? previewWrap.innerText : '').trim().length;
+  const extractedTextLen = (cvEl.innerText || '').trim().length;
+
+  console.log('[PDF Export Diagnosis]', {
+    selectedTag: cvEl.tagName,
+    className: cvEl.className,
+    dataPdfRoot: cvEl.getAttribute('data-pdf-root'),
+    childrenCount: cvEl.children.length,
+    innerTextLength: extractedTextLen,
+    outerHtmlLength: cvEl.outerHTML.length,
+    previewTextLength: previewTextLen
+  });
+
+  if (previewTextLen > 50 && extractedTextLen < (previewTextLen * 0.5)) {
+    console.error('Extracted root element text is much shorter than preview wrap!', { extractedTextLen, previewTextLen });
+    toast('تنبيه: محتوى السيرة غير مكتمل، يرجى الانتظار ثانية ثم إعادة المحاولة', 'warn');
+  }
+
+  const containerHtml = cvEl.outerHTML;
+
+  // 2. Collect all active Tailwind and CSS stylesheets with base href
   const stylesArr = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
-    .map(el => el.outerHTML)
+    .map(el => {
+      if (el.tagName.toLowerCase() === 'link' && el.href) {
+        return `<link rel="stylesheet" href="${el.href}">`;
+      }
+      return el.outerHTML;
+    })
     .join('\n');
 
   // 3. Assemble complete formatted HTML
@@ -1656,34 +1687,45 @@ async function generatePdf(forPrint = false) {
 <html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}">
 <head>
   <meta charset="utf-8">
+  <base href="${window.location.origin}/">
   <meta name="viewport" content="width=794, initial-scale=1">
   <title>${bEsc(candName)}</title>
   ${stylesArr}
   <style>
-    * {
-      box-sizing: border-box !important;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-      color-adjust: exact !important;
-    }
     @page {
       size: A4 portrait;
-      margin: 0 !important;
+      margin: 0;
     }
     html, body {
+      width: 210mm;
+      min-width: 210mm;
       margin: 0 !important;
       padding: 0 !important;
+      overflow: visible !important;
       background: #ffffff !important;
       color: #0f172a !important;
       font-family: 'Cairo', 'Inter', sans-serif;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
     }
-    .cv-page, .cv-merged-bilingual-page, [class*="cv-"] {
+    [data-pdf-root="true"], .cv-page, .cv-merged-bilingual-page {
       width: 210mm !important;
       min-height: 297mm !important;
-      margin: 0 auto !important;
+      height: auto !important;
+      max-height: none !important;
+      margin: 0 !important;
+      overflow: visible !important;
+      transform: none !important;
       box-shadow: none !important;
       border: none !important;
-      transform: none !important;
+    }
+    @media print {
+      .no-print, .editor-toolbar, .preview-controls, button, textarea, input {
+        display: none !important;
+      }
+      .cv-section, .cv-item, .cv-merged-section-block {
+        break-inside: avoid;
+      }
     }
   </style>
 </head>

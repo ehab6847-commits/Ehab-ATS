@@ -49,13 +49,19 @@ function getStylesCss(): string {
   return cachedStylesCss
 }
 
-export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
+let browserInstance: puppeteer.Browser | null = null
+
+async function getBrowser(): Promise<puppeteer.Browser> {
+  if (browserInstance && browserInstance.connected) {
+    return browserInstance
+  }
+
   const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH ||
     (process.platform === 'win32'
       ? (process.env['PROGRAMFILES'] ? `${process.env['PROGRAMFILES']}\\Google\\Chrome\\Application\\chrome.exe` : 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe')
       : '/usr/bin/chromium')
 
-  const browser = await puppeteer.launch({
+  browserInstance = await puppeteer.launch({
     headless: true,
     executablePath,
     args: [
@@ -67,11 +73,28 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
     ]
   })
 
+  browserInstance.on('disconnected', () => {
+    browserInstance = null
+  })
+
+  return browserInstance
+}
+
+export async function closeBrowser(): Promise<void> {
+  if (browserInstance) {
+    await browserInstance.close()
+    browserInstance = null
+  }
+}
+
+export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
+  const browser = await getBrowser()
+  const page = await browser.newPage()
+
   try {
-    const page = await browser.newPage()
     await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 2 })
 
-    // 1. Inject complete CSS and Google Fonts stylesheets directly inside HTML
+    // 1. Inject complete CSS directly inside HTML
     const templatesCss = getTemplatesCss()
     const stylesCss = getStylesCss()
 
@@ -80,38 +103,34 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
         ${stylesCss}
         ${templatesCss}
         
-        * {
-          box-sizing: border-box !important;
-          -webkit-print-color-adjust: exact !important;
-          print-color-adjust: exact !important;
-          color-adjust: exact !important;
-        }
-
         @page {
           size: A4 portrait;
-          margin: 0 !important;
+          margin: 0;
         }
 
         html, body {
+          width: 210mm;
+          min-width: 210mm;
           margin: 0 !important;
           padding: 0 !important;
+          overflow: visible !important;
           background: #ffffff !important;
           color: #0f172a !important;
           font-family: 'Cairo', 'Inter', 'Tajawal', sans-serif;
-          width: 210mm !important;
-          min-height: 297mm !important;
-          overflow: visible !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
         }
 
-        .cv-page, .cv-merged-bilingual-page, [class*="cv-"] {
+        [data-pdf-root="true"], .cv-page, .cv-merged-bilingual-page {
           width: 210mm !important;
           min-height: 297mm !important;
-          box-sizing: border-box !important;
+          height: auto !important;
+          max-height: none !important;
+          margin: 0 !important;
           overflow: visible !important;
-          margin: 0 auto !important;
+          transform: none !important;
           box-shadow: none !important;
           border: none !important;
-          transform: none !important;
         }
 
         .cv-contact, .cv-merged-contact-box {
@@ -126,6 +145,15 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
           display: inline-flex !important;
           align-items: center !important;
           white-space: nowrap !important;
+        }
+
+        @media print {
+          .no-print, .editor-toolbar, .preview-controls, button, textarea, input {
+            display: none !important;
+          }
+          .cv-section, .cv-item, .cv-merged-section-block {
+            break-inside: avoid;
+          }
         }
       </style>
     `
@@ -142,14 +170,13 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
       fullHtml = inlineOverrides + fullHtml
     }
 
-    // 2. Set content with networkidle0
-    try {
-      await page.setContent(fullHtml, { waitUntil: 'networkidle0', timeout: 12000 })
-    } catch {
-      await page.setContent(fullHtml, { waitUntil: 'domcontentloaded', timeout: 12000 })
-    }
+    // 2. Set content with domcontentloaded & 30s timeout
+    await page.setContent(fullHtml, {
+      waitUntil: 'domcontentloaded',
+      timeout: 30000
+    })
 
-    // 3. Emulate screen media type
+    // 3. Emulate screen media type to preserve exact preview styling
     await page.emulateMediaType('screen')
 
     // 4. Ensure fonts are fully loaded
@@ -157,25 +184,39 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
       await page.evaluateHandle('document.fonts.ready')
     } catch {}
 
-    // 5. Short confirmation delay for DOM layout
-    await new Promise(resolve => setTimeout(resolve, 300))
+    // 5. Ensure all images are loaded and decoded, then force layout recalculation
+    await page.evaluate(async () => {
+      const images = Array.from(document.images)
+      await Promise.all(images.map(async (img) => {
+        if (!img.complete) {
+          await new Promise<void>((resolve) => {
+            img.addEventListener('load', () => resolve(), { once: true })
+            img.addEventListener('error', () => resolve(), { once: true })
+          })
+        }
+        if (img.decode) {
+          try { await img.decode() } catch {}
+        }
+      }))
+      void document.body.offsetHeight
+    })
 
-    // 6. Generate EXACT 1-Page Vector PDF
+    // 6. Generate True Vector PDF
     const pdfBuffer = await page.pdf({
       format: 'A4',
-      pageRanges: '1',
       printBackground: true,
       preferCSSPageSize: true,
+      displayHeaderFooter: false,
       margin: {
-        top: '0px',
-        right: '0px',
-        bottom: '0px',
-        left: '0px'
+        top: '0mm',
+        right: '0mm',
+        bottom: '0mm',
+        left: '0mm'
       }
     })
 
     return new Uint8Array(pdfBuffer)
   } finally {
-    await browser.close()
+    await page.close()
   }
 }
