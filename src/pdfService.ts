@@ -28,6 +28,27 @@ function getTemplatesCss(): string {
   return cachedTemplatesCss
 }
 
+let cachedStylesCss = ''
+function getStylesCss(): string {
+  if (cachedStylesCss) return cachedStylesCss
+  try {
+    const candidates = [
+      path.join(process.cwd(), 'public', 'static', 'styles.css'),
+      path.join(process.cwd(), 'dist', 'static', 'styles.css'),
+      path.join(__dirname, '..', 'public', 'static', 'styles.css')
+    ]
+    for (const p of candidates) {
+      if (fs.existsSync(p)) {
+        cachedStylesCss = fs.readFileSync(p, 'utf-8')
+        break
+      }
+    }
+  } catch (err) {
+    console.error('Failed to read styles.css:', err)
+  }
+  return cachedStylesCss
+}
+
 export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
   const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH ||
     (process.platform === 'win32'
@@ -50,61 +71,98 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
     const page = await browser.newPage()
     await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 2 })
 
-    // Inline templates.css and robust fonts directly into HTML
+    // 1. Inject complete CSS and Google Fonts stylesheets directly inside HTML
     const templatesCss = getTemplatesCss()
-    let processedHtml = html
-    if (templatesCss) {
-      processedHtml = processedHtml.replace(
-        /<link[^>]*href=["'][^"']*templates\.css[^"']*["'][^>]*>/gi,
-        `<style>${templatesCss}</style>`
-      )
-      if (!processedHtml.includes(templatesCss.slice(0, 40))) {
-        processedHtml = processedHtml.replace('</head>', `<style>${templatesCss}</style></head>`)
-      }
+    const stylesCss = getStylesCss()
+
+    const requiredStyles = `
+      <style>
+        ${stylesCss}
+        ${templatesCss}
+        
+        * {
+          box-sizing: border-box !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+          color-adjust: exact !important;
+        }
+
+        @page {
+          size: A4 portrait;
+          margin: 0 !important;
+        }
+
+        html, body {
+          margin: 0 !important;
+          padding: 0 !important;
+          background: #ffffff !important;
+          color: #0f172a !important;
+          font-family: 'Cairo', 'Inter', 'Tajawal', sans-serif;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+
+        .cv-page, .cv-merged-bilingual-page, #cv-paper, [class*="cv-page"], body > div {
+          width: 210mm !important;
+          min-height: 297mm !important;
+          box-sizing: border-box !important;
+          overflow: hidden !important;
+          margin: 0 auto !important;
+        }
+
+        .cv-contact, .cv-merged-contact-box {
+          display: flex !important;
+          flex-direction: row !important;
+          flex-wrap: nowrap !important;
+          justify-content: space-around !important;
+          align-items: center !important;
+        }
+
+        .cv-contact span, .cv-contact a, .cv-merged-contact-box span, .cv-merged-contact-box a {
+          display: inline-flex !important;
+          align-items: center !important;
+          white-space: nowrap !important;
+        }
+
+        .cv-section, .cv-item, .cv-merged-section-block {
+          break-inside: avoid !important;
+          page-break-inside: avoid !important;
+        }
+      </style>
+    `
+
+    let fullHtml = html
+    if (!fullHtml.includes('<!DOCTYPE html>')) {
+      fullHtml = `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"></head><body>${fullHtml}</body></html>`
     }
 
-    // Set full HTML content with domcontentloaded
-    await page.setContent(processedHtml, {
-      waitUntil: 'domcontentloaded',
-      timeout: 15000
-    })
+    // Insert stylesheets before </head>
+    if (fullHtml.includes('</head>')) {
+      fullHtml = fullHtml.replace('</head>', `${requiredStyles}</head>`)
+    } else {
+      fullHtml = requiredStyles + fullHtml
+    }
 
-    // Emulate screen media to ensure exact preview matching without print degradation
+    // 2. Set content with networkidle0
+    try {
+      await page.setContent(fullHtml, { waitUntil: 'networkidle0', timeout: 12000 })
+    } catch {
+      await page.setContent(fullHtml, { waitUntil: 'domcontentloaded', timeout: 12000 })
+    }
+
+    // 3. Emulate screen media type
     await page.emulateMediaType('screen')
 
-    // Ensure all Arabic fonts are loaded and enforce strict single page dimensions
+    // 4. Ensure fonts are fully loaded
     try {
-      await page.evaluate(async () => {
-        if (document.fonts && document.fonts.ready) {
-          await document.fonts.ready;
-        }
-
-        // Smart single-page fit auto-scaler
-        const pageEl = document.querySelector('.cv-page, .cv-merged-bilingual-page, body > div') as HTMLElement | null;
-        if (pageEl) {
-          pageEl.style.margin = '0 auto';
-          pageEl.style.boxSizing = 'border-box';
-          const scrollH = pageEl.scrollHeight || document.body.scrollHeight;
-          if (scrollH > 1122) {
-            const scaleFactor = Math.max(0.82, 1118 / scrollH);
-            pageEl.style.transform = `scale(${scaleFactor})`;
-            pageEl.style.transformOrigin = 'top center';
-          }
-        }
-      });
+      await page.evaluateHandle('document.fonts.ready')
     } catch {}
 
-    // Generate Vector ATS-Compliant PDF with exact A4 dimensions strictly on 1 page
+    // 5. Generate Vector ATS-Compliant PDF with exact A4 settings
     const pdfBuffer = await page.pdf({
       format: 'A4',
-      pageRanges: '1',
       printBackground: true,
-      margin: {
-        top: '0px',
-        right: '0px',
-        bottom: '0px',
-        left: '0px'
-      },
+      margin: { top: '0px', right: '0px', bottom: '0px', left: '0px' },
       preferCSSPageSize: true
     })
 

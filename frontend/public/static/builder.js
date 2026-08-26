@@ -1220,7 +1220,7 @@ function bExportMenu() {
 
     <!-- 2. Quick Print & WhatsApp Action Grid -->
     <div class="grid grid-cols-2 gap-2.5 mb-4">
-      <button class="glass p-3 rounded-xl border border-sky-500/40 hover:border-sky-400 hover:bg-slate-800/80 text-right transition-all flex items-center gap-3" onclick="closeModal(); printInCleanA4Iframe()">
+      <button class="glass p-3 rounded-xl border border-sky-500/40 hover:border-sky-400 hover:bg-slate-800/80 text-right transition-all flex items-center gap-3" onclick="closeModal(); exportVectorPdf(true)">
         <div class="w-9 h-9 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center text-base shrink-0"><i class="fas fa-print"></i></div>
         <div class="min-w-0">
           <div class="font-bold text-xs text-white truncate">طباعة A4 فورية</div>
@@ -1629,7 +1629,7 @@ async function printInCleanA4Iframe() {
   }
 }
 
-async function exportVectorPdf() {
+async function exportVectorPdf(forPrint = false) {
   if (!B || !B.data) return toast('لا توجد سيرة مفتوحة', 'err');
   
   const p = (B && B.data && B.data.personal) || {};
@@ -1639,7 +1639,7 @@ async function exportVectorPdf() {
   const lang = (B && B.resume && B.resume.language) || 'ar';
   const cust = B.cust || {};
 
-  toast('جاري معالجة وتصدير ملف الـ PDF بنصوص حقيقية 100% (صفحة واحدة A4)... 🚀', 'info');
+  toast('جاري معالجة وتصدير ملف الـ PDF بنصوص حقيقية 100% عبر السيرفر... 🚀', 'info');
 
   const wrapEl = document.getElementById('b-preview-wrap');
   const cvHtml = (wrapEl && wrapEl.firstElementChild) ? wrapEl.innerHTML : renderTemplate(tpl, B.data, cust, lang);
@@ -1664,7 +1664,7 @@ async function exportVectorPdf() {
     }
     @page {
       size: A4 portrait;
-      margin: 0;
+      margin: 0 !important;
     }
     html, body {
       margin: 0 !important;
@@ -1679,16 +1679,13 @@ async function exportVectorPdf() {
       font-family: 'Cairo', 'Inter', sans-serif;
     }
     .cv-page, .cv-merged-bilingual-page, [class*="cv-"] {
-      width: 794px !important;
-      max-height: 1122px !important;
+      width: 210mm !important;
+      min-height: 297mm !important;
       margin: 0 auto !important;
       box-shadow: none !important;
       border: none !important;
+      box-sizing: border-box !important;
       overflow: hidden !important;
-      page-break-after: avoid !important;
-      page-break-inside: avoid !important;
-      break-after: avoid !important;
-      break-inside: avoid !important;
     }
     .cv-contact, .cv-merged-contact-box {
       display: flex !important;
@@ -1701,10 +1698,6 @@ async function exportVectorPdf() {
       display: inline-flex !important;
       align-items: center !important;
       white-space: nowrap !important;
-    }
-    .cv-section, .cv-item, .cv-merged-section-block {
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
     }
   </style>
 </head>
@@ -1731,19 +1724,28 @@ async function exportVectorPdf() {
 
     const blob = await response.blob();
     const blobUrl = window.URL.createObjectURL(blob);
+
+    if (forPrint) {
+      const printWin = window.open(blobUrl, '_blank');
+      if (printWin) {
+        printWin.focus();
+        toast('تم فتح ملف الـ PDF القياسي للطباعة الفورية 🖨️');
+        return;
+      }
+    }
+
     const link = document.createElement('a');
     link.href = blobUrl;
     link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 10000);
+    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 15000);
 
     toast('تم تنزيل ملف الـ PDF بنصوص حقيقية 100% بنجاح ✅');
   } catch (err) {
-    console.warn('Backend Puppeteer PDF export error, falling back to clean Vector Print:', err);
-    toast('جاري فتح نافذة الحفظ/الطباعة بصيغة PDF عالية الدقة... 🖨️');
-    printInCleanA4Iframe();
+    console.error('Backend Puppeteer PDF export error:', err);
+    toast('تعذر التصدير من الخادم: ' + err.message, 'err');
   }
 }
 
