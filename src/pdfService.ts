@@ -12,9 +12,9 @@ function getTemplatesCss(): string {
   if (cachedTemplatesCss) return cachedTemplatesCss
   try {
     const candidates = [
-      path.join(process.cwd(), 'public', 'static', 'templates.css'),
-      path.join(process.cwd(), 'dist', 'static', 'templates.css'),
-      path.join(__dirname, '..', 'public', 'static', 'templates.css')
+      path.resolve(process.cwd(), 'public', 'static', 'templates.css'),
+      path.resolve(process.cwd(), 'dist', 'static', 'templates.css'),
+      path.resolve(process.cwd(), 'frontend', 'public', 'static', 'templates.css')
     ]
     for (const p of candidates) {
       if (fs.existsSync(p)) {
@@ -33,9 +33,9 @@ function getStylesCss(): string {
   if (cachedStylesCss) return cachedStylesCss
   try {
     const candidates = [
-      path.join(process.cwd(), 'public', 'static', 'styles.css'),
-      path.join(process.cwd(), 'dist', 'static', 'styles.css'),
-      path.join(__dirname, '..', 'public', 'static', 'styles.css')
+      path.resolve(process.cwd(), 'public', 'static', 'styles.css'),
+      path.resolve(process.cwd(), 'dist', 'static', 'styles.css'),
+      path.resolve(process.cwd(), 'frontend', 'public', 'static', 'styles.css')
     ]
     for (const p of candidates) {
       if (fs.existsSync(p)) {
@@ -102,7 +102,7 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
           print-color-adjust: exact !important;
         }
 
-        .cv-page, .cv-merged-bilingual-page, #cv-paper, [class*="cv-page"], body > div {
+        .cv-page, .cv-merged-bilingual-page, #cv-paper, [class*="cv-page"] {
           width: 210mm !important;
           min-height: 297mm !important;
           box-sizing: border-box !important;

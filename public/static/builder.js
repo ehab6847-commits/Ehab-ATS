@@ -1641,8 +1641,7 @@ async function exportVectorPdf(forPrint = false) {
 
   toast('جاري معالجة وتصدير ملف الـ PDF بنصوص حقيقية 100% عبر السيرفر... 🚀', 'info');
 
-  const wrapEl = document.getElementById('b-preview-wrap');
-  const cvHtml = (wrapEl && wrapEl.firstElementChild) ? wrapEl.innerHTML : renderTemplate(tpl, B.data, cust, lang);
+  const cvHtml = renderTemplate(tpl, B.data, cust, lang);
 
   const fullHtml = `<!DOCTYPE html>
 <html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}">
