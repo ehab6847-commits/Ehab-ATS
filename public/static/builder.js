@@ -78,55 +78,58 @@ function renderBuilder() {
 
   document.getElementById('root').innerHTML = `
   <div dir="rtl" class="min-h-screen flex flex-col">
-    <header class="glass-strong sticky top-0 z-30 flex items-center gap-2 px-3 py-2 flex-wrap" style="min-height:58px">
-      <button class="btn-ghost !px-3" onclick="exitBuilder()" title="رجوع"><i class="fas fa-arrow-right"></i></button>
-      <input id="b-title" class="input-field !py-1.5 !w-44 md:!w-56 font-bold text-sm" value="${bEsc(r.title)}" onchange="bSet('title', this.value)">
+    <header class="glass-strong sticky top-0 z-30 flex items-center justify-between gap-1.5 px-2.5 py-1.5 flex-wrap" style="min-height:52px">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button class="btn-ghost !px-2.5 !py-1.5 text-xs" onclick="exitBuilder()" title="رجوع"><i class="fas fa-arrow-right"></i></button>
+        <input id="b-title" class="input-field !py-1 !px-2 w-32 sm:w-44 md:w-56 font-bold text-xs sm:text-sm truncate" value="${bEsc(r.title)}" onchange="bSet('title', this.value)">
+      </div>
       
-      <select id="b-lang" class="input-field !py-1.5 !w-auto text-xs" onchange="bSet('language', this.value)">
-        <option value="ar" ${r.language === 'ar' ? 'selected' : ''}>عربي</option>
-        <option value="en" ${r.language === 'en' ? 'selected' : ''}>English</option>
-        <option value="bilingual" ${r.language === 'bilingual' ? 'selected' : ''}>ثنائي اللغة (عمودين / شقين)</option>
-      </select>
-      
-      <select id="b-tpl" class="input-field !py-1.5 !w-auto text-xs font-semibold" onchange="bSet('template', this.value)">${tplOpts}</select>
-      
-      <!-- Quick Font Family Selectors (20 Arabic & 15 English) -->
-      ${!isEnOnly ? `
-      <select id="b-font-ar" class="input-field !py-1.5 !w-auto text-xs" onchange="bCust('fontAr', this.value)" title="نوع الخط العربي (20 خط)">
-        ${fontOptsAr}
-      </select>` : ''}
+      <!-- Desktop-only controls (hidden on mobile to keep header clean and single-row) -->
+      <div class="hidden lg:flex items-center gap-1.5">
+        <select id="b-lang" class="input-field !py-1 !px-2 !w-auto text-xs" onchange="bSet('language', this.value)">
+          <option value="ar" ${r.language === 'ar' ? 'selected' : ''}>عربي</option>
+          <option value="en" ${r.language === 'en' ? 'selected' : ''}>English</option>
+          <option value="bilingual" ${r.language === 'bilingual' ? 'selected' : ''}>ثنائي اللغة</option>
+        </select>
+        
+        <select id="b-tpl" class="input-field !py-1 !px-2 !w-auto text-xs font-semibold" onchange="bSet('template', this.value)">${tplOpts}</select>
+        
+        ${!isEnOnly ? `
+        <select id="b-font-ar" class="input-field !py-1 !px-2 !w-auto text-xs" onchange="bCust('fontAr', this.value)" title="نوع الخط العربي (20 خط)">
+          ${fontOptsAr}
+        </select>` : ''}
 
-      ${(isEnOnly || isBilingual) ? `
-      <select id="b-font-en" class="input-field !py-1.5 !w-auto text-xs" onchange="bCust('fontEn', this.value)" title="نوع الخط الإنجليزي (15 خط)">
-        ${fontOptsEn}
-      </select>` : ''}
+        ${(isEnOnly || isBilingual) ? `
+        <select id="b-font-en" class="input-field !py-1 !px-2 !w-auto text-xs" onchange="bCust('fontEn', this.value)" title="نوع الخط الإنجليزي (15 خط)">
+          ${fontOptsEn}
+        </select>` : ''}
 
-      <!-- Quick Font Size Controls -->
-      <div class="flex items-center gap-1 glass px-2 py-1 rounded-lg">
-        <button class="mini-btn" onclick="bChangeFontSize(-1)" title="تصغير الخط"><i class="fas fa-minus text-xs"></i></button>
-        <span class="text-xs font-bold w-6 text-center" id="b-fs-label">${c.fontSize || 14}</span>
-        <button class="mini-btn" onclick="bChangeFontSize(1)" title="تكبير الخط"><i class="fas fa-plus text-xs"></i></button>
+        <!-- Quick Font Size Controls -->
+        <div class="flex items-center gap-1 glass px-1.5 py-0.5 rounded-lg">
+          <button class="mini-btn !py-0.5 !px-1.5" onclick="bChangeFontSize(-1)" title="تصغير الخط"><i class="fas fa-minus text-[10px]"></i></button>
+          <span class="text-xs font-bold w-5 text-center" id="b-fs-label">${c.fontSize || 14}</span>
+          <button class="mini-btn !py-0.5 !px-1.5" onclick="bChangeFontSize(1)" title="تكبير الخط"><i class="fas fa-plus text-[10px]"></i></button>
+        </div>
       </div>
 
-      <div class="mr-auto flex items-center gap-1.5 flex-wrap">
-        <span id="b-save-ind" class="text-xs text-slate-400 font-semibold flex items-center gap-1"><i class="fas fa-check text-emerald-400"></i> محفوظ</span>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span id="b-save-ind" class="text-[11px] text-slate-400 font-semibold hidden sm:flex items-center gap-1"><i class="fas fa-check text-emerald-400"></i> محفوظ</span>
         
-        <button class="btn-primary !bg-gradient-to-r !from-purple-600 !to-indigo-600 !py-1.5 !px-3 text-xs shadow-md font-bold" onclick="bOneShotAIModal()" title="توليد وتنسيق السيرة من نص خام"><i class="fas fa-wand-magic-sparkles text-amber-300 ml-1"></i>توليد من نص</button>
-        <button class="btn-ghost !py-1.5 !px-2 text-xs" onclick="bVersionsModal()" title="سجل الإصدارات"><i class="fas fa-clock-rotate-left"></i></button>
-        <button class="btn-ghost !py-1.5 !px-2.5 text-xs font-bold text-violet-300 border border-violet-500/30 hover:!bg-violet-950/40" onclick="bAIModal()" title="مساعد الذكاء الاصطناعي الشامل"><i class="fas fa-wand-magic-sparkles text-violet-400 ml-1"></i>AI</button>
+        <button class="btn-primary !bg-gradient-to-r !from-purple-600 !to-indigo-600 !py-1 !px-2.5 text-xs shadow-md font-bold" onclick="bOneShotAIModal()" title="توليد وتنسيق السيرة من نص خام"><i class="fas fa-wand-magic-sparkles text-amber-300 ml-1"></i><span class="hidden sm:inline">توليد من نص</span><span class="sm:hidden">توليد</span></button>
+        <button class="btn-ghost !py-1 !px-2 text-xs font-bold text-violet-300 border border-violet-500/30 hover:!bg-violet-950/40" onclick="bAIModal()" title="مساعد الذكاء الاصطناعي الشامل"><i class="fas fa-wand-magic-sparkles text-violet-400 ml-1"></i>AI</button>
         
         <!-- Primary Unified Export Button -->
-        <button class="btn-primary !bg-gradient-to-r !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 !py-1.5 !px-3.5 text-xs font-bold shadow-lg flex items-center gap-1.5 text-white" onclick="bExportMenu()" title="تصدير السيرة الذاتية (PDF نصوص حقيقية 100%، طباعة A4، مشاركة واتساب)"><i class="fas fa-file-export text-amber-300"></i><span>تصدير 🚀</span></button>
+        <button class="btn-primary !bg-gradient-to-r !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 !py-1 !px-3 text-xs font-bold shadow-lg flex items-center gap-1 text-white" onclick="bExportMenu()" title="تصدير السيرة الذاتية (PDF نصوص حقيقية 100%، طباعة A4، مشاركة واتساب)"><i class="fas fa-file-export text-amber-300"></i><span>تصدير 🚀</span></button>
 
-        <button class="btn-primary !py-1.5 !px-3.5 text-xs font-bold shadow-md" onclick="bSave(true)"><i class="fas fa-save ml-1"></i>حفظ</button>
+        <button class="btn-primary !py-1 !px-3 text-xs font-bold shadow-md" onclick="bSave(true)"><i class="fas fa-save ml-1"></i>حفظ</button>
       </div>
     </header>
     
     <!-- Mobile View Switcher Tab Bar -->
-    <div class="md:hidden flex items-center justify-between p-2 bg-slate-900 border-b border-slate-700/60 sticky top-[58px] z-20 gap-2">
-      <button id="b-tab-form" class="btn-primary !py-1.5 !px-3 text-xs font-bold shadow-md flex-1 !bg-indigo-600 text-white" onclick="bSwitchMobileTab('form')"><i class="fas fa-pen-to-square ml-1"></i>تعديل</button>
-      <button id="b-tab-preview" class="btn-ghost !py-1.5 !px-3 text-xs font-bold flex-1 text-slate-300 border border-slate-700" onclick="bSwitchMobileTab('preview')"><i class="fas fa-eye ml-1 text-sky-400"></i>معاينة</button>
-      <button class="btn-primary !py-1.5 !px-3.5 text-xs font-bold !bg-gradient-to-r !from-emerald-600 !to-teal-600 text-white shrink-0" onclick="bExportMenu()" title="تصدير"><i class="fas fa-file-export ml-1 text-amber-300"></i>تصدير</button>
+    <div class="md:hidden flex items-center justify-between p-1.5 bg-slate-900 border-b border-slate-700/60 sticky top-[52px] z-20 gap-2">
+      <button id="b-tab-form" class="btn-primary !py-1.5 !px-3 text-xs font-bold shadow-md flex-1 !bg-indigo-600 text-white" onclick="bSwitchMobileTab('form')"><i class="fas fa-pen-to-square ml-1"></i>تعديل السيرة</button>
+      <button id="b-tab-preview" class="btn-ghost !py-1.5 !px-3 text-xs font-bold flex-1 text-slate-300 border border-slate-700" onclick="bSwitchMobileTab('preview')"><i class="fas fa-eye ml-1 text-sky-400"></i>معاينة كاملة 👁️</button>
+      <button class="btn-primary !py-1.5 !px-3 text-xs font-bold !bg-gradient-to-r !from-emerald-600 !to-teal-600 text-white shrink-0" onclick="bExportMenu()" title="تصدير"><i class="fas fa-file-export ml-1 text-amber-300"></i>تصدير</button>
     </div>
 
     <div class="builder-grid flex-1">
@@ -347,15 +350,20 @@ function bPreview() {
   if (B.liveEditMode) {
     bApplyLiveEditToPreview();
   }
+  const row = document.getElementById('b-tpl-cards-row');
+  if (row && typeof bRenderTemplateCarouselCards === 'function') {
+    row.innerHTML = bRenderTemplateCarouselCards(B.resume.template);
+  }
 }
 function bScalePreview() {
   const col = document.getElementById('b-preview-col');
   const wrap = document.getElementById('b-preview-wrap');
   if (!col || !wrap) return;
 
+  const isMobile = window.innerWidth <= 900;
   const colWidth = (col.clientWidth > 0) ? col.clientWidth : window.innerWidth;
-  const padding = (window.innerWidth <= 768) ? 8 : 24;
-  const avail = Math.max(240, colWidth - padding);
+  const padding = isMobile ? 12 : 36;
+  const avail = Math.max(220, colWidth - padding);
   const scale = Math.min(1, avail / 794);
 
   wrap.style.transform = 'scale(' + scale + ')';
@@ -365,15 +373,16 @@ function bScalePreview() {
   wrap.style.maxWidth = '794px';
   wrap.style.margin = '0 auto';
 
-  const pageEl = wrap.querySelector('.cv-page') || wrap;
+  const pageEl = wrap.querySelector('.cv-page, .cv-merged-bilingual-page') || wrap.firstElementChild || wrap;
   const naturalH = (pageEl && pageEl.scrollHeight > 0) ? pageEl.scrollHeight : 1123;
-  wrap.style.height = (naturalH * scale + 40) + 'px';
+  wrap.style.height = (naturalH * scale + (isMobile ? 16 : 40)) + 'px';
 
   const outer = document.getElementById('b-preview-outer');
   if (outer) {
     outer.style.width = '100%';
     outer.style.display = 'flex';
     outer.style.justifyContent = 'center';
+    outer.style.padding = isMobile ? '6px 0 160px 0' : '20px 0 140px 0';
   }
 }
 
@@ -1557,21 +1566,25 @@ async function printInCleanA4Iframe() {
       html, body {
         width: 210mm !important;
         height: 297mm !important;
+        max-height: 297mm !important;
         margin: 0 !important;
         padding: 0 !important;
+        overflow: hidden !important;
         background: #ffffff !important;
         color: #0f172a !important;
       }
-      .cv-page, .cv-merged-bilingual-page {
+      .cv-page, .cv-merged-bilingual-page, [class*="cv-"] {
         width: 210mm !important;
-        min-height: 297mm !important;
         max-height: 297mm !important;
-        margin: 0 !important;
-        padding: 10px 14px !important;
+        margin: 0 auto !important;
+        padding: 8px 12px !important;
         box-shadow: none !important;
         border: none !important;
+        overflow: hidden !important;
         page-break-after: avoid !important;
         page-break-inside: avoid !important;
+        break-after: avoid !important;
+        break-inside: avoid !important;
       }
     }
     body {
@@ -1610,7 +1623,7 @@ async function exportVectorPdf() {
   const lang = (B && B.resume && B.resume.language) || 'ar';
   const cust = B.cust || {};
 
-  toast('جاري معالجة وتصدير ملف الـ PDF بنصوص حقيقية 100%... 🚀', 'info');
+  toast('جاري معالجة وتصدير ملف الـ PDF بنصوص حقيقية 100% (صفحة واحدة A4)... 🚀', 'info');
 
   const cvHtml = renderTemplate(tpl, B.data, cust, lang);
 
@@ -1640,15 +1653,24 @@ async function exportVectorPdf() {
       margin: 0 !important;
       padding: 0 !important;
       width: 794px !important;
+      height: 1122px !important;
+      max-height: 1122px !important;
+      overflow: hidden !important;
       background: #ffffff !important;
       color: #0f172a !important;
+      box-sizing: border-box !important;
     }
-    .cv-page, .cv-merged-bilingual-page {
+    .cv-page, .cv-merged-bilingual-page, [class*="cv-"] {
       width: 794px !important;
-      min-height: 1123px !important;
+      max-height: 1122px !important;
       margin: 0 auto !important;
       box-shadow: none !important;
       border: none !important;
+      overflow: hidden !important;
+      page-break-after: avoid !important;
+      page-break-inside: avoid !important;
+      break-after: avoid !important;
+      break-inside: avoid !important;
     }
   </style>
 </head>
@@ -1695,21 +1717,88 @@ const exportToVectorPDF = exportVectorPdf;
 const printResumePDF = printInCleanA4Iframe;
 
 function bRenderTemplateCarouselCards(activeTpl) {
+  const p = (B && B.data && B.data.personal) || {};
+  const candName = (p.nameAr || p.nameEn || (B && B.resume && B.resume.title) || 'الاسم الكامل').trim();
+  const candRole = (p.roleAr || p.roleEn || 'المسمى الوظيفي').trim();
+
   return Object.entries(TEMPLATE_DEFS).map(([key, tpl]) => {
     const isAct = key === activeTpl;
-    return `
-      <div class="tpl-dock-card shrink-0 cursor-pointer rounded-xl p-2 transition-all duration-200 ${isAct ? 'border-2 border-sky-400 bg-sky-950/80 shadow-lg shadow-sky-500/20 scale-[1.03]' : 'border border-slate-700/80 bg-slate-900/90 hover:border-slate-500 hover:bg-slate-800/90'}" style="min-width:130px; max-width:145px;" onclick="bSwitchTemplateFromDock('${key}')">
-        <div class="h-14 rounded-lg bg-white/95 p-1.5 relative overflow-hidden flex flex-col justify-between border border-slate-300 shadow-inner">
-          <div class="flex items-center gap-1">
-            <div class="w-2.5 h-2.5 rounded-full" style="background:${tpl.color || '#000'}"></div>
-            <div class="h-1.5 rounded-full w-12 bg-slate-700"></div>
+    const color = tpl.color || '#0f172a';
+    const isSplit = key.includes('bilingual') || key.includes('split') || key.includes('sidebar') || key.includes('spine');
+    const isBand = key.includes('band') || key.includes('accent') || key.includes('top') || key.includes('bold') || key.includes('navy') || key.includes('purple');
+    const isFramed = key.includes('frame') || key.includes('beige') || key.includes('gold') || key.includes('box');
+
+    let previewInner = '';
+    if (isBand) {
+      previewInner = `
+        <div class="h-4 w-full flex items-center justify-between px-1" style="background:${color}; color:#fff;">
+          <div class="text-[7px] font-bold truncate max-w-[80px] leading-tight">${bEsc(candName)}</div>
+          <div class="w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0"></div>
+        </div>
+        <div class="p-1 space-y-0.5 flex-1 bg-white">
+          <div class="text-[6px] text-slate-500 font-semibold truncate leading-none">${bEsc(candRole)}</div>
+          <div class="h-0.5 w-full bg-slate-200 rounded"></div>
+          <div class="h-0.5 w-4/5 bg-slate-200 rounded"></div>
+          <div class="flex gap-0.5 mt-0.5">
+            <div class="h-1 w-6 rounded" style="background:${color}33;"></div>
+            <div class="h-1 w-4 rounded" style="background:${color}33;"></div>
+          </div>
+        </div>
+      `;
+    } else if (isSplit) {
+      previewInner = `
+        <div class="flex h-full w-full">
+          <div class="w-1/3 p-1 flex flex-col justify-between" style="background:${color}; color:#fff;">
+            <div class="text-[6px] font-bold leading-tight truncate">${bEsc(candName)}</div>
+            <div class="space-y-0.5">
+              <div class="h-0.5 w-full bg-white/40 rounded"></div>
+              <div class="h-0.5 w-3/4 bg-white/40 rounded"></div>
+            </div>
+          </div>
+          <div class="w-2/3 p-1 space-y-0.5 bg-white">
+            <div class="text-[6px] font-bold text-slate-800 truncate leading-none">${bEsc(candRole)}</div>
+            <div class="h-0.5 w-full bg-slate-200 rounded"></div>
+            <div class="h-0.5 w-5/6 bg-slate-200 rounded"></div>
+            <div class="h-0.5 w-2/3 bg-slate-200 rounded"></div>
+          </div>
+        </div>
+      `;
+    } else if (isFramed) {
+      previewInner = `
+        <div class="h-full w-full p-1 bg-amber-50/60 border border-amber-600/40 flex flex-col justify-between">
+          <div class="text-center border-b border-amber-600/30 pb-0.5">
+            <div class="text-[7px] font-bold text-slate-900 truncate leading-none">${bEsc(candName)}</div>
+            <div class="text-[5.5px] text-amber-800 font-semibold truncate leading-none mt-0.5">${bEsc(candRole)}</div>
+          </div>
+          <div class="space-y-0.5 py-0.5">
+            <div class="h-0.5 w-full bg-slate-300 rounded"></div>
+            <div class="h-0.5 w-4/5 bg-slate-300 rounded"></div>
+          </div>
+          <div class="h-0.5 w-1/2 bg-amber-600/40 rounded mx-auto"></div>
+        </div>
+      `;
+    } else {
+      previewInner = `
+        <div class="h-full w-full p-1 bg-white flex flex-col justify-between border-t-2" style="border-top-color:${color};">
+          <div>
+            <div class="text-[7px] font-black text-slate-900 truncate leading-none">${bEsc(candName)}</div>
+            <div class="text-[5.5px] text-slate-500 font-semibold truncate leading-none mt-0.5">${bEsc(candRole)}</div>
+            <div class="h-px w-full my-0.5" style="background:${color}66;"></div>
           </div>
           <div class="space-y-0.5">
-            <div class="h-1 rounded w-full bg-slate-300"></div>
-            <div class="h-1 rounded w-4/5 bg-slate-300"></div>
-            <div class="h-1 rounded w-3/5 bg-slate-300"></div>
+            <div class="h-0.5 w-full bg-slate-200 rounded"></div>
+            <div class="h-0.5 w-4/5 bg-slate-200 rounded"></div>
+            <div class="h-0.5 w-3/5 bg-slate-200 rounded"></div>
           </div>
-          ${isAct ? `<div class="absolute top-1 left-1 bg-sky-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-[9px] font-black shadow">✓</div>` : ''}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="tpl-dock-card shrink-0 cursor-pointer rounded-2xl p-2 transition-all duration-200 ${isAct ? 'ring-2 ring-sky-400 bg-gradient-to-b from-sky-950/90 to-slate-900 shadow-xl shadow-sky-500/25 scale-[1.04] -translate-y-1' : 'border border-slate-700/80 bg-slate-900/90 hover:border-slate-500 hover:bg-slate-800/90 hover:-translate-y-0.5'}" style="min-width:145px; max-width:160px;" onclick="bSwitchTemplateFromDock('${key}')">
+        <div class="h-20 rounded-xl overflow-hidden relative border border-slate-300 shadow-md flex flex-col">
+          ${previewInner}
+          ${isAct ? `<div class="absolute top-1 left-1 bg-sky-500 text-white rounded-full px-1.5 py-0.5 text-[8px] font-black shadow-md flex items-center gap-0.5">✓ مفعّل</div>` : ''}
         </div>
         <div class="text-[11px] font-bold truncate mt-1.5 text-center ${isAct ? 'text-sky-300' : 'text-slate-200'}">${bEsc(tpl.name)}</div>
       </div>
