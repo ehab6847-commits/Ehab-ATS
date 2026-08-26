@@ -1629,7 +1629,7 @@ async function printInCleanA4Iframe() {
   }
 }
 
-async function exportVectorPdf(forPrint = false) {
+async function generatePdf(forPrint = false) {
   if (!B || !B.data) return toast('لا توجد سيرة مفتوحة', 'err');
   
   const p = (B && B.data && B.data.personal) || {};
@@ -1639,28 +1639,61 @@ async function exportVectorPdf(forPrint = false) {
   const lang = (B && B.resume && B.resume.language) || 'ar';
   const cust = B.cust || {};
 
-  toast('جاري معالجة وتصدير ملف الـ PDF بنصوص حقيقية 100% عبر السيرفر... 🚀', 'info');
+  toast('جاري تصدير ملف الـ PDF بنصوص حقيقية عبر السيرفر... 🚀', 'info');
 
-  const cvHtml = renderTemplate(tpl, B.data, cust, lang);
+  // 1. Get HTML of the main CV A4 container
+  const previewWrap = document.getElementById('b-preview-wrap');
+  const cvEl = previewWrap ? (previewWrap.querySelector('.cv-page, .cv-merged-bilingual-page, [class*="cv-"]') || previewWrap.firstElementChild) : null;
+  const containerHtml = cvEl ? cvEl.outerHTML : renderTemplate(tpl, B.data, cust, lang);
 
+  // 2. Collect all active Tailwind and CSS stylesheets
+  const stylesArr = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
+    .map(el => el.outerHTML)
+    .join('\n');
+
+  // 3. Assemble complete formatted HTML
   const fullHtml = `<!DOCTYPE html>
 <html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=794, initial-scale=1">
-  <title>${bEsc(candName)} - ATS Resume</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700&family=Almarai:wght@300;400;700&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@300;400;600;700;800&family=Changa:wght@400;600;700&family=El+Messiri:wght@400;600;700&family=Fira+Sans:wght@300;400;500;700&family=IBM+Plex+Sans+Arabic:wght@300;400;600;700&family=Inter:wght@300;400;600;700&family=Kufam:wght@400;600;700&family=Lateef:wght@400;700&family=Lato:wght@300;400;700&family=Lemonada:wght@400;600;700&family=Mada:wght@400;600;700&family=Marhey:wght@400;600;700&family=Merriweather:wght@300;400;700&family=Montserrat:wght@300;400;600;700&family=Noto+Kufi+Arabic:wght@400;600;700&family=Noto+Sans+Arabic:wght@300;400;600;700&family=Open+Sans:wght@300;400;600;700&family=Oswald:wght@400;600;700&family=Outfit:wght@300;400;600;700&family=Playfair+Display:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;600;700&family=Poppins:wght@300;400;500;600;700&family=Raleway:wght@300;400;600;700&family=Readex+Pro:wght@300;400;600;700&family=Reem+Kufi:wght@400;600;700&family=Roboto:wght@300;400;500;700&family=Rubik:wght@300;400;500;700&family=Scheherazade+New:wght@400;700&family=Space+Grotesk:wght@400;600;700&family=Tajawal:wght@300;400;500;700&family=Work+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <title>${bEsc(candName)}</title>
+  ${stylesArr}
+  <style>
+    * {
+      box-sizing: border-box !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
+    @page {
+      size: A4 portrait;
+      margin: 0 !important;
+    }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+    .cv-page, .cv-merged-bilingual-page, [class*="cv-"] {
+      width: 210mm !important;
+      min-height: 297mm !important;
+      margin: 0 auto !important;
+      box-shadow: none !important;
+      border: none !important;
+      transform: none !important;
+    }
+  </style>
 </head>
 <body class="font-cairo">
-  ${cvHtml}
+  ${containerHtml}
 </body>
 </html>`;
 
   try {
-    const response = await fetch('/api/pdf/export', {
+    const response = await fetch('/api/generate-pdf', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -1682,7 +1715,7 @@ async function exportVectorPdf(forPrint = false) {
       const printWin = window.open(blobUrl, '_blank');
       if (printWin) {
         printWin.focus();
-        toast('تم فتح ملف الـ PDF القياسي للطباعة الفورية 🖨️');
+        toast('تم فتح ملف الـ PDF للطباعة الفورية 🖨️');
         return;
       }
     }
@@ -1695,15 +1728,16 @@ async function exportVectorPdf(forPrint = false) {
     document.body.removeChild(link);
     setTimeout(() => window.URL.revokeObjectURL(blobUrl), 15000);
 
-    toast('تم تنزيل ملف الـ PDF بنصوص حقيقية 100% بنجاح ✅');
+    toast('تم تنزيل ملف الـ PDF بنجاح ✅');
   } catch (err) {
-    console.error('Backend Puppeteer PDF export error:', err);
+    console.error('generatePdf error:', err);
     toast('تعذر التصدير من الخادم: ' + err.message, 'err');
   }
 }
 
-const exportToVectorPDF = exportVectorPdf;
-const printResumePDF = printInCleanA4Iframe;
+const exportVectorPdf = generatePdf;
+window.generatePdf = generatePdf;
+window.exportVectorPdf = exportVectorPdf;
 
 function bRenderTemplateCarouselCards(activeTpl) {
   const p = (B && B.data && B.data.personal) || {};
