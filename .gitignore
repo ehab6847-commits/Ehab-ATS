@@ -13,6 +13,7 @@ dist
 dist-ssr
 *.local
 temp/
+scratch/
 .DS_Store
 
 # Environment Secrets

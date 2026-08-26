@@ -48,6 +48,16 @@ const ENGLISH_FONTS = [
 
 const FONTS_LIST = ARABIC_FONTS;
 
+function bRenderFontOptions(type, currentVal) {
+  const list = type === 'en' ? ENGLISH_FONTS : ARABIC_FONTS;
+  const def = type === 'en' ? 'Inter' : 'Cairo';
+  const val = currentVal || def;
+  return list.map(f => {
+    const label = type === 'en' ? (f.en || f.name) : (f.ar || f.name);
+    return `<option value="${f.name}" ${val === f.name ? 'selected' : ''} style="font-family:'${f.name}', sans-serif;">${bEsc(label)}</option>`;
+  }).join('');
+}
+
 async function openBuilder(id) {
   try {
     const r = (await api.get('/resumes/' + id)).data;
@@ -70,8 +80,8 @@ function renderBuilder() {
   const r = B.resume;
   const c = B.cust || {};
   const tplOpts = Object.entries(TEMPLATE_DEFS).map(([k, t]) => `<option value="${k}" ${r.template === k ? 'selected' : ''}>${bEsc(t.name)}</option>`).join('');
-  const fontOptsAr = ARABIC_FONTS.map(f => `<option value="${f.name}" ${(c.fontAr || 'Cairo') === f.name ? 'selected' : ''}>${bEsc(f.ar)}</option>`).join('');
-  const fontOptsEn = ENGLISH_FONTS.map(f => `<option value="${f.name}" ${(c.fontEn || 'Inter') === f.name ? 'selected' : ''}>${bEsc(f.en)}</option>`).join('');
+  const fontOptsAr = bRenderFontOptions('ar', c.fontAr);
+  const fontOptsEn = bRenderFontOptions('en', c.fontEn);
   
   const isEnOnly = r.language === 'en';
   const isBilingual = r.language === 'bilingual';
@@ -95,12 +105,12 @@ function renderBuilder() {
         <select id="b-tpl" class="input-field !py-1 !px-2 !w-auto text-xs font-semibold" onchange="bSet('template', this.value)">${tplOpts}</select>
         
         ${!isEnOnly ? `
-        <select id="b-font-ar" class="input-field !py-1 !px-2 !w-auto text-xs" onchange="bCust('fontAr', this.value)" title="نوع الخط العربي (20 خط)">
+        <select id="b-font-ar" class="input-field !py-1 !px-2 !w-auto text-xs font-semibold" onchange="bCust('fontAr', this.value)" title="نوع الخط العربي (20 خط)">
           ${fontOptsAr}
         </select>` : ''}
 
         ${(isEnOnly || isBilingual) ? `
-        <select id="b-font-en" class="input-field !py-1 !px-2 !w-auto text-xs" onchange="bCust('fontEn', this.value)" title="نوع الخط الإنجليزي (15 خط)">
+        <select id="b-font-en" class="input-field !py-1 !px-2 !w-auto text-xs font-semibold" onchange="bCust('fontEn', this.value)" title="نوع الخط الإنجليزي (16 خط)">
           ${fontOptsEn}
         </select>` : ''}
 
@@ -135,7 +145,7 @@ function renderBuilder() {
     <div class="builder-grid flex-1">
       <div class="builder-form-col" id="b-form"></div>
                   <div class="builder-preview-col" id="b-preview-col" dir="ltr" style="display:block; position:relative; overflow-y:auto; overflow-x:hidden; width:100%; height:100%; background:#0b0f19; padding:0 0 140px 0;">
-                <!-- Top Customizer Floating Bar with 3 Dedicated Layout Selectors -->
+                <!-- Top Customizer Floating Bar with Dedicated Font & Layout Selectors -->
         <div id="b-preview-customizer" class="w-full sticky top-0 z-20 glass-strong border-b border-slate-700/80 px-3 py-2 flex items-center justify-between gap-2 flex-wrap shadow-xl">
           <!-- Quick Color Themes -->
           <div class="flex items-center gap-1.5 flex-wrap">
@@ -146,6 +156,25 @@ function renderBuilder() {
             <button class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-slate-300 hover:bg-slate-800" onclick="bApplyTheme('#1e293b','#475569')" title="رمادي"><span class="w-2.5 h-2.5 rounded-full bg-slate-500 inline-block ml-1"></span>رمادي</button>
             <button class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-amber-300 hover:bg-slate-800" onclick="bApplyTheme('#000000','#d97706')" title="أسود وذهبي"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block ml-1"></span>ذهبي</button>
             <button class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-white hover:bg-slate-800" onclick="bApplyTheme('#000000','#000000')" title="رسمي أسود"><span class="w-2.5 h-2.5 rounded-full bg-black inline-block ml-1"></span>أسود</button>
+          </div>
+
+          <!-- Quick Font Selectors (Arabic 20 Fonts & English 16 Fonts) -->
+          <div class="flex items-center gap-2 flex-wrap">
+            ${!isEnOnly ? `
+            <div class="flex items-center gap-1">
+              <span class="text-[11px] font-bold text-amber-400 flex items-center gap-1"><i class="fas fa-font text-[10px]"></i>خط عربي:</span>
+              <select id="b-prev-font-ar" class="input-field !py-1 !px-2 text-xs font-semibold !w-auto bg-slate-900 border-slate-700 text-amber-300" onchange="bCust('fontAr', this.value)" title="تغيير الخط العربي فوراً (20 خط متاح)">
+                ${fontOptsAr}
+              </select>
+            </div>` : ''}
+
+            ${(isEnOnly || isBilingual) ? `
+            <div class="flex items-center gap-1">
+              <span class="text-[11px] font-bold text-sky-400 flex items-center gap-1"><i class="fas fa-font text-[10px]"></i>English:</span>
+              <select id="b-prev-font-en" class="input-field !py-1 !px-2 text-xs font-semibold !w-auto bg-slate-900 border-slate-700 text-sky-300" onchange="bCust('fontEn', this.value)" title="Choose English Font (16 Fonts)">
+                ${fontOptsEn}
+              </select>
+            </div>` : ''}
           </div>
 
           <!-- 3 Dedicated Selectors for Skills, Courses & Languages -->
@@ -195,7 +224,7 @@ function renderBuilder() {
           <!-- Font Size & Live Edit Controls -->
           <div class="flex items-center gap-1.5">
             <div class="flex items-center gap-1 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-700 text-xs">
-              <span class="text-[10px] text-slate-400 font-bold">العناوين:</span>
+              <span class="text-[10px] text-slate-400 font-bold">الحجم:</span>
               <button class="mini-btn" onclick="bChangeFontSize(-1)" title="تصغير">-</button>
               <span class="text-xs font-bold text-white w-5 text-center">${c.fontSize || 14}</span>
               <button class="mini-btn" onclick="bChangeFontSize(1)" title="تكبير">+</button>
@@ -729,21 +758,21 @@ ${JSON.stringify(sec)}
 /* ---------- customization panel ---------- */
 function bCustomizationPanel() {
   const c = B.cust || {};
-  const fontOptsAr = ARABIC_FONTS.map(f => `<option value="${f.name}" ${(c.fontAr || 'Cairo') === f.name ? 'selected' : ''}>${bEsc(f.ar)}</option>`).join('');
-  const fontOptsEn = ENGLISH_FONTS.map(f => `<option value="${f.name}" ${(c.fontEn || 'Inter') === f.name ? 'selected' : ''}>${bEsc(f.en)}</option>`).join('');
+  const fontOptsAr = bRenderFontOptions('ar', c.fontAr);
+  const fontOptsEn = bRenderFontOptions('en', c.fontEn);
 
   return `
   <div class="section-card mt-3 collapsed" id="b-cust-card">
     <div class="section-head" onclick="document.getElementById('b-cust-card').classList.toggle('collapsed')">
-      <i class="fas fa-palette text-pink-400"></i><span class="font-bold">التخصيص والألوان والخطوط (20 خط عربي + 15 خط إنجليزي)</span>
+      <i class="fas fa-palette text-pink-400"></i><span class="font-bold">التخصيص والألوان والخطوط (20 خط عربي + 16 خط إنجليزي)</span>
       <i class="fas fa-chevron-down mr-auto text-slate-400 text-xs"></i>
     </div>
     <div class="section-body">
       <div class="grid grid-cols-2 gap-2">
         <div><label class="fld">اللون الأساسي</label><input type="color" class="input-field !p-1 !h-9" value="${bEsc(c.themeColor || '#1a3a5c')}" oninput="bCust('themeColor', this.value)"></div>
         <div><label class="fld">لون التمييز</label><input type="color" class="input-field !p-1 !h-9" value="${bEsc(c.accentColor || '#2d6da3')}" oninput="bCust('accentColor', this.value)"></div>
-        <div><label class="fld">خط النص العربي (20 خط)</label><select class="input-field !py-1.5 text-xs" onchange="bCust('fontAr', this.value)">${fontOptsAr}</select></div>
-        <div><label class="fld">خط النص الإنجليزي (15 خط)</label><select class="input-field !py-1.5 text-xs" onchange="bCust('fontEn', this.value)">${fontOptsEn}</select></div>
+        <div><label class="fld">خط النص العربي (20 خط)</label><select id="b-cust-font-ar" class="input-field !py-1.5 text-xs font-semibold" onchange="bCust('fontAr', this.value)">${fontOptsAr}</select></div>
+        <div><label class="fld">خط النص الإنجليزي (16 خط)</label><select id="b-cust-font-en" class="input-field !py-1.5 text-xs font-semibold" onchange="bCust('fontEn', this.value)">${fontOptsEn}</select></div>
         <div><label class="fld">حجم الخط: <span id="cs-fs">${c.fontSize || 14}</span>px</label><input type="range" min="9" max="24" value="${c.fontSize || 14}" class="w-full" oninput="document.getElementById('cs-fs').textContent=this.value; bCust('fontSize', +this.value)"></div>
         <div><label class="fld">تباعد الأسطر: <span id="cs-lh">${c.lineHeight || 1.55}</span></label><input type="range" min="1.1" max="2.2" step="0.05" value="${c.lineHeight || 1.55}" class="w-full" oninput="document.getElementById('cs-lh').textContent=this.value; bCust('lineHeight', +this.value)"></div>
         <div><label class="fld">التباعد بين الأقسام: <span id="cs-sg">${c.secGap || 16}</span>px</label><input type="range" min="2" max="40" value="${c.secGap || 16}" class="w-full" oninput="document.getElementById('cs-sg').textContent=this.value; bCust('secGap', +this.value)"></div>
@@ -815,6 +844,20 @@ function bCust(k, v) {
   if (!B) return;
   if (!B.cust) B.cust = {};
   B.cust[k] = v;
+
+  if (k === 'fontAr') {
+    ['b-font-ar', 'b-prev-font-ar', 'b-cust-font-ar', 'pdf-font-select'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.value !== v) el.value = v;
+    });
+  }
+  if (k === 'fontEn') {
+    ['b-font-en', 'b-prev-font-en', 'b-cust-font-en', 'pdf-font-en-select'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.value !== v) el.value = v;
+    });
+  }
+
   bTouched();
   bPreview();
 }
@@ -1293,8 +1336,8 @@ function bPDFEditorModal() {
   const cust = B.cust || {};
   const cvHtml = renderTemplate(tpl, B.data, cust, lang);
 
-  const fontOptsAr = ARABIC_FONTS.map(f => `<option value="${f.name}" ${(cust.fontAr || 'Cairo') === f.name ? 'selected' : ''}>${bEsc(f.ar)}</option>`).join('');
-  const fontOptsEn = ENGLISH_FONTS.map(f => `<option value="${f.name}" ${(cust.fontEn || 'Inter') === f.name ? 'selected' : ''}>${bEsc(f.en)}</option>`).join('');
+  const fontOptsAr = bRenderFontOptions('ar', cust.fontAr);
+  const fontOptsEn = bRenderFontOptions('en', cust.fontEn);
 
   openModal(`
     <div class="flex items-center justify-between border-b border-slate-700/50 pb-3 mb-3">
@@ -1313,13 +1356,21 @@ function bPDFEditorModal() {
     <!-- PDF Editor Live Control Strip -->
     <div class="bg-slate-900/90 p-3 rounded-2xl mb-4 border border-slate-700/80 flex flex-wrap items-center justify-between gap-3 text-xs">
       <div class="flex items-center gap-2 flex-wrap">
-        <label class="font-bold text-slate-300 flex items-center gap-1"><i class="fas fa-font text-sky-400"></i>نوع الخط:</label>
-        <select id="pdf-font-select" class="input-field !py-1 !px-2 text-xs !w-auto font-semibold bg-slate-800 border-slate-700" onchange="bSetPDFFont(this.value)" title="تغيير نوع الخط فوراً">
+        ${(lang !== 'en') ? `
+        <label class="font-bold text-slate-300 flex items-center gap-1"><i class="fas fa-font text-amber-400"></i>الخط العربي:</label>
+        <select id="pdf-font-select" class="input-field !py-1 !px-2 text-xs !w-auto font-semibold bg-slate-800 border-slate-700 text-amber-300" onchange="bSetPDFFont('fontAr', this.value)" title="تغيير نوع الخط العربي فوراً">
           ${fontOptsAr}
-        </select>
+        </select>` : ''}
+
+        ${(lang === 'en' || lang === 'bilingual') ? `
+        <label class="font-bold text-slate-300 mr-2 flex items-center gap-1"><i class="fas fa-font text-sky-400"></i>English Font:</label>
+        <select id="pdf-font-en-select" class="input-field !py-1 !px-2 text-xs !w-auto font-semibold bg-slate-800 border-slate-700 text-sky-300" onchange="bSetPDFFont('fontEn', this.value)" title="Choose English Font">
+          ${fontOptsEn}
+        </select>` : ''}
 
         <label class="font-bold text-slate-300 mr-2 flex items-center gap-1"><i class="fas fa-text-height text-indigo-400"></i>حجم الخط:</label>
         <select id="pdf-size-select" class="input-field !py-1 !px-2 text-xs !w-auto bg-slate-800 border-slate-700" onchange="bSetPDFFontSize(this.value)">
+          <option value="11" ${cust.fontSize == 11 ? 'selected' : ''}>11px (مدمج جداً)</option>
           <option value="12" ${cust.fontSize == 12 ? 'selected' : ''}>12px (مدمج)</option>
           <option value="13" ${cust.fontSize == 13 ? 'selected' : ''}>13px (متوسط خفيف)</option>
           <option value="14" ${(!cust.fontSize || cust.fontSize == 14) ? 'selected' : ''}>14px (قياسي - موصى به)</option>
@@ -1350,15 +1401,20 @@ function bPDFEditorModal() {
   `, true);
 }
 
-function bSetPDFFont(fontName) {
+function bSetPDFFont(typeOrFont, maybeFont) {
   if (!B) return;
   if (!B.cust) B.cust = {};
-  B.cust.fontAr = fontName;
-  bTouched();
-  const fontSelect = document.getElementById('b-font-ar');
-  if (fontSelect) fontSelect.value = fontName;
+  if (typeOrFont === 'fontEn') {
+    B.cust.fontEn = maybeFont;
+    bCust('fontEn', maybeFont);
+  } else if (typeOrFont === 'fontAr') {
+    B.cust.fontAr = maybeFont;
+    bCust('fontAr', maybeFont);
+  } else {
+    B.cust.fontAr = typeOrFont;
+    bCust('fontAr', typeOrFont);
+  }
   updatePDFEditorCanvas();
-  bPreview();
 }
 
 function bSetPDFFontSize(sz) {
@@ -1555,6 +1611,7 @@ async function printInCleanA4Iframe() {
     const candName = p.nameAr || p.nameEn || (B.resume && B.resume.title) || 'Resume';
     const tpl = (B.resume && B.resume.template) || 'ats1';
     const lang = (B.resume && B.resume.language) || 'ar';
+    const cust = B.cust || {};
     const wrapEl = document.getElementById('b-preview-wrap');
     const cvHtml = (wrapEl && wrapEl.firstElementChild) ? wrapEl.innerHTML : renderTemplate(tpl, B.data, cust, lang);
 
@@ -1583,7 +1640,7 @@ async function printInCleanA4Iframe() {
   <title>${bEsc(candName)} - ATS CV</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700&family=Almarai:wght@300;400;700&family=Cairo:wght@300;400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;600;700&family=Inter:wght@300;400;600;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700&family=Almarai:wght@300;400;700&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@300;400;600;700;800&family=Changa:wght@400;600;700&family=El+Messiri:wght@400;600;700&family=Fira+Sans:wght@300;400;500;700&family=IBM+Plex+Sans+Arabic:wght@300;400;600;700&family=Inter:wght@300;400;600;700&family=Kufam:wght@400;600;700&family=Lateef:wght@400;700&family=Lato:wght@300;400;700&family=Lemonada:wght@400;600;700&family=Mada:wght@400;600;700&family=Marhey:wght@400;600;700&family=Merriweather:wght@300;400;700&family=Montserrat:wght@300;400;600;700&family=Noto+Kufi+Arabic:wght@400;600;700&family=Noto+Sans+Arabic:wght@300;400;600;700&family=Open+Sans:wght@300;400;600;700&family=Oswald:wght@400;600;700&family=Outfit:wght@300;400;600;700&family=Playfair+Display:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;600;700&family=Poppins:wght@300;400;500;600;700&family=Raleway:wght@300;400;600;700&family=Readex+Pro:wght@300;400;600;700&family=Reem+Kufi:wght@400;600;700&family=Roboto:wght@300;400;500;700&family=Rubik:wght@300;400;500;700&family=Scheherazade+New:wght@400;700&family=Space+Grotesk:wght@400;600;700&family=Tajawal:wght@300;400;500;700&family=Work+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/templates.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
@@ -1606,7 +1663,6 @@ async function printInCleanA4Iframe() {
       overflow: hidden !important;
       background: #ffffff !important;
       color: #0f172a !important;
-      font-family: 'Cairo', 'Inter', sans-serif;
     }
     .cv-page, .cv-merged-bilingual-page, [class*="cv-"] {
       width: 210mm !important;
@@ -2030,13 +2086,16 @@ function bToggleAllSections(expand) {
 }
 
 if (typeof window !== 'undefined') {
-  window.openBuilder = openBuilder;
-  window.bOneShotAIModal = bOneShotAIModal;
-  window.runOneShotAI = runOneShotAI;
-  window.bPDFEditorModal = bPDFEditorModal;
-  window.printResumePDF = printResumePDF;
-  window.exportToVectorPDF = exportToVectorPDF;
-  window.exportVectorPdf = exportVectorPdf;
-  window.generateDirectPDF = exportVectorPdf;
-  window.bExportMenu = bExportMenu;
+  window.openBuilder = typeof openBuilder !== 'undefined' ? openBuilder : null;
+  window.bOneShotAIModal = typeof bOneShotAIModal !== 'undefined' ? bOneShotAIModal : null;
+  window.runOneShotAI = typeof runOneShotAI !== 'undefined' ? runOneShotAI : null;
+  window.bPDFEditorModal = typeof bPDFEditorModal !== 'undefined' ? bPDFEditorModal : null;
+  window.printResumePDF = typeof printResumePDF !== 'undefined' ? printResumePDF : (typeof printInCleanA4Iframe !== 'undefined' ? printInCleanA4Iframe : null);
+  window.exportToVectorPDF = typeof exportVectorPdf !== 'undefined' ? exportVectorPdf : (typeof printInCleanA4Iframe !== 'undefined' ? printInCleanA4Iframe : null);
+  window.exportVectorPdf = typeof exportVectorPdf !== 'undefined' ? exportVectorPdf : (typeof printInCleanA4Iframe !== 'undefined' ? printInCleanA4Iframe : null);
+  window.generateDirectPDF = typeof exportVectorPdf !== 'undefined' ? exportVectorPdf : (typeof printInCleanA4Iframe !== 'undefined' ? printInCleanA4Iframe : null);
+  window.bExportMenu = typeof bExportMenu !== 'undefined' ? bExportMenu : null;
+  window.ARABIC_FONTS = ARABIC_FONTS;
+  window.ENGLISH_FONTS = ENGLISH_FONTS;
+  window.bRenderFontOptions = bRenderFontOptions;
 }
