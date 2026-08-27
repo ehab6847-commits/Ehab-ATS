@@ -279,6 +279,22 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'شهادة الثانوية العامة': 'General Secondary School Certificate',
   'ثانوية عامة': 'General Secondary School Certificate',
   'بكالوريوس رياض أطفال': 'Bachelor of Early Childhood Education',
+  'دبلوم تقنية اتصالات': 'Diploma in Telecommunications Technology',
+  'دبلوم الاتصالات': 'Diploma in Telecommunications',
+  'تقنية اتصالات': 'Telecommunications Technology',
+  'اتصالات': 'Telecommunications',
+  'دبلوم اتصالات': 'Diploma in Telecommunications',
+  'دبلوم تقنية معلومات': 'Diploma in Information Technology',
+  'تقنية معلومات': 'Information Technology',
+  'دبلوم إلكترونيات': 'Diploma in Electronics Technology',
+  'دبلوم كهرباء': 'Diploma in Electrical Technology',
+  'دبلوم ميكانيكا': 'Diploma in Mechanical Technology',
+  'دبلوم شبكات': 'Diploma in Computer Networking',
+  'دبلوم محاسبة': 'Diploma in Accounting',
+  'دبلوم إدارة مكتبية': 'Diploma in Office Management',
+  'دبلوم أمن سيبراني': 'Diploma in Cybersecurity',
+  'دبلوم سياحة وفندقة': 'Diploma in Tourism and Hospitality',
+  'دبلوم سلاسل الإمداد': 'Diploma in Supply Chain Management',
   'دبلوم تطبيقات الحاسب الآلي': 'Diploma in Computer Applications',
   'دبلوم إدارة الموارد البشرية': 'Diploma in Human Resources Management',
   'دبلوم القوى الكهربائية': 'Diploma in Electrical Power Technology',
@@ -301,6 +317,12 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'ممثلة خدمة عملاء': 'Customer Service Representative',
   'موظف خدمة عملاء': 'Customer Service Representative',
   'موظفة خدمة عملاء': 'Customer Service Representative',
+  'مشرف': 'Supervisor',
+  'مشرفة': 'Supervisor',
+  'مشرف مبيعات': 'Sales Supervisor',
+  'مشرف خدمة عملاء': 'Customer Service Supervisor',
+  'مشرف فرع': 'Branch Supervisor',
+  'مشرف وردية': 'Shift Supervisor',
   'إدارية': 'Administrative Specialist',
   'إداري': 'Administrative Specialist',
   'معلمة رياض أطفال': 'Kindergarten Teacher',
@@ -309,6 +331,7 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'معلمة': 'Teacher',
   'معلم': 'Teacher',
   'كاشير': 'Cashier',
+  'كاشير ومبيعات': 'Cashier and Sales Associate',
   'باريستا': 'Barista',
   'ممثل مبيعات': 'Sales Representative',
   'ممثلة مبيعات': 'Sales Representative',
@@ -328,7 +351,21 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'سكرتير تنفيذي': 'Executive Secretary',
   'سكرتيرة تنفيذية': 'Executive Secretary',
 
+  // Durations
+  'مدة 4 أشهر': '4 Months',
+  'مدة 6 أشهر': '6 Months',
+  'مدة 3 أشهر': '3 Months',
+  'مدة سنة': '1 Year',
+  'مدة سنتين': '2 Years',
+  '4 أشهر': '4 Months',
+  '6 أشهر': '6 Months',
+  '3 أشهر': '3 Months',
+  '5 أشهر': '5 Months',
+
   // Courses & Training
+  'دورة مفاهيم الذكاء الاصطناعي': 'Artificial Intelligence Concepts Course',
+  'مفاهيم الذكاء الاصطناعي': 'Artificial Intelligence Concepts',
+  'مفاهيم الذكاء الاصطناعي وتطبيقاته': 'AI Concepts and Applications',
   'دورة أساسيات الحاسب الآلي': 'Computer Basics Course',
   'أساسيات الحاسب الآلي': 'Computer Basics',
   'أساسيات مهارات الحاسب الآلي': 'Computer Skills Fundamentals',
@@ -355,6 +392,8 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'الذكاء الاصطناعي في الأعمال': 'Artificial Intelligence in Business',
   'السكرتارية وإدارة المكاتب': 'Secretarial and Office Management',
   'السلامة والصحة المهنية': 'Occupational Health & Safety (OHS)',
+  'دورة الأمن السيبراني': 'Cybersecurity Fundamentals Course',
+  'دورة إدارة المشاريع': 'Project Management Course',
 
   // Categories & Experience Types
   'خبرة تدريبية': 'Internship / Practical Training',
@@ -362,6 +401,20 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'الخبرة العملية': 'Work Experience',
 
   // Skills
+  'مهارات التواصل الفعال مع العملاء والزملاء': 'Effective Communication with Clients and Colleagues',
+  'التواصل الفعال مع العملاء والزملاء': 'Effective Communication with Clients and Colleagues',
+  'التواصل الفعال مع العملاء': 'Effective Client Communication',
+  'القدرة على العمل ضمن فريق': 'Teamwork and Collaboration',
+  'إدارة الوقت وتنظيم المهام': 'Time Management and Task Organization',
+  'تنظيم المهام': 'Task Organization',
+  'تنظيم المهام والعمليات': 'Task and Operations Organization',
+  'حل المشكلات واتخاذ القرارات': 'Problem Solving and Decision Making',
+  'مهارات استخدام الحاسب الآلي': 'Computer Skills',
+  'سرعة التعلم والتكيف مع بيئة العمل': 'Fast Learning and Workplace Adaptability',
+  'الالتزام وتحمل المسؤولية': 'Commitment and Responsibility',
+  'القدرة على العمل تحت الضغط': 'Ability to Work Under Pressure',
+  'العمل تحت الضغط': 'Working Under Pressure',
+  'تحت الضغط': 'Under Pressure',
   'استخدام تطبيقات الحاسب الآلي مايكروسوفت أوفيس': 'Microsoft Office and Computer Applications Proficiency',
   'تطبيقات الحاسب الآلي مايكروسوفت أوفيس': 'Microsoft Office and Computer Applications Proficiency',
   'استخدام الحاسب الآلي': 'Computer Skills',
@@ -407,6 +460,22 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'مهارات الاتصال': 'Communication Skills',
   'المرونة والتكيف': 'Flexibility and Adaptability',
   'خدمة العملاء والتعامل مع الجمهور': 'Customer Service and Public Relations',
+  'إدارة العمليات اليومية ومتابعة سير العمل': 'Managing daily operations and monitoring workflow',
+  'إدارة العمليات ومتابعة سير العمل': 'Managing operations and monitoring workflow',
+  'التعامل مع العملاء وتقديم خدمة متميزة': 'Handling customer interactions and delivering distinguished service',
+  'تنظيم المهام والتأكد من الالتزام بإجراءات العمل': 'Organizing tasks and ensuring adherence to work procedures',
+
+  // Locations & Companies & Institutions
+  'كلية خميس مشيط': 'Khamis Mushait College',
+  'الكلية التقنية بخميس مشيط': 'Khamis Mushait Technical College',
+  'الكلية التقنية بأبها': 'Abha Technical College',
+  'الكلية التقنية بالرياض': 'Riyadh Technical College',
+  'الكلية التقنية بجدة': 'Jeddah Technical College',
+  'الكلية التقنية بالدمام': 'Dammam Technical College',
+  'جامعة الملك خالد': 'King Khalid University',
+  'شركة شبرا': 'Shobra Company',
+  'شركة شبرا للتجارة': 'Shubra Trading Company',
+  'شبرا': 'Shobra',
 
   // Locations
   'خيبر': 'Khaybar',
@@ -506,6 +575,8 @@ export function translateArabicNameToEnglish(str: string): string {
   if (!/[\u0600-\u06FF]/.test(s)) return s;
 
   const fullNamesMap: Record<string, string> = {
+    'تركي معدي الربعي': 'Turki Madi Al-Rubaie',
+    'تركي الربعي': 'Turki Al-Rubaie',
     'هيفا مدوس العازمي': 'Haifa Maddous Al-Azmi',
     'هيفاء مدوس العازمي': 'Haifa Maddous Al-Azmi',
     'عبير سعود الحربي': 'Abeer Saud Al-Harbi',
@@ -532,6 +603,7 @@ export function translateArabicNameToEnglish(str: string): string {
   if (fullNamesMap[s]) return fullNamesMap[s];
 
   const singleNameMap: Record<string, string> = {
+    'تركي': 'Turki', 'معدي': 'Madi', 'الربعي': 'Al-Rubaie', 'ربعي': 'Rubaie',
     'هيفا': 'Haifa', 'هيفاء': 'Haifa', 'مدوس': 'Maddous',
     'عبير': 'Abeer', 'سعود': 'Saud', 'الحربي': 'Al-Harbi', 'حربي': 'Harbi',
     'نوره': 'Noura', 'نورة': 'Noura', 'صالح': 'Saleh', 'سارة': 'Sarah',
@@ -550,7 +622,7 @@ export function translateArabicNameToEnglish(str: string): string {
     'علي': 'Ali', 'حسن': 'Hassan', 'حسين': 'Hussein', 'إبراهيم': 'Ibrahim',
     'ابراهيم': 'Ibrahim', 'عبدالرحمن': 'Abdulrahman', 'عبدالعزيز': 'Abdulaziz',
     'عبدالمجيد': 'Abdulmajeed', 'فهد': 'Fahad', 'فيصل': 'Faisal', 'خالد': 'Khalid',
-    'تركي': 'Turki', 'عمر': 'Omar', 'عثمان': 'Othman', 'يوسف': 'Youssef',
+    'عمر': 'Omar', 'عثمان': 'Othman', 'يوسف': 'Youssef',
     'ناصر': 'Nasser', 'ماجد': 'Majed', 'وليد': 'Waleed', 'ياسر': 'Yasser',
     'إيهاب': 'Ehab', 'ايهاب': 'Ehab', 'شحيطير': 'Shohaiter',
     'أوس': 'Aws', 'حبيب': 'Habib', 'بن': 'Bin', 'بنت': 'Bint',
@@ -647,6 +719,11 @@ export function translateSemanticSentenceToEnglish(text: string): string {
     return 'Dedicated and motivated professional seeking to join a reputable organization that enables me to utilize my skills and experience in security and customer service, contributing to organizational goals through dedication, discipline, and teamwork while striving for continuous career development.';
   }
 
+  if (/أسعى للحصول على فرصة وظيفية في بيئة عمل احترافية تتيح لي تطوير مهاراتي العملية والمعرفية/i.test(clean) ||
+      /تطوير مهاراتي العملية والمعرفية[\s\S]*?خدمة العملاء والإشراف/i.test(clean)) {
+    return 'Seeking a career opportunity within a professional environment to further develop my practical and cognitive skills, leverage my experience in customer service and supervision, and contribute effectively toward achieving organizational goals through commitment, quality, and strong interpersonal relations.';
+  }
+
   if (/طموح ومنظم[\s\S]*?تطوير مهاراتي واكتساب الخبرات العملية[\s\S]*?العمل بروح الفريق/i.test(clean)) {
     return 'Ambitious and organized candidate seeking to start a professional career in an engaging environment to enhance my skills, gain practical experience, work collaboratively with team members, and contribute effectively toward achieving organizational objectives and continuous career development.';
   }
@@ -655,6 +732,13 @@ export function translateSemanticSentenceToEnglish(text: string): string {
   // 2. FULL WORK EXPERIENCE BULLET POINTS & TASKS
   // -------------------------------------------------------------------------
   const bulletPatterns: Array<[RegExp, string]> = [
+    // Operations & Supervisory & Tasks
+    [/إدارة العمليات اليومية ومتابعة سير العمل\.?/gi, 'Managed daily operations and monitored workflow continuity.'],
+    [/التعامل مع العملاء وتقديم خدمة متميزة\.?/gi, 'Handled customer interactions and delivered distinguished, high-quality service.'],
+    [/تنظيم المهام والتأكد من الالتزام بإجراءات العمل\.?/gi, 'Organized tasks and ensured strict compliance with operational work procedures.'],
+    [/إدارة العمليات ومتابعة سير العمل\.?/gi, 'Managed operations and monitored workflow continuity.'],
+    [/التأكد من الالتزام بإجراءات العمل\.?/gi, 'Ensured adherence to work procedures and operational guidelines.'],
+
     // Administrative & Clerk
     [/المساعدة في تنظيم الملفات والمهام اليومية\.?/gi, 'Assisted with organizing files and daily administrative tasks.'],
     [/التعامل مع المراجعين وتقديم الدعم الإداري الأساسي\.?/gi, 'Supported visitors and provided basic administrative assistance.'],
@@ -925,8 +1009,8 @@ export function classifySectionHeading(rawLine: string): string | null {
   if (/^(?:الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|الملخص المهني|الملخص التنفيذي|النبذة المهنية|النبذة التعريفية|نبذة عني|نبذة تعريفية|نبذة شخصية|نبذة|عني|الملخص|ملخص|البروفايل|Career Objective|Objective|Professional Summary|Executive Summary|Summary|About Me|Profile|Bio)$/i.test(clean)) return 'summary';
   if (/^(?:المؤهلات العلمية|المؤهل العلمي|المؤهلات الأكاديمية|المؤهل الأكاديمي|المؤهلات الدراسية|المؤهل الدراسي|التحصيل العلمي|الشهادات العلمية|الشهادات الأكاديمية|الدرجات العلمية|المستوى التعليمي|التعليم والمؤهلات|التعليم الأكاديمي|التعليم|المؤهلات|الدراسة|Education|Academic Background|Academic Qualifications|Qualifications|Degrees|Academic)$/i.test(clean)) return 'education';
   if (/^(?:الخبرات العملية|الخبرة المهنية|الخبرات المهنية|الخبرات الوظيفية|الخبرة العملية|الخبرات السابقة|الخبرة السابقة|سجل الخبرات|التاريخ الوظيفي|سجل العمل|المسار المهني|الخبرة|الخبرات|خبراتي|الوظائف السابقة|الوظائف|Work Experience|Professional Experience|Experience|Employment History|Employment|Work History|Career History)$/i.test(clean)) return 'experience';
-  if (/^(?:الدورات التدريبية|الشهادات الاحترافية|الدورات والشهادات|الشهادات المهنية|الدورات التطويرية|البرامج التدريبية|الدورات وورش العمل|ورش العمل|التدريب والتطوير|شهادات الدورات|الدورات|الكورسات|الشهادات|التدريب|Courses|Certificates|Certifications|Training & Courses|Training|Workshops|Professional Certifications|Licenses)$/i.test(clean)) return 'training';
-  if (/^(?:المهارات الشخصية|المهارات التقنية|المهارات والقدرات|المهارات المهنية|المهارات الأساسية|المهارات المكتسبة|أبرز المهارات|الكفاءات والمهارات|المهارات|مهاراتي|القدرات|الكفاءات|Skills|Core Skills|Technical Skills|Key Skills|Competencies|Professional Skills|Soft Skills|Hard Skills)$/i.test(clean)) return 'skills';
+  if (/^(?:الشهادات والدورات|الدورات والشهادات|الدورات التدريبية|الشهادات الاحترافية|الشهادات المهنية|الدورات التطويرية|البرامج التدريبية|الدورات وورش العمل|ورش العمل|التدريب والتطوير|شهادات الدورات|الدورات|الكورسات|الشهادات|التدريب|Courses|Certificates|Certifications|Training & Courses|Certificates and Courses|Certificates & Courses|Courses & Certificates|Training|Workshops|Professional Certifications|Licenses)$/i.test(clean)) return 'training';
+  if (/^(?:المهارات المهنية|المهارات الشخصية|المهارات التقنية|المهارات والقدرات|المهارات الأساسية|المهارات المكتسبة|أبرز المهارات|الكفاءات والمهارات|المهارات|مهاراتي|القدرات|الكفاءات|Skills|Core Skills|Technical Skills|Key Skills|Competencies|Professional Skills|Soft Skills|Hard Skills)$/i.test(clean)) return 'skills';
   if (/^(?:اللغات والمهارات اللغوية|اللغات المتقنة|اللغات|اللغة والتواصل|اللغة|Languages|Language Skills|Languages Known|Language Proficiency)$/i.test(clean)) return 'languages';
 
   return null;
@@ -955,7 +1039,7 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
       activeSection = heading;
       const cleanInline = line
         .replace(/^[#\*\_–•▪🔹■\d+\.\s\-–—\(\)\[\]─━]*/, '')
-        .replace(/^(?:البيانات الشخصية|المعلومات الشخصية|المعلومات الأساسية|الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|Career Objective|Objective|الملخص المهني|الملخص التنفيذي|النبذة المهنية|النبذة التعريفية|نبذة عني|نبذة تعريفية|نبذة شخصية|نبذة|عني|الملخص|ملخص|Summary|About Me|Profile|Bio|المؤهلات العلمية|المؤهل العلمي|المؤهلات الأكاديمية|المؤهل الأكاديمي|التحصيل العلمي|التعليم والمؤهلات|التعليم|الدراسة|Education|Academic Background|Academic Qualifications|Qualifications|الخبرات العملية|الخبرة المهنية|الخبرات المهنية|الخبرات الوظيفية|الخبرة العملية|الخبرات السابقة|سجل الخبرات|التاريخ الوظيفي|الخبرة|الخبرات|خبراتي|Work Experience|Professional Experience|Experience|Employment|الدورات التدريبية|الشهادات الاحترافية|الدورات والشهادات|الدورات التطويرية|البرامج التدريبية|الدورات|الكورسات|الشهادات|Courses|Certificates|Certifications|Training|المهارات الشخصية|المهارات التقنية|المهارات والقدرات|المهارات المهنية|المهارات|مهاراتي|القدرات|Skills|Core Skills|Technical Skills|Competencies|اللغات والمهارات اللغوية|اللغات المتقنة|اللغات|اللغة|Languages)[#\*\_–:\s\-–—─━]*/i, '')
+        .replace(/^(?:البيانات الشخصية|المعلومات الشخصية|المعلومات الأساسية|الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|Career Objective|Objective|الملخص المهني|الملخص التنفيذي|النبذة المهنية|النبذة التعريفية|نبذة عني|نبذة تعريفية|نبذة شخصية|نبذة|عني|الملخص|ملخص|Summary|About Me|Profile|Bio|المؤهلات العلمية|المؤهل العلمي|المؤهلات الأكاديمية|المؤهل الأكاديمي|التحصيل العلمي|التعليم والمؤهلات|التعليم|الدراسة|Education|Academic Background|Academic Qualifications|Qualifications|الخبرات العملية|الخبرة المهنية|الخبرات المهنية|الخبرات الوظيفية|الخبرة العملية|الخبرات السابقة|سجل الخبرات|التاريخ الوظيفي|الخبرة|الخبرات|خبراتي|Work Experience|Professional Experience|Experience|Employment|الشهادات والدورات|الدورات والشهادات|الدورات التدريبية|الشهادات الاحترافية|الدورات التطويرية|البرامج التدريبية|الدورات|الكورسات|الشهادات|Courses|Certificates|Certifications|Training|المهارات الشخصية|المهارات التقنية|المهارات المهنية|المهارات والقدرات|المهارات|مهاراتي|القدرات|Skills|Core Skills|Technical Skills|Competencies|اللغات والمهارات اللغوية|اللغات المتقنة|اللغات|اللغة|Languages)[#\*\_–:\s\-–—─━]*/i, '')
         .trim();
       if (cleanInline && !isSeparatorLine(cleanInline) && rawSections[activeSection]) {
         rawSections[activeSection].push(cleanInline);
@@ -1045,7 +1129,8 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
     for (let i = 0; i < Math.min(6, lines.length); i++) {
       const rawL = cleanContentLine(lines[i]);
       if (!rawL || isSeparatorLine(rawL) || rawL.includes('@') || phoneRegex.test(rawL) || classifySectionHeading(rawL) || rawL === nameAr) continue;
-      if (/(?:بريد|هاتف|جوال|منطقة|موقع|مدينة|عنوان|إيميل|سعودي|المملكة|القصيم|PROTECTED)/i.test(rawL)) continue;
+      if (/(?:بريد|هاتف|جوال|منطقة|موقع|مدينة|عنوان|إيميل|سعودي|المملكة|القصيم|خميس\s*مشيط|أبها|الرياض|جدة|الدمام|مكة|المدينة|PROTECTED)/i.test(rawL)) continue;
+      if (cityRegex.test(rawL) || (cityAr && rawL === cityAr)) continue;
       const strippedL = rawL.replace(/^(?:المسمى\s*الوظيفي|المسمى|الوظيفة|التخصص|Job Title|Title)\s*[:\-–—]?\s*/i, '').trim();
       if (strippedL && !isSeparatorLine(strippedL) && strippedL !== nameAr && strippedL.length >= 3 && strippedL.length <= 60) {
         titleAr = strippedL;
