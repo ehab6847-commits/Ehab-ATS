@@ -677,7 +677,7 @@ async function viewCreateCV() {
   el('main').innerHTML = '<div class="spinner mx-auto mt-20"></div>';
   
   let pre = (S.viewParam && (S.viewParam.importedText || S.viewParam.text)) || '';
-  const selectedTpl = (S.viewParam && S.viewParam.template) || 'ats_merged_bilingual';
+  const selectedTpl = (S.viewParam && S.viewParam.template) || 'ats1';
   const selectedLang = (S.viewParam && S.viewParam.lang) || 'ar';
 
   const tplOptions = Object.entries(TEMPLATE_DEFS).map(([k, t]) => `
@@ -795,7 +795,7 @@ async function executeHubGeneration(mode) {
   const rawText = el('cv-raw-text').value.trim();
   const jobTitle = el('cv-gen-job').value.trim();
   const lang = el('cv-gen-lang').value || 'ar';
-  const tpl = el('cv-gen-tpl').value || 'ats_merged_bilingual';
+  const tpl = el('cv-gen-tpl').value || 'ats1';
 
   if (!rawText && !jobTitle) {
     return toast('يرجى لصق بيانات السيرة أو كتابة معلومات في المربع أولاً', 'err');
