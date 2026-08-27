@@ -33,6 +33,7 @@ function cleanGeneratedText(value) {
   if (value == null) return '';
   return String(value)
     .replace(/\\([\\`*_{}\[\]()#+.!\-])/g, '$1')
+    .replace(/\\+/g, '')
     .replace(/^[\s\-_=–—─━*#~`•▪🔹■\.\/\\|]+$/g, '')
     .replace(/^[•\-\*▪🔹■]\s*/g, '')
     .replace(/^\d+\.\s+/g, '')

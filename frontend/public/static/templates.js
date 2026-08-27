@@ -67,7 +67,7 @@ function tplEsc(s) {
 function resolveName(p) {
   const ar = (p.nameAr || p.fullNameAr || p.fullName || p.name || '').trim();
   let en = (p.nameEn || p.fullNameEn || '').trim();
-  if (ar && typeof translateArabicNameToEnglish === 'function') {
+  if ((!en || /[\u0600-\u06FF]/.test(en)) && ar && typeof translateArabicNameToEnglish === 'function') {
     en = translateArabicNameToEnglish(ar);
   }
   return { ar, en: en || ar, main: ar || en };
@@ -76,7 +76,7 @@ function resolveName(p) {
 function resolveTitle(p) {
   const ar = (p.titleAr || p.jobTitleAr || p.jobTitle || p.title || '').trim();
   let en = (p.titleEn || p.jobTitleEn || '').trim();
-  if (ar && typeof translateTextToEnglish === 'function') {
+  if ((!en || /[\u0600-\u06FF]/.test(en)) && ar && typeof translateTextToEnglish === 'function') {
     en = translateTextToEnglish(ar);
   }
   return { ar, en: en || ar, main: ar || en };
@@ -157,12 +157,16 @@ function dateRange(item, lang) {
 
 function renderBulletList(desc) {
   if (!desc) return '';
-  const lines = String(desc).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const lines = String(desc)
+    .split(/\r?\n/)
+    .map(l => l.trim())
+    .filter(l => Boolean(l) && !/^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/.test(l));
+  if (lines.length === 0) return '';
   return lines.map(line => {
-    const cleanL = line.replace(/^[•\-\*▪🔹■\d+\.]+\s*/, '').trim();
-    if (!cleanL) return '';
+    const cleanL = line.replace(/^[•\-\*▪🔹■\d+\.]+\s*/, '').replace(/^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/, '').trim();
+    if (!cleanL || /^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/.test(cleanL)) return '';
     return `<div class="cv-bullet-item cv-exp-bullet" style="display:flex;align-items:flex-start;gap:8px;line-height:1.5;margin:2px 0;padding:0;"><span class="cv-bullet-dot" style="display:inline-block;width:5.5px;height:5.5px;min-width:5.5px;min-height:5.5px;border-radius:50%!important;background-color:#000000!important;flex-shrink:0;margin-top:8px;"></span><span style="font-weight:400;color:#1e293b;line-height:1.5;">${tplEsc(cleanL)}</span></div>`;
-  }).join('');
+  }).filter(Boolean).join('');
 }
 
 function renderSectionBody(sec, lang, tpl, cust = {}) {
@@ -177,10 +181,14 @@ function renderSectionBody(sec, lang, tpl, cust = {}) {
 
   if (kind === 'text') {
     let txt = v(sec, 'textAr', 'textEn');
-    if (txt) {
+    if (txt && !/^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/.test(txt)) {
       return `<div class="cv-item cv-summary-text" style="font-weight:400;text-align:justify;line-height:1.6;color:#1e293b;">${tplEsc(txt).replace(/\n/g, '<br>')}</div>`;
     }
-    return items.map(it => `<div class="cv-item cv-summary-text" style="font-weight:400;text-align:justify;line-height:1.6;color:#1e293b;">${tplEsc(String(v(it, 'textAr', 'textEn') || v(it, 'nameAr', 'nameEn'))).replace(/\n/g, '<br>')}</div>`).join('');
+    const filteredItems = items.filter(it => {
+      const val = String(v(it, 'textAr', 'textEn') || v(it, 'nameAr', 'nameEn') || '');
+      return val && !/^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/.test(val);
+    });
+    return filteredItems.map(it => `<div class="cv-item cv-summary-text" style="font-weight:400;text-align:justify;line-height:1.6;color:#1e293b;">${tplEsc(String(v(it, 'textAr', 'textEn') || v(it, 'nameAr', 'nameEn'))).replace(/\n/g, '<br>')}</div>`).join('');
   }
 
   if (kind === 'education') {
