@@ -88,101 +88,118 @@ function renderBuilder() {
 
   document.getElementById('root').innerHTML = `
   <div dir="rtl" class="min-h-screen flex flex-col">
-    <header class="glass-strong sticky top-0 z-30 flex items-center justify-between gap-1.5 px-2.5 py-1.5 flex-wrap" style="min-height:52px">
+    <header class="glass-strong sticky top-0 z-30 flex items-center justify-between gap-1.5 px-2.5 py-1.5 flex-wrap" style="min-height:50px">
+      <!-- Left: Return & Title -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <button class="btn-ghost !px-2.5 !py-1.5 text-xs" onclick="exitBuilder()" title="رجوع"><i class="fas fa-arrow-right"></i></button>
-        <input id="b-title" class="input-field !py-1 !px-2 w-32 sm:w-44 md:w-56 font-bold text-xs sm:text-sm truncate" value="${bEsc(r.title)}" onchange="bSet('title', this.value)">
+        <button class="btn-ghost !px-2 !py-1 text-xs" onclick="exitBuilder()" title="رجوع"><i class="fas fa-arrow-right"></i></button>
+        <input id="b-title" class="input-field !py-1 !px-2 w-28 sm:w-44 md:w-56 font-bold text-xs sm:text-sm truncate" value="${bEsc(r.title)}" onchange="bSet('title', this.value)">
       </div>
       
-      <!-- Desktop-only controls (hidden on mobile to keep header clean and single-row) -->
-      <div class="hidden lg:flex items-center gap-1.5">
-        <select id="b-lang" class="input-field !py-1 !px-2 !w-auto text-xs" onchange="bSet('language', this.value)">
-          <option value="ar" ${r.language === 'ar' ? 'selected' : ''}>عربي</option>
-          <option value="en" ${r.language === 'en' ? 'selected' : ''}>English</option>
-          <option value="bilingual" ${r.language === 'bilingual' ? 'selected' : ''}>ثنائي اللغة</option>
+      <!-- Central Controls: Language & Font Size & Template (Visible on ALL devices) -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <!-- Language Selector (Always visible on mobile & desktop) -->
+        <select id="b-lang" class="input-field !py-1 !px-2 !w-auto text-xs font-bold bg-slate-900 border-indigo-500/40 text-indigo-300 hover:border-indigo-400" onchange="bSet('language', this.value)" title="تغيير لغة السيرة الذاتية (عربي / English / ثنائي اللغة)">
+          <option value="ar" ${r.language === 'ar' ? 'selected' : ''}>🇸🇦 عربي</option>
+          <option value="en" ${r.language === 'en' ? 'selected' : ''}>🇬🇧 English</option>
+          <option value="bilingual" ${r.language === 'bilingual' ? 'selected' : ''}>🌐 ثنائي اللغة</option>
         </select>
-        
-        <select id="b-tpl" class="input-field !py-1 !px-2 !w-auto text-xs font-semibold" onchange="bSet('template', this.value)">${tplOpts}</select>
-        
-        ${!isEnOnly ? `
-        <select id="b-font-ar" class="input-field !py-1 !px-2 !w-auto text-xs font-semibold" onchange="bCust('fontAr', this.value)" title="نوع الخط العربي (20 خط)">
-          ${fontOptsAr}
-        </select>` : ''}
 
-        ${(isEnOnly || isBilingual) ? `
-        <select id="b-font-en" class="input-field !py-1 !px-2 !w-auto text-xs font-semibold" onchange="bCust('fontEn', this.value)" title="نوع الخط الإنجليزي (16 خط)">
-          ${fontOptsEn}
-        </select>` : ''}
+        <!-- Quick Font Size Controls (Always visible on mobile & desktop) -->
+        <div class="flex items-center gap-0.5 glass px-1.5 py-0.5 rounded-lg border border-slate-700/80 bg-slate-900/80" title="تكبير وتصغير حجم خط السيرة">
+          <button class="mini-btn !py-0.5 !px-1.5 text-slate-300 hover:text-white" onclick="bChangeFontSize(-1)" title="تصغير الخط"><i class="fas fa-minus text-[10px]"></i></button>
+          <span class="text-xs font-bold w-5 text-center text-white" id="b-fs-label">${c.fontSize || 14}</span>
+          <button class="mini-btn !py-0.5 !px-1.5 text-slate-300 hover:text-white" onclick="bChangeFontSize(1)" title="تكبير الخط"><i class="fas fa-plus text-[10px]"></i></button>
+        </div>
 
-        <!-- Quick Font Size Controls -->
-        <div class="flex items-center gap-1 glass px-1.5 py-0.5 rounded-lg">
-          <button class="mini-btn !py-0.5 !px-1.5" onclick="bChangeFontSize(-1)" title="تصغير الخط"><i class="fas fa-minus text-[10px]"></i></button>
-          <span class="text-xs font-bold w-5 text-center" id="b-fs-label">${c.fontSize || 14}</span>
-          <button class="mini-btn !py-0.5 !px-1.5" onclick="bChangeFontSize(1)" title="تكبير الخط"><i class="fas fa-plus text-[10px]"></i></button>
+        <!-- Desktop-only Extra Template & Font selectors -->
+        <div class="hidden lg:flex items-center gap-1.5">
+          <select id="b-tpl" class="input-field !py-1 !px-2 !w-auto text-xs font-semibold" onchange="bSet('template', this.value)">${tplOpts}</select>
+          
+          ${!isEnOnly ? `
+          <select id="b-font-ar" class="input-field !py-1 !px-2 !w-auto text-xs font-semibold" onchange="bCust('fontAr', this.value)" title="نوع الخط العربي (20 خط)">
+            ${fontOptsAr}
+          </select>` : ''}
+
+          ${(isEnOnly || isBilingual) ? `
+          <select id="b-font-en" class="input-field !py-1 !px-2 !w-auto text-xs font-semibold" onchange="bCust('fontEn', this.value)" title="نوع الخط الإنجليزي (16 خط)">
+            ${fontOptsEn}
+          </select>` : ''}
         </div>
       </div>
 
+      <!-- Right Actions: AI, Single Unified Export Button, Save -->
       <div class="flex items-center gap-1.5 flex-wrap">
         <span id="b-save-ind" class="text-[11px] text-slate-400 font-semibold hidden sm:flex items-center gap-1"><i class="fas fa-check text-emerald-400"></i> محفوظ</span>
         
-        <button class="btn-primary !bg-gradient-to-r !from-purple-600 !to-indigo-600 !py-1 !px-2.5 text-xs shadow-md font-bold" onclick="bOneShotAIModal()" title="توليد وتنسيق السيرة من نص خام"><i class="fas fa-wand-magic-sparkles text-amber-300 ml-1"></i><span class="hidden sm:inline">توليد من نص</span><span class="sm:hidden">توليد</span></button>
-        <button class="btn-ghost !py-1 !px-2 text-xs font-bold text-violet-300 border border-violet-500/30 hover:!bg-violet-950/40" onclick="bAIModal()" title="مساعد الذكاء الاصطناعي الشامل"><i class="fas fa-wand-magic-sparkles text-violet-400 ml-1"></i>AI</button>
+        <button class="btn-primary !bg-gradient-to-r !from-purple-600 !to-indigo-600 !py-1 !px-2 text-xs shadow-md font-bold" onclick="bOneShotAIModal()" title="توليد وتنسيق السيرة من نص خام"><i class="fas fa-wand-magic-sparkles text-amber-300 sm:ml-1"></i><span class="hidden sm:inline">توليد من نص</span></button>
+        <button class="btn-ghost !py-1 !px-1.5 text-xs font-bold text-violet-300 border border-violet-500/30 hover:!bg-violet-950/40" onclick="bAIModal()" title="مساعد الذكاء الاصطناعي الشامل"><i class="fas fa-wand-magic-sparkles text-violet-400 ml-0.5"></i>AI</button>
         
-        <!-- Primary Unified Export Button -->
+        <!-- Primary Single Unified Export Button (No duplicate) -->
         <button class="btn-primary !bg-gradient-to-r !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 !py-1 !px-3 text-xs font-bold shadow-lg flex items-center gap-1 text-white" onclick="bExportMenu()" title="تصدير السيرة الذاتية (PDF نصوص حقيقية 100%، طباعة A4، مشاركة واتساب)"><i class="fas fa-file-export text-amber-300"></i><span>تصدير 🚀</span></button>
 
-        <button class="btn-primary !py-1 !px-3 text-xs font-bold shadow-md" onclick="bSave(true)"><i class="fas fa-save ml-1"></i>حفظ</button>
+        <button class="btn-primary !py-1 !px-2.5 text-xs font-bold shadow-md" onclick="bSave(true)"><i class="fas fa-save ml-1"></i>حفظ</button>
       </div>
     </header>
     
-    <!-- Mobile View Switcher Tab Bar -->
-    <div class="md:hidden flex items-center justify-between p-1.5 bg-slate-900 border-b border-slate-700/60 sticky top-[52px] z-20 gap-2">
-      <button id="b-tab-form" class="btn-primary !py-1.5 !px-3 text-xs font-bold shadow-md flex-1 !bg-indigo-600 text-white" onclick="bSwitchMobileTab('form')"><i class="fas fa-pen-to-square ml-1"></i>تعديل السيرة</button>
-      <button id="b-tab-preview" class="btn-ghost !py-1.5 !px-3 text-xs font-bold flex-1 text-slate-300 border border-slate-700" onclick="bSwitchMobileTab('preview')"><i class="fas fa-eye ml-1 text-sky-400"></i>معاينة كاملة 👁️</button>
-      <button class="btn-primary !py-1.5 !px-3 text-xs font-bold !bg-gradient-to-r !from-emerald-600 !to-teal-600 text-white shrink-0" onclick="bExportMenu()" title="تصدير"><i class="fas fa-file-export ml-1 text-amber-300"></i>تصدير</button>
+    <!-- Mobile View Switcher Tab Bar (Clean 2 Tabs without duplicate export) -->
+    <div class="md:hidden flex items-center justify-between p-1.5 bg-slate-900 border-b border-slate-700/60 sticky top-[50px] z-20 gap-2">
+      <button id="b-tab-form" class="btn-primary !py-1.5 !px-3 text-xs font-bold shadow-md flex-1 !bg-indigo-600 text-white" onclick="bSwitchMobileTab('form')"><i class="fas fa-pen-to-square ml-1.5"></i>تعديل السيرة</button>
+      <button id="b-tab-preview" class="btn-ghost !py-1.5 !px-3 text-xs font-bold flex-1 text-slate-300 border border-slate-700 bg-slate-800/80" onclick="bSwitchMobileTab('preview')"><i class="fas fa-eye ml-1.5 text-sky-400"></i>معاينة كاملة 👁️</button>
     </div>
 
     <div class="builder-grid flex-1">
       <div class="builder-form-col" id="b-form"></div>
-                  <div class="builder-preview-col" id="b-preview-col" dir="ltr" style="display:block; position:relative; overflow-y:auto; overflow-x:hidden; width:100%; height:100%; background:#0b0f19; padding:0 0 140px 0;">
-                <!-- Top Customizer Floating Bar with Dedicated Font & Layout Selectors -->
-        <div id="b-preview-customizer" class="w-full sticky top-0 z-20 glass-strong border-b border-slate-700/80 px-3 py-2 flex items-center justify-between gap-2 flex-wrap shadow-xl">
-          <!-- Quick Color Themes -->
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="text-[11px] font-bold text-slate-300">الثيمات:</span>
-            <button class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-sky-400 hover:bg-slate-800" onclick="bApplyTheme('#0f172a','#0284c7')" title="كحلي"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block ml-1"></span>كحلي</button>
-            <button class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-rose-400 hover:bg-slate-800" onclick="bApplyTheme('#881337','#be123c')" title="نبيذي"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block ml-1"></span>نبيذي</button>
-            <button class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-emerald-400 hover:bg-slate-800" onclick="bApplyTheme('#064e3b','#059669')" title="زيتوني"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block ml-1"></span>زيتوني</button>
-            <button class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-slate-300 hover:bg-slate-800" onclick="bApplyTheme('#1e293b','#475569')" title="رمادي"><span class="w-2.5 h-2.5 rounded-full bg-slate-500 inline-block ml-1"></span>رمادي</button>
-            <button class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-amber-300 hover:bg-slate-800" onclick="bApplyTheme('#000000','#d97706')" title="أسود وذهبي"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block ml-1"></span>ذهبي</button>
-            <button class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-700 text-white hover:bg-slate-800" onclick="bApplyTheme('#000000','#000000')" title="رسمي أسود"><span class="w-2.5 h-2.5 rounded-full bg-black inline-block ml-1"></span>أسود</button>
+      
+      <div class="builder-preview-col" id="b-preview-col" dir="ltr" style="display:flex; flex-direction:column; align-items:center; position:relative; overflow-y:auto; overflow-x:hidden; width:100%; height:100%; background:#0b0f19; padding:0 0 160px 0;">
+        <!-- Top Customizer Floating Bar with Organized Scrolling Strips -->
+        <div id="b-preview-customizer" class="w-full sticky top-0 z-20 glass-strong border-b border-slate-700/80 px-2.5 py-1.5 flex flex-col gap-1.5 shadow-xl bg-slate-950/95 backdrop-blur-md">
+          <!-- Row 1: Themes + Font Selectors + Live Edit -->
+          <div class="flex items-center justify-between gap-2 overflow-x-auto scrollbar-thin py-0.5" style="scrollbar-width:thin;">
+            <!-- Quick Themes -->
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-[10px] font-bold text-slate-400">الثيم:</span>
+              <button class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-900 border border-slate-700 text-sky-400 hover:bg-slate-800" onclick="bApplyTheme('#0f172a','#0284c7')" title="كحلي"><span class="w-2 h-2 rounded-full bg-sky-500 inline-block ml-0.5"></span>كحلي</button>
+              <button class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-900 border border-slate-700 text-rose-400 hover:bg-slate-800" onclick="bApplyTheme('#881337','#be123c')" title="نبيذي"><span class="w-2 h-2 rounded-full bg-rose-600 inline-block ml-0.5"></span>نبيذي</button>
+              <button class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-900 border border-slate-700 text-emerald-400 hover:bg-slate-800" onclick="bApplyTheme('#064e3b','#059669')" title="زيتوني"><span class="w-2 h-2 rounded-full bg-emerald-600 inline-block ml-0.5"></span>زيتوني</button>
+              <button class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-900 border border-slate-700 text-slate-300 hover:bg-slate-800" onclick="bApplyTheme('#1e293b','#475569')" title="رمادي"><span class="w-2 h-2 rounded-full bg-slate-500 inline-block ml-0.5"></span>رمادي</button>
+              <button class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-900 border border-slate-700 text-amber-300 hover:bg-slate-800" onclick="bApplyTheme('#000000','#d97706')" title="ذهبي"><span class="w-2 h-2 rounded-full bg-amber-500 inline-block ml-0.5"></span>ذهبي</button>
+              <button class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-900 border border-slate-700 text-white hover:bg-slate-800" onclick="bApplyTheme('#000000','#000000')" title="أسود"><span class="w-2 h-2 rounded-full bg-black inline-block ml-0.5"></span>أسود</button>
+            </div>
+
+            <!-- Quick Font Selectors (Arabic 20 Fonts & English 16 Fonts) -->
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${!isEnOnly ? `
+              <div class="flex items-center gap-1">
+                <span class="text-[10px] font-bold text-amber-400 flex items-center gap-0.5"><i class="fas fa-font text-[9px]"></i>خط عربي:</span>
+                <select id="b-prev-font-ar" class="input-field !py-0.5 !px-1.5 text-xs font-semibold !w-auto bg-slate-900 border-slate-700 text-amber-300" onchange="bCust('fontAr', this.value)" title="تغيير الخط العربي (20 خط)">
+                  ${fontOptsAr}
+                </select>
+              </div>` : ''}
+
+              ${(isEnOnly || isBilingual) ? `
+              <div class="flex items-center gap-1">
+                <span class="text-[10px] font-bold text-sky-400 flex items-center gap-0.5"><i class="fas fa-font text-[9px]"></i>English:</span>
+                <select id="b-prev-font-en" class="input-field !py-0.5 !px-1.5 text-xs font-semibold !w-auto bg-slate-900 border-slate-700 text-sky-300" onchange="bCust('fontEn', this.value)" title="Choose English Font (16 Fonts)">
+                  ${fontOptsEn}
+                </select>
+              </div>` : ''}
+            </div>
+
+            <!-- Single Page Auto-fit & Inline Live Edit -->
+            <div class="flex items-center gap-1 shrink-0">
+              <button class="mini-btn !py-1 !px-2 text-[11px] font-bold text-indigo-300 border border-indigo-500/40 bg-slate-900 rounded-lg hover:bg-indigo-950/50" onclick="bAutoFitSinglePage()" title="ضبط استيعاب صفحة واحدة A4"><i class="fas fa-compress-arrows-alt ml-0.5 text-amber-300"></i>A4 صفحة</button>
+              <button id="b-btn-live-edit" class="btn-ghost !py-0.5 !px-2 text-[11px] font-bold ${B.liveEditMode ? '!bg-amber-500 !text-slate-950 shadow-md' : 'text-slate-300 border border-slate-700 bg-slate-900'}" onclick="bToggleLiveEditMode()" title="تعديل مباشر بالكتابة داخل السيرة مباشرة">
+                <i class="fas fa-pen-to-square ml-1 text-sky-400"></i><span>${B.liveEditMode ? 'إيقاف' : 'تعديل مباشر ✏️'}</span>
+              </button>
+            </div>
           </div>
 
-          <!-- Quick Font Selectors (Arabic 20 Fonts & English 16 Fonts) -->
-          <div class="flex items-center gap-2 flex-wrap">
-            ${!isEnOnly ? `
-            <div class="flex items-center gap-1">
-              <span class="text-[11px] font-bold text-amber-400 flex items-center gap-1"><i class="fas fa-font text-[10px]"></i>خط عربي:</span>
-              <select id="b-prev-font-ar" class="input-field !py-1 !px-2 text-xs font-semibold !w-auto bg-slate-900 border-slate-700 text-amber-300" onchange="bCust('fontAr', this.value)" title="تغيير الخط العربي فوراً (20 خط متاح)">
-                ${fontOptsAr}
-              </select>
-            </div>` : ''}
-
-            ${(isEnOnly || isBilingual) ? `
-            <div class="flex items-center gap-1">
-              <span class="text-[11px] font-bold text-sky-400 flex items-center gap-1"><i class="fas fa-font text-[10px]"></i>English:</span>
-              <select id="b-prev-font-en" class="input-field !py-1 !px-2 text-xs font-semibold !w-auto bg-slate-900 border-slate-700 text-sky-300" onchange="bCust('fontEn', this.value)" title="Choose English Font (16 Fonts)">
-                ${fontOptsEn}
-              </select>
-            </div>` : ''}
-          </div>
-
-          <!-- 3 Dedicated Selectors for Skills, Courses & Languages -->
-          <div class="flex items-center gap-2 flex-wrap">
+          <!-- Row 2: 3 Dedicated Layout Selectors (Skills, Courses, Languages) -->
+          <div class="flex items-center gap-2 overflow-x-auto scrollbar-thin py-0.5" style="scrollbar-width:thin;">
             <!-- 1. Skills Layout Selector -->
-            <div class="flex items-center gap-1">
-              <span class="text-[11px] font-bold text-sky-400">المهارات:</span>
-              <select id="b-skills-layout-sel" class="input-field !py-1 !px-2 text-xs font-semibold !w-auto bg-slate-900 border-slate-700 text-sky-300" onchange="bSetSkillsLayout(this.value)">
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-[10px] font-bold text-sky-400">شكل المهارات:</span>
+              <select id="b-skills-layout-sel" class="input-field !py-0.5 !px-1.5 text-xs font-semibold !w-auto bg-slate-900 border-slate-700 text-sky-300" onchange="bSetSkillsLayout(this.value)">
                 <option value="cards_plus" ${(c.skillsLayout === 'cards_plus' || !c.skillsLayout) ? 'selected' : ''}>➕ بطاقات (+)</option>
                 <option value="chips" ${c.skillsLayout === 'chips' ? 'selected' : ''}>🏷️ كبسولات ملونة</option>
                 <option value="columns_clean" ${c.skillsLayout === 'columns_clean' ? 'selected' : ''}>📑 أعمدة متوازية</option>
@@ -195,9 +212,9 @@ function renderBuilder() {
             </div>
 
             <!-- 2. Courses Layout Selector -->
-            <div class="flex items-center gap-1">
-              <span class="text-[11px] font-bold text-purple-400">الدورات:</span>
-              <select id="b-courses-layout-sel" class="input-field !py-1 !px-2 text-xs font-semibold !w-auto bg-slate-900 border-slate-700 text-purple-300" onchange="bSetCoursesLayout(this.value)">
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-[10px] font-bold text-purple-400">شكل الدورات:</span>
+              <select id="b-courses-layout-sel" class="input-field !py-0.5 !px-1.5 text-xs font-semibold !w-auto bg-slate-900 border-slate-700 text-purple-300" onchange="bSetCoursesLayout(this.value)">
                 <option value="cards_plus" ${(c.coursesLayout === 'cards_plus' || !c.coursesLayout) ? 'selected' : ''}>➕ بطاقات (+)</option>
                 <option value="chips" ${c.coursesLayout === 'chips' ? 'selected' : ''}>🏷️ كبسولات (Tags)</option>
                 <option value="columns_clean" ${c.coursesLayout === 'columns_clean' ? 'selected' : ''}>📑 أعمدة متوازية</option>
@@ -208,9 +225,9 @@ function renderBuilder() {
             </div>
 
             <!-- 3. Languages Layout Selector -->
-            <div class="flex items-center gap-1">
-              <span class="text-[11px] font-bold text-emerald-400">اللغات:</span>
-              <select id="b-languages-layout-sel" class="input-field !py-1 !px-2 text-xs font-semibold !w-auto bg-slate-900 border-slate-700 text-emerald-300" onchange="bSetLanguagesLayout(this.value)">
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-[10px] font-bold text-emerald-400">شكل اللغات:</span>
+              <select id="b-languages-layout-sel" class="input-field !py-0.5 !px-1.5 text-xs font-semibold !w-auto bg-slate-900 border-slate-700 text-emerald-300" onchange="bSetLanguagesLayout(this.value)">
                 <option value="pills_level" ${(c.languagesLayout === 'pills_level' || !c.languagesLayout) ? 'selected' : ''}>🏷️ كبسولات بالمستوى</option>
                 <option value="progress" ${c.languagesLayout === 'progress' ? 'selected' : ''}>📊 أشرطة تقدم ومستوى</option>
                 <option value="columns_clean" ${c.languagesLayout === 'columns_clean' ? 'selected' : ''}>📑 أعمدة متوازية</option>
@@ -220,25 +237,10 @@ function renderBuilder() {
               </select>
             </div>
           </div>
-
-          <!-- Font Size & Live Edit Controls -->
-          <div class="flex items-center gap-1.5">
-            <div class="flex items-center gap-1 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-700 text-xs">
-              <span class="text-[10px] text-slate-400 font-bold">الحجم:</span>
-              <button class="mini-btn" onclick="bChangeFontSize(-1)" title="تصغير">-</button>
-              <span class="text-xs font-bold text-white w-5 text-center">${c.fontSize || 14}</span>
-              <button class="mini-btn" onclick="bChangeFontSize(1)" title="تكبير">+</button>
-            </div>
-
-            <!-- Inline Live Edit Toggle -->
-            <button id="b-btn-live-edit" class="btn-ghost !py-1 !px-2.5 text-xs font-bold ${B.liveEditMode ? '!bg-amber-500 !text-slate-950 shadow-md' : 'text-slate-300 border border-slate-700 bg-slate-900'}" onclick="bToggleLiveEditMode()" title="تعديل مباشر بالكتابة داخل السيرة مباشرة">
-              <i class="fas fa-pen-to-square ml-1 text-sky-400"></i><span>${B.liveEditMode ? 'إيقاف التعديل المباشر' : 'تعديل مباشر ✏️'}</span>
-            </button>
-          </div>
         </div>
 
-        <div id="b-preview-outer" style="display:flex; justify-content:center; align-items:flex-start; width:100%; margin-top:16px; margin-bottom:20px; padding:0 8px;">
-          <div id="b-preview-wrap" dir="${r.language === 'en' ? 'ltr' : 'rtl'}" style="transform-origin:top center; width:794px; min-width:794px; max-width:794px; margin:0 auto;"></div>
+        <div id="b-preview-outer" style="display:flex; justify-content:center; align-items:flex-start; width:100%; max-width:100%; margin-top:12px; margin-bottom:20px; padding:0 4px; box-sizing:border-box; overflow-x:hidden;">
+          <div id="b-preview-wrap" dir="${r.language === 'en' ? 'ltr' : 'rtl'}" style="transform-origin:top center; width:794px; min-width:794px; max-width:794px; margin:0 auto; display:block;"></div>
         </div>
 
         <!-- Bottom Template Carousel Dock -->
@@ -278,35 +280,37 @@ function bSwitchMobileTab(tab) {
   if (tab === 'preview') {
     formCol.style.setProperty('display', 'none', 'important');
     prevCol.style.setProperty('display', 'flex', 'important');
+    prevCol.style.setProperty('flex-direction', 'column', 'important');
+    prevCol.style.setProperty('align-items', 'center', 'important');
     prevCol.style.setProperty('visibility', 'visible', 'important');
-    prevCol.style.setProperty('justify-content', 'center', 'important');
-    prevCol.style.width = '100%';
-    prevCol.style.minHeight = 'calc(100vh - 120px)';
-    prevCol.style.background = '#0b0f19';
-    prevCol.style.padding = '14px 4px';
-    prevCol.style.overflowX = 'hidden';
-    prevCol.style.overflowY = 'auto';
+    prevCol.style.setProperty('width', '100%', 'important');
+    prevCol.style.setProperty('min-height', 'calc(100vh - 110px)', 'important');
+    prevCol.style.setProperty('background', '#0b0f19', 'important');
+    prevCol.style.setProperty('padding', '0 0 160px 0', 'important');
+    prevCol.style.setProperty('overflow-x', 'hidden', 'important');
+    prevCol.style.setProperty('overflow-y', 'auto', 'important');
 
     if (btnPrev) {
-      btnPrev.className = 'btn-primary !py-2 !px-4 text-xs font-bold shadow-lg flex-1 !bg-indigo-600 text-white';
+      btnPrev.className = 'btn-primary !py-1.5 !px-3 text-xs font-bold shadow-lg flex-1 !bg-indigo-600 text-white';
     }
     if (btnForm) {
-      btnForm.className = 'btn-ghost !py-2 !px-4 text-xs font-bold flex-1 text-slate-300 border border-slate-700 bg-slate-800/80';
+      btnForm.className = 'btn-ghost !py-1.5 !px-3 text-xs font-bold flex-1 text-slate-300 border border-slate-700 bg-slate-800/80';
     }
     bPreview();
+    requestAnimationFrame(bScalePreview);
     setTimeout(bScalePreview, 40);
     setTimeout(bScalePreview, 180);
   } else {
     prevCol.style.setProperty('display', 'none', 'important');
     formCol.style.setProperty('display', 'block', 'important');
     formCol.style.setProperty('visibility', 'visible', 'important');
-    formCol.style.width = '100%';
+    formCol.style.setProperty('width', '100%', 'important');
 
     if (btnForm) {
-      btnForm.className = 'btn-primary !py-2 !px-4 text-xs font-bold shadow-lg flex-1 !bg-indigo-600 text-white';
+      btnForm.className = 'btn-primary !py-1.5 !px-3 text-xs font-bold shadow-lg flex-1 !bg-indigo-600 text-white';
     }
     if (btnPrev) {
-      btnPrev.className = 'btn-ghost !py-2 !px-4 text-xs font-bold flex-1 text-slate-300 border border-slate-700 bg-slate-800/80';
+      btnPrev.className = 'btn-ghost !py-1.5 !px-3 text-xs font-bold flex-1 text-slate-300 border border-slate-700 bg-slate-800/80';
     }
   }
 }
@@ -315,8 +319,9 @@ function bChangeFontSize(delta) {
   const current = B.cust.fontSize || 14;
   const updated = Math.max(9, Math.min(26, current + delta));
   bCust('fontSize', updated);
-  const lbl = document.getElementById('b-fs-label');
-  if (lbl) lbl.textContent = updated;
+  document.querySelectorAll('#b-fs-label, #b-prev-fs-label, #cs-fs').forEach(el => {
+    if (el) el.textContent = updated;
+  });
 }
 
 function exitBuilder() {
@@ -392,9 +397,9 @@ function bScalePreview() {
   if (!col || !wrap) return;
 
   const isMobile = window.innerWidth <= 900;
-  const colWidth = (col.clientWidth > 0) ? col.clientWidth : window.innerWidth;
-  const padding = isMobile ? 12 : 36;
-  const avail = Math.max(220, colWidth - padding);
+  const colWidth = (col.clientWidth > 0 && col.clientWidth <= window.innerWidth) ? col.clientWidth : window.innerWidth;
+  const padding = isMobile ? 8 : 40;
+  const avail = Math.max(260, colWidth - padding);
   const scale = Math.min(1, avail / 794);
 
   wrap.style.transform = 'scale(' + scale + ')';
@@ -403,17 +408,22 @@ function bScalePreview() {
   wrap.style.minWidth = '794px';
   wrap.style.maxWidth = '794px';
   wrap.style.margin = '0 auto';
+  wrap.style.display = 'block';
 
   const pageEl = wrap.querySelector('.cv-page, .cv-merged-bilingual-page') || wrap.firstElementChild || wrap;
   const naturalH = (pageEl && pageEl.scrollHeight > 0) ? pageEl.scrollHeight : 1123;
-  wrap.style.height = (naturalH * scale + (isMobile ? 16 : 40)) + 'px';
+  wrap.style.height = (naturalH * scale + (isMobile ? 24 : 40)) + 'px';
 
   const outer = document.getElementById('b-preview-outer');
   if (outer) {
     outer.style.width = '100%';
+    outer.style.maxWidth = '100%';
     outer.style.display = 'flex';
     outer.style.justifyContent = 'center';
-    outer.style.padding = isMobile ? '6px 0 160px 0' : '20px 0 140px 0';
+    outer.style.alignItems = 'flex-start';
+    outer.style.overflowX = 'hidden';
+    outer.style.boxSizing = 'border-box';
+    outer.style.padding = isMobile ? '8px 0 160px 0' : '20px 0 140px 0';
   }
 }
 
@@ -1968,8 +1978,10 @@ function bSwitchTemplateFromDock(tplKey) {
 }
 
 function bApplyTheme(primary, accent) {
-  if (!B || !B.cust) return;
+  if (!B) return;
+  if (!B.cust) B.cust = {};
   B.cust.primaryColor = primary;
+  B.cust.themeColor = primary;
   B.cust.accentColor = accent;
   bTouched();
   bPreview();
