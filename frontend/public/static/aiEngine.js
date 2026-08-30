@@ -131,6 +131,29 @@ function restoreProtectedFields(text, map) {
 // 4. PROFESSIONAL GLOSSARIES (Terms, Sections, Degrees, Locations, Courses)
 // ============================================================================
 const PROFESSIONAL_GLOSSARY = {
+    // Mechanical, Automotive, Engineering & Technical
+    'فني ميكانيكا': 'Mechanical Technician',
+    'فني ميكانيكي': 'Mechanical Technician',
+    'فني صيانة مركبات': 'Vehicle Maintenance Technician',
+    'متدرب صيانة محركات ومركبات': 'Engine & Vehicle Maintenance Trainee',
+    'صيانة محركات ومركبات': 'Engine and Vehicle Maintenance',
+    'تقنية المحركات والمركبات': 'Engine and Vehicle Technology',
+    'تخصص تقنية المحركات والمركبات': 'Major: Engine and Vehicle Technology',
+    'قسم التقنية الميكانيكية': 'Department of Mechanical Technology',
+    'قسم التقنية الميكانيكية – تخصص تقنية المحركات والمركبات': 'Department of Mechanical Technology – Major: Engine and Vehicle Technology',
+    'قسم التقنية الميكانيكية - تخصص تقنية المحركات والمركبات': 'Department of Mechanical Technology – Major: Engine and Vehicle Technology',
+    'تدريب تعاوني': 'Cooperative Training',
+    'خبرة عملية': 'Practical Experience',
+    'صيانة وفحص المركبات': 'Vehicle Inspection and Maintenance',
+    'تشخيص الأعطال الميكانيكية الأساسية': 'Basic Mechanical Troubleshooting',
+    'تشخيص الأعطال': 'Fault Diagnosis / Troubleshooting',
+    'استخدام الأدوات والمعدات الفنية': 'Technical Tools and Equipment',
+    'تطبيق إجراءات السلامة المهنية': 'Workplace Safety Procedures',
+    'مهارات التواصل والتعامل مع العملاء': 'Customer Service and Communication',
+    'القدرة على التعلم وحل المشكلات': 'Problem Solving and Learning Ability',
+    'القدرة على التعلم': 'Learning Ability',
+    'حل المشكلات': 'Problem Solving',
+
     // Hospitality, Food & Beverage, Barista & Pastry
     'باريستا': 'Barista',
     'صانعة حلويات وكيك': 'Pastry & Cake Maker',
@@ -600,6 +623,11 @@ function translateSemanticSentenceToEnglish(text) {
     }
     // -------------------------------------------------------------------------
     // 1. FULL CAREER OBJECTIVES & PROFESSIONAL SUMMARIES
+
+    if (/فني ميكانيكا طموح|تقنية المحركات والمركبات[sS]*?صيانة المركبات وتشخيص الأعطال/i.test(clean)) {
+        return 'Motivated Mechanical Technician specializing in Engine and Vehicle Technology, with basic knowledge of vehicle maintenance, fault diagnosis, and mechanical systems. Seeking a professional opportunity to develop my technical skills, contribute to organizational goals, and maintain high standards of quality and safety.';
+    }
+
     // -------------------------------------------------------------------------
     if (/أسعى للحصول على فرصة وظيفية أتمكن من خلالها من تطوير مهاراتي العملية واكتساب الخبرة المهنية/i.test(clean)) {
         return 'Seeking an entry-level position where I can develop my practical skills, gain professional experience, and contribute effectively to the organization through commitment, willingness to learn, strong communication, and responsibility.';
@@ -633,6 +661,15 @@ function translateSemanticSentenceToEnglish(text) {
     // 2. FULL WORK EXPERIENCE BULLET POINTS & TASKS
     // -------------------------------------------------------------------------
     const bulletPatterns = [
+        [/المساعدة في فحص وصيانة محركات ومكونات المركبات.?/gi, 'Assisted in inspecting and maintaining vehicle engines and components.'],
+        [/تطبيق إجراءات الصيانة الوقائية وتشخيص الأعطال الأساسية.?/gi, 'Performed basic preventive maintenance and fault diagnosis tasks.'],
+        [/استخدام الأدوات والمعدات الفنية وفق إجراءات السلامة.?/gi, 'Used technical tools and equipment while following safety procedures.'],
+        [/تنفيذ أعمال الفحص والصيانة الأساسية للمركبات.?/gi, 'Performed basic vehicle inspection and maintenance tasks.'],
+        [/المساعدة في اكتشاف الأعطال الميكانيكية ومعالجتها.?/gi, 'Assisted in identifying and resolving mechanical faults.'],
+        [/متابعة حالة المركبات والتأكد من جاهزيتها للتشغيل.?/gi, 'Monitored vehicle condition and ensured operational readiness.'],
+        [/إجراء الفحص الدوري والصيانة الوقائية.?/gi, 'Conducted periodic inspection and preventive maintenance.'],
+        [/التعامل مع الأجهزة والمعدات الفنية بدقة وأمان.?/gi, 'Handled technical tools and machinery with precision and safety.'],
+
         [/إعداد وتقديم المشروبات وفق معايير الجودة.?/gi, 'Prepared and served beverages according to quality standards.'],
         [/إعداد وتجهيز أنواع مختلفة من الحلويات وفق معايير الجودة.?/gi, 'Prepared and produced various types of desserts according to quality standards.'],
         [/تزيين الحلويات والكيك بطريقة منظمة وجذابة.?/gi, 'Decorated desserts and cakes in an organized and attractive manner.'],
@@ -1106,13 +1143,19 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
             sch = parts.slice(1).filter(p => !p.match(/(?:14\d{2}|20\d{2}|19\d{2})/)).join(' – ');
         }
         else if (/(?:من جامعة|من كلية|من معهد|جامعة|كلية|معهد|مجمع|الثانوية الأولى|الثانوية الثانية|مدرسة)/i.test(cleanL) && !/(?:الثانوية العامة|بكالوريوس|دبلوم|ماجستير|دكتوراه)/i.test(cleanL)) {
-            if (eduItems.length > 0 && !eduItems[eduItems.length - 1].schoolAr) {
+            const nextL = rawEduLines[i + 1];
+            if (nextL && /(?:قسم|تخصص|دبلوم|بكالوريوس|تقنية|إدارة|محاسبة|اتصالات|ميكانيكا)/i.test(nextL)) {
+                sch = cleanL;
+                deg = nextL;
+                i++; // consume next line as degree
+            } else if (eduItems.length > 0 && !eduItems[eduItems.length - 1].schoolAr) {
                 eduItems[eduItems.length - 1].schoolAr = cleanL;
                 eduItems[eduItems.length - 1].schoolEn = translateTextToEnglish(cleanL);
                 continue;
+            } else {
+                sch = cleanL;
+                deg = 'الكلية التقنية';
             }
-            sch = cleanL;
-            deg = 'الثانوية العامة';
         }
         else if (/(?:الثانوية العامة|ثانوية عامة|بكالوريوس|دبلوم|ماجستير|دكتوراه)/i.test(cleanL)) {
             const nextLine = rawEduLines[i + 1];
