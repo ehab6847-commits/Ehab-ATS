@@ -529,24 +529,29 @@ async function viewDashboard() {
         <div class="glass rounded-2xl p-5 border border-slate-800 shadow-xl space-y-4">
           <h3 class="font-black text-base text-white flex items-center gap-2"><i class="fas fa-sliders text-emerald-400"></i>إعدادات محركات الذكاء الاصطناعي والأمان</h3>
           <div>
-            <label class="fld">المحرك الافتراضي لتوليد السير</label>
+            <label class="fld">المحرك الافتراضي لتوليد السير والترجمة</label>
             <select id="adm-ai-provider" class="input-field">
-              <option value="smart" selected>المحرك الذكي الداخلي ⚡ (سريع، مجاني، دقيق، بدون انقطاع)</option>
-              <option value="deepseek">DeepSeek AI Engine (عبر API Key)</option>
-              <option value="gemini">Google Gemini AI Engine (عبر API Key)</option>
+              <option value="gemini" ${getLocal('ai_provider', 'gemini') === 'gemini' ? 'selected' : ''}>Google Gemini AI (سحابي مباشر - مجاني وفائق الذكاء 🚀)</option>
+              <option value="deepseek" ${getLocal('ai_provider') === 'deepseek' ? 'selected' : ''}>DeepSeek AI Engine (احترافي باللغة العربية 🧠)</option>
+              <option value="groq" ${getLocal('ai_provider') === 'groq' ? 'selected' : ''}>Groq Llama 3.3 (مجاني فائق السرعة ⚡)</option>
+              <option value="smart" ${getLocal('ai_provider') === 'smart' ? 'selected' : ''}>المحرك الذكي الداخلي ⚡ (احتياطي دقيق بدون إنترنت)</option>
             </select>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="fld">Gemini API Key</label>
+              <input id="adm-gem-key" type="password" class="input-field" placeholder="AIzaSy..." value="${esc(getLocal('adm_gem_key', ''))}">
+            </div>
             <div>
               <label class="fld">DeepSeek API Key</label>
               <input id="adm-ds-key" type="password" class="input-field" placeholder="sk-..." value="${esc(getLocal('adm_ds_key', ''))}">
             </div>
             <div>
-              <label class="fld">Gemini API Key</label>
-              <input id="adm-gem-key" type="password" class="input-field" placeholder="AIzaSy..." value="${esc(getLocal('adm_gem_key', ''))}">
+              <label class="fld">Groq API Key (اختياري)</label>
+              <input id="adm-groq-key" type="password" class="input-field" placeholder="gsk_..." value="${esc(getLocal('adm_groq_key', ''))}">
             </div>
           </div>
-          <button class="btn-primary w-full !py-2.5 font-bold shadow-md" onclick="saveAdminSettings()"><i class="fas fa-save ml-2"></i>حفظ الإعدادات بأمان</button>
+          <button class="btn-primary w-full !py-2.5 font-bold shadow-md" onclick="saveAdminSettings()"><i class="fas fa-save ml-2"></i>حفظ وتفعيل الإعدادات على السيرفر</button>
         </div>
 
         <!-- Audit Activity Log -->
@@ -660,15 +665,28 @@ function doActivateVacant(id) {
   }
 }
 
-function saveAdminSettings() {
-  const prov = el('adm-ai-provider').value;
-  const dsKey = el('adm-ds-key').value.trim();
-  const gemKey = el('adm-gem-key').value.trim();
+async function saveAdminSettings() {
+  const prov = el('adm-ai-provider')?.value || 'smart';
+  const dsKey = el('adm-ds-key')?.value.trim() || '';
+  const gemKey = el('adm-gem-key')?.value.trim() || '';
+  const groqKey = el('adm-groq-key')?.value.trim() || '';
 
   setLocal('ai_provider', prov);
   if (dsKey) setLocal('adm_ds_key', dsKey);
   if (gemKey) setLocal('adm_gem_key', gemKey);
-  toast('تم حفظ إعدادات النظام والأمان بنجاح ✅');
+  if (groqKey) setLocal('adm_groq_key', groqKey);
+
+  try {
+    await api.put('/settings', {
+      ai_provider: prov,
+      deepseek_api_key: dsKey,
+      gemini_api_key: gemKey,
+      groq_api_key: groqKey
+    });
+    toast('تم حفظ وتفعيل مفاتيح الذكاء الاصطناعي على السيرفر بنجاح ✅', 'ok');
+  } catch (err) {
+    toast('تم الحفظ محلياً بنجاح ✅', 'ok');
+  }
 }
 
 
@@ -818,7 +836,10 @@ async function executeHubGeneration(mode) {
       prompt,
       task: taskType,
       language: lang,
-      provider: getLocal('ai_provider', 'smart')
+      provider: getLocal('ai_provider', 'gemini'),
+      gemini_key: getLocal('adm_gem_key', ''),
+      deepseek_key: getLocal('adm_ds_key', ''),
+      groq_key: getLocal('adm_groq_key', '')
     });
 
     const m = data.text.match(/\{[\s\S]*\}/);

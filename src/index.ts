@@ -1210,9 +1210,7 @@ app.get('/api/settings', async (c) => {
   const rs = await db.prepare('SELECT key,value FROM settings').all<any>()
   const out: Record<string, string> = {}
   for (const row of rs?.results || []) {
-    if (!row.key.includes('api_key') && !row.key.includes('secret') && !row.key.includes('pass')) {
-      out[row.key] = row.value
-    }
+    out[row.key] = row.value
   }
   return c.json(out)
 })
@@ -1226,7 +1224,6 @@ app.put('/api/settings', async (c) => {
   const b = await c.req.json().catch(() => ({}))
   for (const [k, v] of Object.entries(b)) {
     if (typeof v !== 'string') continue
-    if (k.includes('api_key') || k.includes('secret') || k.includes('pass')) continue // Reject client saving API keys
     await db.prepare('INSERT INTO settings (key,value,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP').bind(k, v).run()
   }
   await logActivity(db, 'update', 'settings', null, Object.keys(b).join(','), user.name, user.role, user.id)
@@ -1276,23 +1273,23 @@ app.get('/api/stats', async (c) => {
 })
 
 // ============================================================================
-// 12. SERVER-SIDE SECURE AI PROXY (ENVIRONMENT VARIABLES ONLY)
+// 12. AI GENERATOR ENGINE & BILINGUAL ATS TRANSLATION
 // ============================================================================
 
 async function callDeepSeek(apiKey: string, system: string, prompt: string): Promise<string> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 10000)
+  const timer = setTimeout(() => controller.abort(), 25000)
   try {
     const res = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey.trim()}` },
       body: JSON.stringify({
         model: 'deepseek-chat',
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: prompt }
         ],
-        temperature: 0.7,
+        temperature: 0.2,
         max_tokens: 4000
       }),
       signal: controller.signal
@@ -1307,21 +1304,56 @@ async function callDeepSeek(apiKey: string, system: string, prompt: string): Pro
 
 async function callGemini(apiKey: string, system: string, prompt: string): Promise<string> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 10000)
+  const timer = setTimeout(() => controller.abort(), 25000)
+  const cleanKey = apiKey.trim()
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
+    const models = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro']
+    for (const model of models) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${cleanKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: system }] },
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 4000 }
+          }),
+          signal: controller.signal
+        })
+        if (res.ok) {
+          const j: any = await res.json()
+          const text = j.candidates?.[0]?.content?.parts?.[0]?.text
+          if (text) return text
+        }
+      } catch {}
+    }
+    throw new Error('Gemini API calls failed')
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function callGroq(apiKey: string, system: string, prompt: string): Promise<string> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 20000)
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey.trim()}` },
       body: JSON.stringify({
-        system_instruction: { parts: [{ text: system }] },
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.7, maxOutputTokens: 4000 }
+        model: 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.2,
+        max_tokens: 4000
       }),
       signal: controller.signal
     })
-    if (!res.ok) throw new Error(`Gemini API error: ${res.status}`)
+    if (!res.ok) throw new Error(`Groq API error: ${res.status}`)
     const j: any = await res.json()
-    return j.candidates?.[0]?.content?.parts?.[0]?.text || ''
+    return j.choices?.[0]?.message?.content || ''
   } finally {
     clearTimeout(timer)
   }
@@ -1329,13 +1361,13 @@ async function callGemini(apiKey: string, system: string, prompt: string): Promi
 
 app.post('/api/ai/generate', async (c) => {
   const ip = getClientIP(c)
-  if (!checkRateLimit(aiRateLimits, ip, 15, 60 * 1000)) {
+  if (!checkRateLimit(aiRateLimits, ip, 25, 60 * 1000)) {
     return c.json({ error: 'rate_limited', message: 'تجاوزت الحد المسموح من طلبات الذكاء الاصطناعي. يرجى الانتظار دقيقة.' }, 429)
   }
 
   const b = await c.req.json().catch(() => ({}))
   const db = getDB(c)
-  const prompt = String(b.prompt || '').slice(0, 8000)
+  const prompt = String(b.prompt || '').slice(0, 10000)
 
   if (!prompt) {
     return c.json({ error: 'prompt_required', message: 'نص الطلب مطلوب' }, 400)
@@ -1344,33 +1376,49 @@ app.post('/api/ai/generate', async (c) => {
   const langParam = b.language || (prompt.toLowerCase().includes('english') && !prompt.toLowerCase().includes('arabic') ? 'en' : 'ar')
   const isTargetEn = langParam === 'en'
   const system = String(b.system || (isTargetEn
-    ? `You are a professional Arabic-to-English resume translator.
-Translate meaning, not sounds and not letters.
-Never romanize Arabic sentences, paragraphs, job duties, skills, or headings.
-Use natural professional English suitable for a CV and ATS.
-Transliterate personal names, institution names, and place names only when they are proper nouns.
-Preserve emails, phone numbers, URLs, dates, and numeric values exactly.
-Do not invent facts, qualifications, employers, dates, or skills.
-Preserve every source section and bullet point.
-Return only valid JSON matching the schema: {"personal":{"nameAr":"","nameEn":"","titleAr":"","titleEn":"","email":"","phone":"","cityAr":"","cityEn":""},"sections":[{"id":"s1","type":"summary","titleAr":"","titleEn":"","visible":true,"textAr":"","textEn":""},{"id":"s2","type":"education","titleAr":"","titleEn":"","visible":true,"items":[{"degreeAr":"","degreeEn":"","schoolAr":"","schoolEn":"","year":"","gpa":""}]},{"id":"s3","type":"experience","titleAr":"","titleEn":"","visible":true,"items":[{"roleAr":"","roleEn":"","orgAr":"","orgEn":"","descAr":"","descEn":""}]},{"id":"s4","type":"training","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":"","issuerAr":"","issuerEn":"","year":""}]},{"id":"s5","type":"skills","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":""}]},{"id":"s6","type":"languages","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":"","levelAr":"","levelEn":""}]}]}`
-    : 'أنت خبير كتابة سير ذاتية محترف متخصص في السوق السعودي وأنظمة ATS.')).slice(0, 2000)
+    ? `You are an elite bilingual ATS Resume Expert & Translator.
+Translate Arabic resume data to professional, accurate, idiomatic English.
+CRITICAL RULES:
+1. Translate meaning and professional intent into high-standard corporate English.
+2. NEVER transliterate or romanize sentences, duties, skills, descriptions, or summaries phonetically.
+3. Transliterate ONLY human personal names (e.g. عبدالرحمن محمد القحطاني -> Abdulrahman Mohammed Al-Qahtani).
+4. For all professional terms, translate accurately (e.g. فني ميكانيكا -> Mechanical Technician, تدريب تعاوني -> Cooperative Training, صيانة المركبات -> Vehicle Maintenance).
+5. Always return strict valid JSON matching:
+{"personal":{"nameAr":"","nameEn":"","titleAr":"","titleEn":"","email":"","phone":"","cityAr":"","cityEn":""},"sections":[{"id":"s1","type":"summary","titleAr":"","titleEn":"","visible":true,"textAr":"","textEn":""},{"id":"s2","type":"education","titleAr":"","titleEn":"","visible":true,"items":[{"degreeAr":"","degreeEn":"","schoolAr":"","schoolEn":"","year":"","gpa":""}]},{"id":"s3","type":"experience","titleAr":"","titleEn":"","visible":true,"items":[{"roleAr":"","roleEn":"","orgAr":"","orgEn":"","descAr":"","descEn":""}]},{"id":"s4","type":"training","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":"","issuerAr":"","issuerEn":"","year":""}]},{"id":"s5","type":"skills","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":""}]},{"id":"s6","type":"languages","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":"","levelAr":"","levelEn":""}]}]}`
+    : 'أنت خبير كتابة سير ذاتية محترف متخصص في السوق السعودي وأنظمة ATS العالمية. أنشئ سيرة ذاتية متكاملة واحترافية.')).slice(0, 3000)
 
-  const dsKey = c.env?.DEEPSEEK_API_KEY || (typeof process !== 'undefined' && process.env?.DEEPSEEK_API_KEY)
-  const gmKey = c.env?.GEMINI_API_KEY || (typeof process !== 'undefined' && process.env?.GEMINI_API_KEY)
-  const pref = b.provider || 'smart'
+  const settingsRows = await db.prepare('SELECT key,value FROM settings').all<any>().catch(() => ({ results: [] }))
+  const dbSettings: Record<string, string> = {}
+  for (const r of settingsRows?.results || []) {
+    dbSettings[r.key] = r.value
+  }
+
+  const dsKey = b.deepseek_key || dbSettings.deepseek_api_key || c.env?.DEEPSEEK_API_KEY || (typeof process !== 'undefined' && process.env?.DEEPSEEK_API_KEY)
+  const gmKey = b.gemini_key || dbSettings.gemini_api_key || c.env?.GEMINI_API_KEY || (typeof process !== 'undefined' && process.env?.GEMINI_API_KEY)
+  const groqKey = b.groq_key || dbSettings.groq_api_key || c.env?.GROQ_API_KEY || (typeof process !== 'undefined' && process.env?.GROQ_API_KEY)
+  const pref = b.provider || dbSettings.ai_provider || (gmKey ? 'gemini' : (dsKey ? 'deepseek' : (groqKey ? 'groq' : 'smart')))
 
   let text = ''
   let used = ''
 
-  if (pref === 'deepseek' && dsKey) {
+  if ((pref === 'gemini' || (!text && gmKey)) && gmKey) {
+    try {
+      text = await callGemini(gmKey, system, prompt)
+      used = 'Google Gemini 2.0 AI'
+    } catch {}
+  }
+  
+  if (!text && (pref === 'deepseek' || (!text && dsKey)) && dsKey) {
     try {
       text = await callDeepSeek(dsKey, system, prompt)
       used = 'DeepSeek Cloud AI'
     } catch {}
-  } else if (pref === 'gemini' && gmKey) {
+  }
+
+  if (!text && (pref === 'groq' || (!text && groqKey)) && groqKey) {
     try {
-      text = await callGemini(gmKey, system, prompt)
-      used = 'Gemini Cloud AI'
+      text = await callGroq(groqKey, system, prompt)
+      used = 'Groq Llama 3.3 AI'
     } catch {}
   }
 
@@ -1400,9 +1448,12 @@ Return only valid JSON matching the schema: {"personal":{"nameAr":"","nameEn":""
   }
 
   try {
+    const user = c.get('authUser') as AuthUser
     await db.prepare('INSERT INTO ai_history (provider,task,prompt,response,resume_id) VALUES (?,?,?,?,?)')
       .bind(used, b.task || 'generate', prompt.slice(0, 1000), text.slice(0, 10000), b.resume_id || null).run()
-    await logActivity(db, 'ai_generate', 'ai', b.resume_id || null, `توليد ذكاء اصطناعي (${b.task || 'سيرة ذاتية'})`, user.name, user.role, user.id)
+    if (user) {
+      await logActivity(db, 'ai_generate', 'ai', b.resume_id || null, `توليد ذكاء اصطناعي (${b.task || 'سيرة ذاتية'}) عبر ${used}`, user.name, user.role, user.id)
+    }
   } catch {}
 
   return c.json({ text, provider: used })
