@@ -131,6 +131,52 @@ function restoreProtectedFields(text, map) {
 // 4. PROFESSIONAL GLOSSARIES (Terms, Sections, Degrees, Locations, Courses)
 // ============================================================================
 const PROFESSIONAL_GLOSSARY = {
+    // Hospitality, Food & Beverage, Barista & Pastry
+    'باريستا': 'Barista',
+    'صانعة حلويات وكيك': 'Pastry & Cake Maker',
+    'صانع حلويات وكيك': 'Pastry & Cake Maker',
+    'صانعة حلويات': 'Pastry Maker',
+    'صانع حلويات': 'Pastry Maker',
+    'صانعة كيك': 'Cake Decorator',
+    'صانع كيك': 'Cake Maker',
+    'شيف': 'Chef',
+    'طاهي': 'Chef',
+    'طاهية': 'Chef',
+    'مساعد طاهي': 'Assistant Chef',
+    'مساعدة طاهية': 'Assistant Chef',
+    'مقدم طعام': 'Food Server',
+    'مقدمة طعام': 'Food Server',
+    'نادل': 'Waiter',
+    'نادلة': 'Waitress',
+    'مقدم طلبات': 'Order Server',
+    'مقدمة طلبات': 'Order Server',
+    'عامل نظافة': 'Sanitation Specialist',
+    'صناعة القهوة والمشروبات': 'Coffee & Beverage Preparation',
+    'صناعة وتزيين الحلويات': 'Pastry Making & Decoration',
+    'صناعة وتزيين الكيك': 'Cake Making & Decoration',
+    'إعداد المشروبات': 'Beverage Preparation',
+    'إعداد القهوة': 'Coffee Brewing & Preparation',
+    'صناعة الحلويات': 'Pastry Making',
+    'صناعة الكيك': 'Cake Making',
+    'تزيين الكيك': 'Cake Decorating',
+    'تزيين الحلويات': 'Dessert Decoration',
+    'خدمة العملاء والتعامل مع الطلبات باحترافية': 'Customer Service & Professional Order Handling',
+    'خدمة العملاء والتعامل مع الطلبات': 'Customer Service & Order Handling',
+    'التعامل مع الطلبات باحترافية': 'Professional Order Handling',
+    'التعامل مع الطلبات': 'Order Handling & Processing',
+    'إدارة وتنظيم الطلبات': 'Order Management & Organization',
+    'سلامة الغذاء': 'Food Safety',
+    'صحة وسلامة الغذاء': 'Food Health & Safety',
+    'دورة إعداد المشروبات': 'Beverage Preparation Course',
+    'دورة صناعة وتزيين الكيك': 'Cake Making & Decorating Course',
+    'دورة صناعة القهوة': 'Barista & Coffee Making Course',
+    'دورة فن الباريستا': 'Barista Skills Course',
+    'دورة إعداد القهوة المختصة': 'Specialty Coffee Brewing Course',
+    'دورة صناعة وتزيين الحلويات': 'Pastry Making & Decoration Course',
+    'دورة خدمة العملاء': 'Customer Service Course',
+    'دورة سلامة الغذاء (HACCP)': 'Food Safety & HACCP Course',
+    'دورة سلامة الغذاء': 'Food Safety Course',
+
     // Headings & Sections
     'الهدف المهني': 'Career Objective',
     'الهدف الوظيفي': 'Career Objective',
@@ -587,6 +633,15 @@ function translateSemanticSentenceToEnglish(text) {
     // 2. FULL WORK EXPERIENCE BULLET POINTS & TASKS
     // -------------------------------------------------------------------------
     const bulletPatterns = [
+        [/إعداد وتقديم المشروبات وفق معايير الجودة.?/gi, 'Prepared and served beverages according to quality standards.'],
+        [/إعداد وتجهيز أنواع مختلفة من الحلويات وفق معايير الجودة.?/gi, 'Prepared and produced various types of desserts according to quality standards.'],
+        [/تزيين الحلويات والكيك بطريقة منظمة وجذابة.?/gi, 'Decorated desserts and cakes in an organized and attractive manner.'],
+        [/خدمة العملاء والتعامل مع الطلبات(?: باحترافية)?.?/gi, 'Provided professional customer service and handled client orders efficiently.'],
+        [/التعامل مع الطلبات باحترافية.?/gi, 'Handled customer orders and requests professionally.'],
+        [/التعامل مع الطلبات واستلام المدفوعات.?/gi, 'Handled customer orders and processed payments accurately.'],
+        [/المحافظة على نظافة وترتيب مكان العمل.?/gi, 'Maintained cleanliness and organization of the workspace.'],
+        [/الالتزام بمعايير النظافة وسلامة الغذاء.?/gi, 'Adhered strictly to hygiene standards and food safety regulations.'],
+
         // Operations & Supervisory & Tasks
         [/إدارة العمليات اليومية ومتابعة سير العمل\.?/gi, 'Managed daily operations and monitored workflow continuity.'],
         [/التعامل مع العملاء وتقديم خدمة متميزة\.?/gi, 'Handled customer interactions and delivered distinguished, high-quality service.'],
@@ -691,6 +746,7 @@ function translateSemanticSentenceToEnglish(text) {
         }
     }
     // General Action verbs & Connectors for clean translation
+    
     const semanticVocab = {
         'المساعدة في': 'Assisting with',
         'المساهمة في': 'Contributing to',
@@ -720,7 +776,6 @@ function translateSemanticSentenceToEnglish(text) {
         'المرضى': 'Patients',
         'مهام': 'Tasks',
         'المهام': 'Tasks',
-        'المهامات': 'Tasks',
         'الأعمال': 'Work operations',
         'أعمال': 'Work operations',
         'اليومية': 'Daily',
@@ -777,13 +832,40 @@ function translateSemanticSentenceToEnglish(text) {
         'متوسط': 'Intermediate',
         'مبتدئ': 'Beginner',
         'متقدم': 'Advanced',
-        'الأم': 'Native'
+        'الأم': 'Native',
+        'باريستا': 'Barista',
+        'حلويات': 'Pastries',
+        'الحلويات': 'Pastries',
+        'كيك': 'Cakes',
+        'الكيك': 'Cakes',
+        'قهوة': 'Coffee',
+        'القهوة': 'Coffee',
+        'مشروبات': 'Beverages',
+        'المشروبات': 'Beverages',
+        'صناعة': 'Preparation & Making',
+        'تزيين': 'Decorating',
+        'طلبات': 'Orders',
+        'الطلبات': 'Orders',
+        'باحترافية': 'Professionally',
+        'احترافية': 'Professional',
+        'جودة': 'Quality',
+        'الجودة': 'Quality',
+        'معايير': 'Standards',
+        'وفق': 'According to',
+        'مبيعات': 'Sales',
+        'المبيعات': 'Sales',
+        'تسويق': 'Marketing',
+        'التسويق': 'Marketing',
+        'كاشير': 'Cashier',
+        'الكاشير': 'Cashier'
     };
-    const vocabKeys = Object.keys(semanticVocab).sort((a, b) => b.length - a.length);
-    for (const arWord of vocabKeys) {
-        if (s.includes(arWord)) {
-            const reg = new RegExp('\\b' + arWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g');
-            s = s.replace(reg, semanticVocab[arWord]);
+    // Combine all phrases in descending length order
+    const allReplacements = { ...PROFESSIONAL_GLOSSARY, ...semanticVocab };
+    const sortedKeys = Object.keys(allReplacements).sort((a, b) => b.length - a.length);
+    for (const arKey of sortedKeys) {
+        if (s.includes(arKey)) {
+            const escaped = arKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            s = s.replace(new RegExp(escaped, 'g'), allReplacements[arKey]);
         }
     }
     // Final cleanup of punctuation and spacing
@@ -793,24 +875,29 @@ function translateSemanticSentenceToEnglish(text) {
         .replace(/\s*([–\-\|])\s*/g, ' $1 ')
         .replace(/\s+/g, ' ')
         .trim();
-    // If any Arabic remains, translate token-by-token so 0% Arabic remains
+    // If any Arabic remains, translate token-by-token with root vocabulary (NO character transliteration!)
     if (/[\u0600-\u06FF]/.test(result)) {
         result = result.split(/\s+/).map(w => {
-            if (!/[\u0600-\u06FF]/.test(w))
-                return w;
-            if (semanticVocab[w])
-                return semanticVocab[w];
-            if (PROFESSIONAL_GLOSSARY[w])
-                return PROFESSIONAL_GLOSSARY[w];
-            return translateArabicNameToEnglish(w);
+            if (!/[\u0600-\u06FF]/.test(w)) return w;
+            if (allReplacements[w]) return allReplacements[w];
+            // Strip prefixes
+            let cleanW = w;
+            let pfx = '';
+            if (cleanW.startsWith('و')) { pfx += 'and '; cleanW = cleanW.slice(1); }
+            if (cleanW.startsWith('ال')) { cleanW = cleanW.slice(2); }
+            if (cleanW.startsWith('بـ') || cleanW.startsWith('ب')) { pfx += 'in '; cleanW = cleanW.slice(cleanW.startsWith('بـ') ? 2 : 1); }
+            if (allReplacements[cleanW]) return pfx + allReplacements[cleanW];
+            if (allReplacements['ال' + cleanW]) return pfx + allReplacements['ال' + cleanW];
+            return '';
         }).filter(Boolean).join(' ');
         result = result
             .replace(/[\u0600-\u06FF]+/g, '')
             .replace(/\s+/g, ' ')
-            .replace(/^[–\-\|,\s]+|[–\-\|,\s]+$/g, '')
+            .replace(/^[–\-\|, \s]+|[–\-\|, \s]+$/g, '')
             .trim();
     }
-    return result || 'Professional';
+    return result || 'Professional Specialist';
+
 }
 function translateTextToEnglish(text) {
     if (!text)
@@ -1078,7 +1165,7 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
         const dates = cleanL.match(/(?:14\d{2}هـ?|20\d{2}|19\d{2})/g);
         const isDuration = /(?:مدة الخبرة|سنة|سنتين|أشهر|شهر|years?|months?)/i.test(cleanL);
         const isTaskActionVerb = /^(?:المساعدة|التعامل|تقديم|استقبال|تنفيذ|إعداد|المساهمة|تزيين|متابعة|إدخال|تنظيم|تنسيق|معالجة|أرشفة|صيانة|إدارة|دعم|الرد|تحقيق|بناء|المحافظة|فحص|تطوير|تصميم|تشغيل|مراقبة|الإشراف|الالتزام|Assisted|Supported|Provided|Welcomed|Executed|Organized|Handled)/i.test(cleanL);
-        const isExplicitRoleTitle = /^(?:مساعدة إدارية|مساعد إداري|خدمة عملاء|خدمة العملاء|ممثل خدمة عملاء|ممثلة خدمة عملاء|أخصائي|أخصائيه|مشرف|مشرفة|مسؤول|مسؤولة|مدير|مديرة|معلم|معلمة|مربي|مربية|فني|فنية|مهندس|مهندسة|كاتب|كاتبة|متدرب|متدربة|حراسات|حراسة|حارس|رجل أمن|كاشير|باريستا|ممثلة مبيعات|ممثل مبيعات|مبيعات|صناعة الحلويات|صانع حلويات|صانعة حلويات|طاهي|طاهية|شيف|سائق|منسق|منسقة|مندوب|مندوبة|مدخل بيانات|مدخلة بيانات|محاسب|محاسبة|سكرتير|سكرتيرة|ضابط|مراقب|مراقبة|مسوق|مسوقة|عامل|عاملة|مطور|محلل|دعم فني|سلامة وصحة|رياض أطفال|روضة|Trainee|Assistant|Teacher|Officer|Specialist|Manager|Engineer|Technician|Driver|Barista|Cashier|Sales Representative)(?:[\s\-–—|:]|$)/i.test(cleanL);
+        const isExplicitRoleTitle = /^(?:مساعدة إدارية|مساعد إداري|خدمة عملاء|ممثل خدمة عملاء|ممثلة خدمة عملاء|أخصائي|أخصائيه|مشرف|مشرفة|مسؤول|مسؤولة|مدير|مديرة|معلم|معلمة|مربي|مربية|فني|فنية|مهندس|مهندسة|كاتب|كاتبة|متدرب|متدربة|حراسات|حراسة|حارس|رجل أمن|كاشير|باريستا|ممثلة مبيعات|ممثل مبيعات|صانع حلويات وكيك|صانعة حلويات وكيك|صانع حلويات|صانعة حلويات|صانع كيك|صانعة كيك|طاهي|طاهية|شيف|سائق|منسق|منسقة|مندوب|مندوبة|مدخل بيانات|مدخلة بيانات|محاسب|محاسبة|سكرتير|سكرتيرة|ضابط|مراقب|مراقبة|مسوق|مسوقة|عامل|عاملة|مطور|محلل|دعم فني|سلامة وصحة|رياض أطفال|روضة|Trainee|Assistant|Teacher|Officer|Specialist|Manager|Engineer|Technician|Driver|Barista|Cashier|Sales Representative)$/i.test(cleanL) || (/^(?:باريستا|كاشير|صانعة حلويات وكيك|صانع حلويات وكيك|صانعة حلويات|صانع حلويات|معلم|معلمة|محاسب|سكرتير|مدخل بيانات|حارس أمن)/.test(cleanL) && cleanL.length < 35);
         const looksLikeNewTitle = !isBulletLine && !isTaskActionVerb && (isExplicitRoleTitle ||
             cleanL.includes('|') ||
             cleanL.includes(' - ') ||
