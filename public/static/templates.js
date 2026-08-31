@@ -639,6 +639,7 @@ const SIDE_SECTION_KINDS = ['skills', 'languages', 'certs', 'list'];
 
 function ensureEnglishData(data) {
   if (!data) return;
+  if (data.mode === 'exact_data') return;
   if (typeof buildBilingualResume === 'function') {
     const res = buildBilingualResume(data, data.generationId, { targetLanguage: 'bilingual' });
     Object.assign(data, res);

@@ -1513,6 +1513,11 @@ function buildBilingualResume(sourceInput, generationId, options = {}) {
     const genId = generationId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'gen-' + Math.random().toString(36).slice(2, 9));
     const srcLang = options.sourceLanguage || 'ar';
     const tgtLang = options.targetLanguage || 'bilingual';
+    const canonical = parseToCanonicalResume(sourceInput);
+    if (canonical.mode === 'exact_data') {
+        return canonical;
+    }
+
     logTranslationDiagnostics({
         generationId: genId,
         sourceLanguage: srcLang,
@@ -1521,9 +1526,8 @@ function buildBilingualResume(sourceInput, generationId, options = {}) {
         status: 'started'
     });
 
-    const canonical = parseToCanonicalResume(sourceInput);
-    const arResume = buildArabicResume(canonical);
-    const enResume = translateCanonicalResumeToEnglish(canonical);
+    const arResume = canonical.ar || buildArabicResume(canonical);
+    const enResume = canonical.en || translateCanonicalResumeToEnglish(canonical);
 
     // Sync canonical properties to ensure backwards compatibility with template renderers
     canonical.generationId = genId;
@@ -1668,6 +1672,12 @@ function parseToCanonicalResume(rawInput) {
         return rawInput;
     }
     const text = String(rawInput || '');
+    if (typeof detectDocumentLanguages === 'function') {
+        const langs = detectDocumentLanguages(text);
+        if (langs.hasArabic && langs.hasEnglish && typeof extractExactBilingualResume === 'function') {
+            return extractExactBilingualResume(text);
+        }
+    }
     const { protectedText, map } = extractProtectedFields(text);
     const parsed = parseUserRawResumeText(protectedText, 'bilingual');
     parsed.personal.email = restoreProtectedFields(parsed.personal.email, map);
