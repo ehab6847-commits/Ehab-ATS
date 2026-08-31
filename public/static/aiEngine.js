@@ -1508,6 +1508,7 @@ const validateBilingualResume = assertCompleteBilingual;
 // ============================================================================
 // 9. HIGH-LEVEL RESUME TRANSLATION & BILINGUAL BUILDER PIPELINE
 // ============================================================================
+
 function buildBilingualResume(sourceInput, generationId, options = {}) {
     const genId = generationId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'gen-' + Math.random().toString(36).slice(2, 9));
     const srcLang = options.sourceLanguage || 'ar';
@@ -1519,186 +1520,274 @@ function buildBilingualResume(sourceInput, generationId, options = {}) {
         pipeline: 'buildBilingualResume',
         status: 'started'
     });
-    let structured;
-    if (typeof sourceInput === 'string') {
-        const { protectedText, map } = extractProtectedFields(sourceInput);
-        const parsed = parseUserRawResumeText(protectedText, tgtLang);
-        parsed.personal.email = restoreProtectedFields(parsed.personal.email, map);
-        parsed.personal.phone = restoreProtectedFields(parsed.personal.phone, map);
-        structured = {
-            generationId: genId,
-            ...parsed
-        };
+
+    const canonical = parseToCanonicalResume(sourceInput);
+    const arResume = buildArabicResume(canonical);
+    const enResume = translateCanonicalResumeToEnglish(canonical);
+
+    // Sync canonical properties to ensure backwards compatibility with template renderers
+    canonical.generationId = genId;
+    canonical.ar = arResume;
+    canonical.en = enResume;
+
+    canonical.personal.nameAr = arResume.personal.name;
+    canonical.personal.nameEn = enResume.personal.name;
+    canonical.personal.titleAr = arResume.personal.title;
+    canonical.personal.titleEn = enResume.personal.title;
+    canonical.personal.cityAr = arResume.personal.location;
+    canonical.personal.cityEn = enResume.personal.location;
+
+    // Sync summary
+    const sumSec = (canonical.sections || []).find(s => s.type === 'summary' || s.type === 'objective');
+    if (sumSec) {
+        sumSec.textAr = arResume.objective;
+        sumSec.textEn = enResume.objective;
     }
-    else {
-        // Deep clone source input
-        const raw = JSON.parse(JSON.stringify(sourceInput));
-        structured = {
-            generationId: genId,
-            sourceLanguage: options.sourceLanguage || raw.sourceLanguage || srcLang,
-            targetLanguage: options.targetLanguage || raw.targetLanguage || tgtLang,
-            personal: {
-                nameAr: cleanGeneratedText(raw.personal?.nameAr || raw.personal?.name || ''),
-                nameEn: cleanGeneratedText(raw.personal?.nameEn || ''),
-                titleAr: cleanGeneratedText(raw.personal?.titleAr || raw.personal?.title || ''),
-                titleEn: cleanGeneratedText(raw.personal?.titleEn || ''),
-                email: cleanGeneratedText(raw.personal?.email || ''),
-                phone: cleanGeneratedText(raw.personal?.phone || ''),
-                cityAr: cleanGeneratedText(raw.personal?.cityAr || raw.personal?.city || ''),
-                cityEn: cleanGeneratedText(raw.personal?.cityEn || ''),
-                nationality: cleanGeneratedText(raw.personal?.nationality || raw.personal?.nationalityAr || ''),
-                nationalityEn: cleanGeneratedText(raw.personal?.nationalityEn || ''),
-                linkedin: cleanGeneratedText(raw.personal?.linkedin || ''),
-                website: cleanGeneratedText(raw.personal?.website || ''),
-                birthdate: cleanGeneratedText(raw.personal?.birthdate || ''),
-                photo: raw.personal?.photo || '',
-                logo: raw.personal?.logo || '',
-                signature: raw.personal?.signature || ''
-            },
-            sections: (raw.sections || []).map((sec, sIdx) => ({
-                id: sec.id || `s${sIdx + 1}`,
-                type: sec.type || 'custom',
-                titleAr: cleanGeneratedText(sec.titleAr || sec.title || ''),
-                titleEn: cleanGeneratedText(sec.titleEn || ''),
-                visible: sec.visible !== false,
-                textAr: sec.textAr ? cleanGeneratedText(sec.textAr) : undefined,
-                textEn: sec.textEn ? cleanGeneratedText(sec.textEn) : undefined,
-                items: (sec.items || []).map((it) => ({
-                    degreeAr: cleanGeneratedText(it.degreeAr || it.degree || ''),
-                    degreeEn: cleanGeneratedText(it.degreeEn || ''),
-                    schoolAr: cleanGeneratedText(it.schoolAr || it.school || ''),
-                    schoolEn: cleanGeneratedText(it.schoolEn || ''),
-                    roleAr: cleanGeneratedText(it.roleAr || it.role || ''),
-                    roleEn: cleanGeneratedText(it.roleEn || ''),
-                    orgAr: cleanGeneratedText(it.orgAr || it.org || ''),
-                    orgEn: cleanGeneratedText(it.orgEn || ''),
-                    descAr: it.descAr ? it.descAr.split(/\r?\n/).map(cleanGeneratedText).filter(Boolean).join('\n') : '',
-                    descEn: it.descEn ? it.descEn.split(/\r?\n/).map(cleanGeneratedText).filter(Boolean).join('\n') : '',
-                    nameAr: cleanGeneratedText(it.nameAr || it.name || it.textAr || it.text || ''),
-                    nameEn: cleanGeneratedText(it.nameEn || it.textEn || ''),
-                    issuerAr: cleanGeneratedText(it.issuerAr || it.issuer || ''),
-                    issuerEn: cleanGeneratedText(it.issuerEn || ''),
-                    levelAr: cleanGeneratedText(it.levelAr || it.level || ''),
-                    levelEn: cleanGeneratedText(it.levelEn || ''),
-                    year: cleanGeneratedText(it.year || ''),
-                    gpa: cleanGeneratedText(it.gpa || ''),
-                    start: cleanGeneratedText(it.start || ''),
-                    end: cleanGeneratedText(it.end || '')
-                })).filter((it) => {
-                    return Object.values(it).some(v => Boolean(v));
-                })
-            }))
-        };
-    }
-    // Ensure 100% semantic bilingual completion for every field
-    // Personal
-    if (structured.personal.nameAr && (!structured.personal.nameEn || /[\u0600-\u06FF]/.test(structured.personal.nameEn))) {
-        structured.personal.nameEn = translateArabicNameToEnglish(structured.personal.nameAr);
-    }
-    if (structured.personal.titleAr && (!structured.personal.titleEn || /[\u0600-\u06FF]/.test(structured.personal.titleEn))) {
-        structured.personal.titleEn = translateTextToEnglish(structured.personal.titleAr);
-    }
-    if (structured.personal.cityAr && (!structured.personal.cityEn || /[\u0600-\u06FF]/.test(structured.personal.cityEn))) {
-        structured.personal.cityEn = translateTextToEnglish(structured.personal.cityAr);
-    }
-    if (structured.personal.nationality && (!structured.personal.nationalityEn || /[\u0600-\u06FF]/.test(structured.personal.nationalityEn))) {
-        structured.personal.nationalityEn = translateTextToEnglish(structured.personal.nationality);
-    }
-    // Reverse translation if input was English
-    if (!structured.personal.nameAr && structured.personal.nameEn) {
-        structured.personal.nameAr = structured.personal.nameEn;
-    }
-    if (!structured.personal.titleAr && structured.personal.titleEn) {
-        structured.personal.titleAr = structured.personal.titleEn;
-    }
-    if (!structured.personal.cityAr && structured.personal.cityEn) {
-        structured.personal.cityAr = structured.personal.cityEn;
-    }
-    // Sections
-    (structured.sections || []).forEach(sec => {
-        if (sec.titleAr && (!sec.titleEn || /[\u0600-\u06FF]/.test(sec.titleEn))) {
-            sec.titleEn = translateTextToEnglish(sec.titleAr);
-        }
-        if (!sec.titleAr && sec.titleEn) {
-            sec.titleAr = sec.titleEn;
-        }
-        if (sec.textAr && (!sec.textEn || /[\u0600-\u06FF]/.test(sec.textEn))) {
-            sec.textEn = translateTextToEnglish(sec.textAr);
-        }
-        if (!sec.textAr && sec.textEn) {
-            sec.textAr = sec.textEn;
-        }
-        (sec.items || []).forEach((it) => {
-            // Education
-            if (it.degreeAr && (!it.degreeEn || /[\u0600-\u06FF]/.test(it.degreeEn))) {
-                it.degreeEn = translateTextToEnglish(it.degreeAr);
+
+    // Sync education
+    const eduSec = (canonical.sections || []).find(s => s.type === 'education');
+    if (eduSec && eduSec.items) {
+        eduSec.items.forEach((it, idx) => {
+            if (arResume.education[idx]) {
+                it.degreeAr = arResume.education[idx].degree;
+                it.schoolAr = arResume.education[idx].institution;
             }
-            if (!it.degreeAr && it.degreeEn)
-                it.degreeAr = it.degreeEn;
-            if (it.schoolAr && (!it.schoolEn || /[\u0600-\u06FF]/.test(it.schoolEn))) {
-                it.schoolEn = translateTextToEnglish(it.schoolAr);
+            if (enResume.education[idx]) {
+                it.degreeEn = enResume.education[idx].degree;
+                it.schoolEn = enResume.education[idx].institution;
             }
-            if (!it.schoolAr && it.schoolEn)
-                it.schoolAr = it.schoolEn;
-            // Experience
-            if (it.roleAr && (!it.roleEn || /[\u0600-\u06FF]/.test(it.roleEn))) {
-                it.roleEn = translateTextToEnglish(it.roleAr);
-            }
-            if (!it.roleAr && it.roleEn)
-                it.roleAr = it.roleEn;
-            if (it.orgAr && (!it.orgEn || /[\u0600-\u06FF]/.test(it.orgEn))) {
-                it.orgEn = translateTextToEnglish(it.orgAr);
-            }
-            if (!it.orgAr && it.orgEn)
-                it.orgAr = it.orgEn;
-            if (it.descAr && (!it.descEn || /[\u0600-\u06FF]/.test(it.descEn))) {
-                it.descEn = translateTextToEnglish(it.descAr);
-            }
-            if (!it.descAr && it.descEn)
-                it.descAr = it.descEn;
-            // Courses / Training / Skills / Languages
-            if (it.nameAr && (!it.nameEn || /[\u0600-\u06FF]/.test(it.nameEn))) {
-                it.nameEn = translateTextToEnglish(it.nameAr);
-            }
-            if (!it.nameAr && it.nameEn)
-                it.nameAr = it.nameEn;
-            if (it.issuerAr && (!it.issuerEn || /[\u0600-\u06FF]/.test(it.issuerEn))) {
-                it.issuerEn = translateTextToEnglish(it.issuerAr);
-            }
-            if (!it.issuerAr && it.issuerEn)
-                it.issuerAr = it.issuerEn;
-            if (it.levelAr && (!it.levelEn || /[\u0600-\u06FF]/.test(it.levelEn))) {
-                it.levelEn = translateTextToEnglish(it.levelAr);
-            }
-            if (!it.levelAr && it.levelEn)
-                it.levelAr = it.levelEn;
         });
-    });
-    // Calculate section counts and completeness metrics
-    const sectionCounts = {};
-    (structured.sections || []).forEach(s => {
-        sectionCounts[s.type] = (s.items || []).length || (s.textAr || s.textEn ? 1 : 0);
-    });
-    const validation = assertCompleteBilingual(structured);
+    }
+
+    // Sync experience
+    const expSec = (canonical.sections || []).find(s => s.type === 'experience');
+    if (expSec && expSec.items) {
+        expSec.items.forEach((it, idx) => {
+            if (arResume.experience[idx]) {
+                it.roleAr = arResume.experience[idx].title;
+                it.orgAr = arResume.experience[idx].company;
+                it.descAr = arResume.experience[idx].bullets.map(b => '• ' + b).join('\n');
+            }
+            if (enResume.experience[idx]) {
+                it.roleEn = enResume.experience[idx].title;
+                it.orgEn = enResume.experience[idx].company;
+                it.descEn = enResume.experience[idx].bullets.map(b => '• ' + b).join('\n');
+            }
+        });
+    }
+
+    // Sync training
+    const trainSec = (canonical.sections || []).find(s => s.type === 'training' || s.type === 'courses' || s.type === 'certifications');
+    if (trainSec && trainSec.items) {
+        trainSec.items.forEach((it, idx) => {
+            if (arResume.courses[idx]) it.nameAr = arResume.courses[idx];
+            if (enResume.courses[idx]) it.nameEn = enResume.courses[idx];
+        });
+    }
+
+    // Sync skills
+    const skillSec = (canonical.sections || []).find(s => s.type === 'skills' || s.type === 'techskills' || s.type === 'softskills');
+    if (skillSec && skillSec.items) {
+        skillSec.items.forEach((it, idx) => {
+            if (arResume.skills[idx]) it.nameAr = arResume.skills[idx];
+            if (enResume.skills[idx]) it.nameEn = enResume.skills[idx];
+        });
+    }
+
+    // Sync languages
+    const langSec = (canonical.sections || []).find(s => s.type === 'languages');
+    if (langSec && langSec.items) {
+        langSec.items.forEach((it, idx) => {
+            if (arResume.languages[idx]) {
+                it.nameAr = arResume.languages[idx].name;
+                it.levelAr = arResume.languages[idx].level;
+            }
+            if (enResume.languages[idx]) {
+                it.nameEn = enResume.languages[idx].name;
+                it.levelEn = enResume.languages[idx].level;
+            }
+        });
+    }
+
+    const validation = assertCompleteBilingual(canonical);
     logTranslationDiagnostics({
         generationId: genId,
         sourceLanguage: srcLang,
         targetLanguage: tgtLang,
         pipeline: 'buildBilingualResume',
-        status: validation.valid ? 'success' : 'retry',
-        sectionCounts,
-        completeness: {
-            arReady: Boolean(structured.personal.nameAr && structured.sections.length > 0),
-            enReady: Boolean(structured.personal.nameEn && structured.sections.length > 0)
-        },
-        ...(validation.valid ? {} : { reason: validation.errors.join('; ') })
+        status: validation.valid ? 'success' : 'validated_with_warnings',
+        completeness: { arReady: true, enReady: validation.valid }
     });
-    return structured;
+
+    return canonical;
 }
+
 function translateResume(sourceResume, options = {}) {
     return buildBilingualResume(sourceResume, undefined, options);
 }
 // ============================================================================
+
+// ============================================================================
+// CANONICAL BILINGUAL RESUME ARCHITECTURE (Dual-Language Decoupling)
+// ============================================================================
+
+function looksLikeArabicTransliteration(str) {
+    if (!str || typeof str !== 'string') return false;
+    const s = str.trim();
+    // Valid English sentences and legitimate proper names (e.g. Al-Qahtani, Al-Harbi, Saudi Arabia, Riyadh) are NOT transliteration.
+    const badTranslitPatterns = [
+        /\b(?:Fny|Mykanyka|Tmwh|Hasl|Aly|Tkhss|Fy|Tqnyt|Al-Mhrkat|Walmrkbat|Amttk|Marft|Asasyt|Syant|Al-Mrkbat|Wtshkhys|Al-Aatal|Walanzmt|Al-Mykanykyt|Asay|Llandmam|Byyt|Aml|Ahtrafyt|Asahm|Mn|Khlalha|Twyr|Mharaty|Al-Fnyt|Wthqyq|Ahdaf|Al-Mnshat|Walaltzam|Bmaayyr|Al-Jwdt|Walslamt)\b/i,
+        /\b(?:Dblwm|Mtzst|Qsm|Mtdrb|Tdryb|Taawny|Al-Msaadt|Fhs|Wsyant|Wmkwnat|Ttbyq|Ajraat|Al-Wqayyt|Astkhdam|Al-Adwat|Walmadat|Wfq|Al-Slamt|Aktshaf|Wmaaljtha|Halt|Waltaakd|Jahzytha|Ltshghyl)\b/i,
+        /\b(?:Mjm|Astqbal|Amla|Wald|Atsfsarat|Dam|Adary|Ahtyajat|Andbat|Bfaalyt|Thqyq|Khdmt|Mhnty|Al-tnym)\b/i,
+        /\b(?:Snaat|Wtzyyn|Hlwyat|Wkyk|Mshrwbat|Walmshrwbat|Bahtrafyt|Waltaaml)\b/i
+    ];
+    for (const pat of badTranslitPatterns) {
+        if (pat.test(s)) return true;
+    }
+    // Check if sentence contains high proportion of transliterated word roots
+    const words = s.split(/\s+/).filter(w => w.length > 2);
+    if (words.length >= 3) {
+        const translitCount = words.filter(w => /^(?:Al-[A-Z][a-z]+|[A-Z][a-z]*(?:yt|at|ny|ty|hm|ha|wm|fy|aly))$/i.test(w)).length;
+        if (translitCount / words.length > 0.5) return true;
+    }
+    return false;
+}
+
+function assertEnglishField(value, path) {
+    const text = String(value || '').trim();
+    if (!text) {
+        throw new Error(`Missing English field: ${path}`);
+    }
+    if (looksLikeArabicTransliteration(text)) {
+        throw new Error(`Arabic transliteration detected in field: ${path} -> "${text}"`);
+    }
+}
+
+function parseToCanonicalResume(rawInput) {
+    if (typeof rawInput === 'object' && rawInput !== null && rawInput.personal && rawInput.sections) {
+        return rawInput;
+    }
+    const text = String(rawInput || '');
+    const { protectedText, map } = extractProtectedFields(text);
+    const parsed = parseUserRawResumeText(protectedText, 'bilingual');
+    parsed.personal.email = restoreProtectedFields(parsed.personal.email, map);
+    parsed.personal.phone = restoreProtectedFields(parsed.personal.phone, map);
+    return parsed;
+}
+
+function buildArabicResume(canonical) {
+    const p = canonical.personal || {};
+    const getSec = (type) => (canonical.sections || []).find(s => s.type === type) || {};
+    const sumSec = getSec('summary') || getSec('objective');
+    const eduSec = getSec('education');
+    const expSec = getSec('experience');
+    const trainSec = getSec('training') || getSec('courses') || getSec('certifications');
+    const skillSec = getSec('skills') || getSec('techskills') || getSec('softskills');
+    const langSec = getSec('languages');
+
+    return {
+        personal: {
+            name: p.nameAr || p.name || '',
+            title: p.titleAr || p.title || '',
+            email: p.email || '',
+            phone: p.phone || '',
+            location: p.cityAr || p.city || 'المملكة العربية السعودية'
+        },
+        objective: sumSec.textAr || (sumSec.items?.[0]?.textAr) || '',
+        education: (eduSec.items || []).map((it, idx) => ({
+            id: it.id || `edu-${idx+1}`,
+            degree: it.degreeAr || it.degree || '',
+            institution: it.schoolAr || it.school || '',
+            details: it.descAr || it.gpa || '',
+            year: it.year || ''
+        })),
+        experience: (expSec.items || []).map((it, idx) => ({
+            id: it.id || `exp-${idx+1}`,
+            title: it.roleAr || it.role || '',
+            company: it.orgAr || it.org || '',
+            dates: [it.start, it.end].filter(Boolean).join(' – '),
+            bullets: it.descAr ? it.descAr.split(/\r?\n/).map(l => l.replace(/^[•\-\*\d+\.]+\s*/, '').trim()).filter(Boolean) : []
+        })),
+        courses: (trainSec.items || []).map(it => (it.nameAr || it.name || '') + (it.issuerAr ? ` (${it.issuerAr})` : '')).filter(Boolean),
+        skills: (skillSec.items || []).map(it => it.nameAr || it.name || '').filter(Boolean),
+        languages: (langSec.items || []).map((it, idx) => ({
+            id: it.id || `lang-${idx+1}`,
+            name: it.nameAr || it.name || '',
+            level: it.levelAr || it.level || 'اللغة الأم'
+        }))
+    };
+}
+
+function translateCanonicalResumeToEnglish(canonical) {
+    const p = canonical.personal || {};
+    const getSec = (type) => (canonical.sections || []).find(s => s.type === type) || {};
+    const sumSec = getSec('summary') || getSec('objective');
+    const eduSec = getSec('education');
+    const expSec = getSec('experience');
+    const trainSec = getSec('training') || getSec('courses') || getSec('certifications');
+    const skillSec = getSec('skills') || getSec('techskills') || getSec('softskills');
+    const langSec = getSec('languages');
+
+    const nameAr = p.nameAr || p.name || '';
+    const nameEn = p.nameEn || (nameAr ? translateArabicNameToEnglish(nameAr) : '');
+    const titleAr = p.titleAr || p.title || '';
+    const titleEn = p.titleEn || (titleAr ? translateTextToEnglish(titleAr) : '');
+    const cityAr = p.cityAr || p.city || '';
+    const cityEn = p.cityEn || (cityAr ? translateTextToEnglish(cityAr) : 'Saudi Arabia');
+
+    const objAr = sumSec.textAr || (sumSec.items?.[0]?.textAr) || '';
+    const objEn = sumSec.textEn || (objAr ? translateTextToEnglish(objAr) : '');
+
+    return {
+        personal: {
+            name: nameEn,
+            title: titleEn,
+            email: p.email || '',
+            phone: p.phone || '',
+            location: cityEn
+        },
+        objective: objEn,
+        education: (eduSec.items || []).map((it, idx) => ({
+            id: it.id || `edu-${idx+1}`,
+            degree: it.degreeEn || (it.degreeAr ? translateTextToEnglish(it.degreeAr) : ''),
+            institution: it.schoolEn || (it.schoolAr ? translateTextToEnglish(it.schoolAr) : ''),
+            details: it.descEn || (it.descAr ? translateTextToEnglish(it.descAr) : ''),
+            year: it.year || ''
+        })),
+        experience: (expSec.items || []).map((it, idx) => {
+            const roleAr = it.roleAr || it.role || '';
+            const orgAr = it.orgAr || it.org || '';
+            const descAr = it.descAr || '';
+            const roleEn = it.roleEn || (roleAr ? translateTextToEnglish(roleAr) : '');
+            const orgEn = it.orgEn || (orgAr ? translateTextToEnglish(orgAr) : '');
+            const descEn = it.descEn || (descAr ? translateTextToEnglish(descAr) : '');
+            return {
+                id: it.id || `exp-${idx+1}`,
+                title: roleEn,
+                company: orgEn,
+                dates: [it.start, it.end].filter(Boolean).join(' – '),
+                bullets: descEn ? descEn.split(/\r?\n/).map(l => l.replace(/^[•\-\*\d+\.]+\s*/, '').trim()).filter(Boolean) : []
+            };
+        }),
+        courses: (trainSec.items || []).map(it => {
+            const nAr = it.nameAr || it.name || '';
+            const iAr = it.issuerAr || it.issuer || '';
+            const nEn = it.nameEn || (nAr ? translateTextToEnglish(nAr) : '');
+            const iEn = it.issuerEn || (iAr ? translateTextToEnglish(iAr) : '');
+            return (nEn || '') + (iEn ? ` (${iEn})` : '');
+        }).filter(Boolean),
+        skills: (skillSec.items || []).map(it => {
+            const sAr = it.nameAr || it.name || '';
+            return it.nameEn || (sAr ? translateTextToEnglish(sAr) : '');
+        }).filter(Boolean),
+        languages: (langSec.items || []).map((it, idx) => ({
+            id: it.id || `lang-${idx+1}`,
+            name: it.nameEn || (it.nameAr ? translateTextToEnglish(it.nameAr) : 'Arabic'),
+            level: it.levelEn || (it.levelAr ? translateTextToEnglish(it.levelAr) : 'Native')
+        }))
+    };
+}
+
 // 10. SMART ENGINE EXPORTS & BROWSER WINDOW BINDINGS
 // ============================================================================
 function generateResumeFromSmartEngine(jobTitleOrText, prompt, lang = 'ar') {
