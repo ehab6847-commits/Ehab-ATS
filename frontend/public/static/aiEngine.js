@@ -972,7 +972,7 @@ function classifySectionHeading(rawLine) {
         .trim();
     if (/^(?:البيانات الشخصية|المعلومات الشخصية|المعلومات الأساسية|البيانات الأساسية|معلومات التواصل|بيانات الاتصال|بيانات التواصل|التواصل|الاتصال|Personal Information|Contact Information|Contact Details|Personal Details|Contact)$/i.test(clean))
         return 'personal';
-    if (/^(?:الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|الملخص المهني|الملخص التنفيذي|النبذة المهنية|النبذة التعريفية|نبذة عني|نبذة تعريفية|نبذة شخصية|نبذة|عني|الملخص|ملخص|البروفايل|Career Objective|Objective|Professional Summary|Executive Summary|Summary|About Me|Profile|Bio)$/i.test(clean))
+    if (/^(?:الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|الملخص المهني|الملخص التنفيذي|النبذة المهنية|النبذة التعريفية|نبذة عني|نبذة تعريفية|نبذة شخصية|نبذة|عني|الملخص|ملخص|الهدف|الهدف العام|الرسالة المهنية|المستهدف|البروفايل|Career Objective|Objective|Professional Summary|Executive Summary|Summary|About Me|Profile|Bio)$/i.test(clean))
         return 'summary';
     if (/^(?:المؤهلات العلمية|المؤهل العلمي|المؤهلات الأكاديمية|المؤهل الأكاديمي|المؤهلات الدراسية|المؤهل الدراسي|التحصيل العلمي|الشهادات العلمية|الشهادات الأكاديمية|الدرجات العلمية|المستوى التعليمي|التعليم والمؤهلات|التعليم الأكاديمي|التعليم|المؤهلات|الدراسة|Education|Academic Background|Academic Qualifications|Qualifications|Degrees|Academic)$/i.test(clean))
         return 'education';
@@ -1009,7 +1009,7 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
             activeSection = heading;
             const cleanInline = line
                 .replace(/^[#\*\_–•▪🔹■\d+\.\s\-–—\(\)\[\]─━]*/, '')
-                .replace(/^(?:البيانات الشخصية|المعلومات الشخصية|المعلومات الأساسية|الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|Career Objective|Objective|الملخص المهني|الملخص التنفيذي|النبذة المهنية|النبذة التعريفية|نبذة عني|نبذة تعريفية|نبذة شخصية|نبذة|عني|الملخص|ملخص|Summary|About Me|Profile|Bio|المؤهلات العلمية|المؤهل العلمي|المؤهلات الأكاديمية|المؤهل الأكاديمي|التحصيل العلمي|التعليم والمؤهلات|التعليم|الدراسة|Education|Academic Background|Academic Qualifications|Qualifications|الخبرات العملية|الخبرة المهنية|الخبرات المهنية|الخبرات الوظيفية|الخبرة العملية|الخبرات السابقة|سجل الخبرات|التاريخ الوظيفي|الخبرة|الخبرات|خبراتي|Work Experience|Professional Experience|Experience|Employment|الشهادات والدورات|الدورات والشهادات|الدورات التدريبية|الشهادات الاحترافية|الدورات التطويرية|البرامج التدريبية|الدورات|الكورسات|الشهادات|Courses|Certificates|Certifications|Training|المهارات الشخصية|المهارات التقنية|المهارات المهنية|المهارات والقدرات|المهارات|مهاراتي|القدرات|Skills|Core Skills|Technical Skills|Competencies|اللغات والمهارات اللغوية|اللغات المتقنة|اللغات|اللغة|Languages)[#\*\_–:\s\-–—─━]*/i, '')
+                .replace(/^(?:البيانات الشخصية|المعلومات الشخصية|المعلومات الأساسية|الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|Career Objective|Objective|الملخص المهني|الملخص التنفيذي|النبذة المهنية|النبذة التعريفية|نبذة عني|نبذة تعريفية|نبذة شخصية|نبذة|عني|الملخص|ملخص|الهدف|الهدف العام|الرسالة المهنية|المستهدف|Summary|Professional Summary|About Me|Profile|Bio|المؤهلات العلمية|المؤهل العلمي|المؤهلات الأكاديمية|المؤهل الأكاديمي|التحصيل العلمي|التعليم والمؤهلات|التعليم|الدراسة|Education|Academic Background|Academic Qualifications|Qualifications|الخبرات العملية|الخبرة المهنية|الخبرات المهنية|الخبرات الوظيفية|الخبرة العملية|الخبرات السابقة|سجل الخبرات|التاريخ الوظيفي|الخبرة|الخبرات|خبراتي|Work Experience|Professional Experience|Experience|Employment|الشهادات والدورات|الدورات والشهادات|الدورات التدريبية|الشهادات الاحترافية|الدورات التطويرية|البرامج التدريبية|الدورات|الكورسات|الشهادات|Courses|Certificates|Certifications|Training|المهارات الشخصية|المهارات التقنية|المهارات المهنية|المهارات والقدرات|المهارات|مهاراتي|القدرات|Skills|Core Skills|Technical Skills|Competencies|اللغات والمهارات اللغوية|اللغات المتقنة|اللغات|اللغة|Languages)[#\*\_–:\s\-–—─━]*/i, '')
                 .trim();
             if (cleanInline && !isSeparatorLine(cleanInline) && rawSections[activeSection]) {
                 rawSections[activeSection].push(cleanInline);
@@ -1942,26 +1942,26 @@ function parseSingleLanguageResume(rawText, lang = 'ar') {
 
     const SECTION_HEADERS = {
         summary: lang === 'ar' 
-            ? /^(?:##?\s*)?(?:\*\*)?(?:الهدف المهني|الهدف الوظيفي|الملخص المهني|نبذة عني|نبذة شخصية|الملخص|الهدف)(?:\*\*)?(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:\*\*)?(?:CAREER OBJECTIVE|PROFESSIONAL SUMMARY|SUMMARY|OBJECTIVE|ABOUT ME|PROFILE)(?:\*\*)?\b/i,
+            ? /^(?:##?\s*)?(?:\*\*)?(?:الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|الملخص المهني|الملخص التنفيذي|النبذة المهنية|النبذة التعريفية|نبذة عني|نبذة تعريفية|نبذة شخصية|نبذة|عني|الملخص|ملخص|الهدف|الهدف العام|الرسالة المهنية|المستهدف|البروفايل)(?:\*\*)?(?:\s|$|[:：/–—-])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:CAREER OBJECTIVE|PROFESSIONAL SUMMARY|EXECUTIVE SUMMARY|SUMMARY|OBJECTIVE|ABOUT ME|PROFILE|BIO)(?:\*\*)?(?:\s|$|[:：/–—-])/i,
         education: lang === 'ar'
-            ? /^(?:##?\s*)?(?:\*\*)?(?:المؤهلات العلمية|المؤهلات الأكاديمية|التعليم|المؤهل الأكاديمي|المؤهلات|الدرجات العلمية)(?:\*\*)?(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:\*\*)?(?:EDUCATION|ACADEMIC BACKGROUND|QUALIFICATIONS|ACADEMIC DEGREES)(?:\*\*)?\b/i,
+            ? /^(?:##?\s*)?(?:\*\*)?(?:المؤهلات العلمية|المؤهلات الأكاديمية|المؤهل العلمي|المؤهل الأكاديمي|التحصيل العلمي|التعليم|المؤهلات|الدرجات العلمية|الدراسة)(?:\*\*)?(?:\s|$|[:：/–—-])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:EDUCATION|ACADEMIC BACKGROUND|QUALIFICATIONS|ACADEMIC DEGREES|DEGREES)(?:\*\*)?(?:\s|$|[:：/–—-])/i,
         experience: lang === 'ar'
-            ? /^(?:##?\s*)?(?:\*\*)?(?:الخبرات العملية|الخبرة المهنية|الخبرات|سجل العمل|التاريخ المهني|الخبرة)(?:\*\*)?(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:\*\*)?(?:WORK EXPERIENCE|EXPERIENCE|PROFESSIONAL EXPERIENCE|EMPLOYMENT HISTORY)(?:\*\*)?\b/i,
+            ? /^(?:##?\s*)?(?:\*\*)?(?:الخبرات العملية|الخبرة المهنية|الخبرات المهنية|الخبرات الوظيفية|الخبرة العملية|الخبرات|سجل العمل|التاريخ المهني|التاريخ الوظيفي|الخبرة)(?:\*\*)?(?:\s|$|[:：/–—-])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:WORK EXPERIENCE|EXPERIENCE|PROFESSIONAL EXPERIENCE|EMPLOYMENT HISTORY|EMPLOYMENT)(?:\*\*)?(?:\s|$|[:：/–—-])/i,
         courses: lang === 'ar'
-            ? /^(?:##?\s*)?(?:\*\*)?(?:الدورات التدريبية|الشهادات والدورات|الدورات|الشهادات المهنية|الكورسات|البرامج التدريبية)(?:\*\*)?(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:\*\*)?(?:TRAINING COURSES|COURSES|CERTIFICATES AND COURSES|CERTIFICATIONS|TRAINING|CERTIFICATES)(?:\*\*)?\b/i,
+            ? /^(?:##?\s*)?(?:\*\*)?(?:الدورات التدريبية|الشهادات والدورات|الدورات والشهادات|الدورات|الشهادات المهنية|الشهادات الاحترافية|الكورسات|البرامج التدريبية)(?:\*\*)?(?:\s|$|[:：/–—-])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:TRAINING COURSES|COURSES|CERTIFICATES AND COURSES|CERTIFICATIONS|TRAINING|CERTIFICATES)(?:\*\*)?(?:\s|$|[:：/–—-])/i,
         skills: lang === 'ar'
-            ? /^(?:##?\s*)?(?:\*\*)?(?:المهارات المهنية|المهارات التقنية|المهارات الشخصية|المهارات|أهم المهارات)(?:\*\*)?(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:\*\*)?(?:PROFESSIONAL SKILLS|TECHNICAL SKILLS|SKILLS|CORE COMPETENCIES|SOFT SKILLS)(?:\*\*)?\b/i,
+            ? /^(?:##?\s*)?(?:\*\*)?(?:المهارات المهنية|المهارات التقنية|المهارات الشخصية|المهارات والقدرات|المهارات|أهم المهارات|الكفاءات)(?:\*\*)?(?:\s|$|[:：/–—-])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:PROFESSIONAL SKILLS|TECHNICAL SKILLS|SKILLS|CORE COMPETENCIES|SOFT SKILLS|HARD SKILLS)(?:\*\*)?(?:\s|$|[:：/–—-])/i,
         languages: lang === 'ar'
-            ? /^(?:##?\s*)?(?:\*\*)?(?:اللغات|اللغات الأجنبية|اللغة)(?:\*\*)?(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:\*\*)?(?:LANGUAGES|LANGUAGE PROFICIENCY)(?:\*\*)?\b/i,
+            ? /^(?:##?\s*)?(?:\*\*)?(?:اللغات والمهارات اللغوية|اللغات الأجنبية|اللغات المتقنة|اللغات|اللغة)(?:\*\*)?(?:\s|$|[:：/–—-])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:LANGUAGES|LANGUAGE PROFICIENCY|LANGUAGE SKILLS)(?:\*\*)?(?:\s|$|[:：/–—-])/i,
         projects: lang === 'ar'
-            ? /^(?:##?\s*)?(?:\*\*)?(?:المشاريع|المشاريع السابقة|أبرز المشاريع)(?:\*\*)?(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:\*\*)?(?:PROJECTS|NOTABLE PROJECTS)(?:\*\*)?\b/i
+            ? /^(?:##?\s*)?(?:\*\*)?(?:المشاريع|المشاريع السابقة|أبرز المشاريع)(?:\*\*)?(?:\s|$|[:：/–—-])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:PROJECTS|NOTABLE PROJECTS)(?:\*\*)?(?:\s|$|[:：/–—-])/i
     };
 
     function matchHeader(line) {
@@ -2019,7 +2019,7 @@ function parseSingleLanguageResume(rawText, lang = 'ar') {
         const bLines = curBuffer.filter(Boolean);
 
         if (curSec === 'summary') {
-            sectionsData.summary = bLines.map(l => cleanChatMarkdownArtifacts(l)).filter(Boolean).join(' ');
+            sectionsData.summary = bLines.map(l => cleanChatMarkdownArtifacts(l)).filter(Boolean).join(' ').trim();
         } else if (curSec === 'education') {
             let curItem = null;
             for (const line of bLines) {
@@ -2098,11 +2098,17 @@ function parseSingleLanguageResume(rawText, lang = 'ar') {
         curBuffer = [];
     }
 
+    const headerStripRegex = /^(?:##?\s*)?(?:\*\*)?(?:الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|الملخص المهني|الملخص التنفيذي|النبذة المهنية|النبذة التعريفية|نبذة عني|نبذة تعريفية|نبذة شخصية|نبذة|عني|الملخص|ملخص|الهدف|الهدف العام|الرسالة المهنية|المستهدف|البروفايل|المؤهلات العلمية|المؤهلات الأكاديمية|المؤهل العلمي|المؤهل الأكاديمي|التحصيل العلمي|التعليم|المؤهلات|الدرجات العلمية|الدراسة|الخبرات العملية|الخبرة المهنية|الخبرات المهنية|الخبرات الوظيفية|الخبرة العملية|الخبرات|سجل العمل|التاريخ المهني|التاريخ الوظيفي|الخبرة|الدورات التدريبية|الشهادات والدورات|الدورات والشهادات|الدورات|الشهادات المهنية|الشهادات الاحترافية|الكورسات|البرامج التدريبية|المهارات المهنية|المهارات التقنية|المهارات الشخصية|المهارات والقدرات|المهارات|أهم المهارات|الكفاءات|اللغات والمهارات اللغوية|اللغات الأجنبية|اللغات المتقنة|اللغات|اللغة|المشاريع|المشاريع السابقة|أبرز المشاريع|CAREER OBJECTIVE|PROFESSIONAL SUMMARY|EXECUTIVE SUMMARY|SUMMARY|OBJECTIVE|ABOUT ME|PROFILE|BIO|EDUCATION|ACADEMIC BACKGROUND|QUALIFICATIONS|ACADEMIC DEGREES|DEGREES|WORK EXPERIENCE|EXPERIENCE|PROFESSIONAL EXPERIENCE|EMPLOYMENT HISTORY|EMPLOYMENT|TRAINING COURSES|COURSES|CERTIFICATES AND COURSES|CERTIFICATIONS|TRAINING|CERTIFICATES|PROFESSIONAL SKILLS|TECHNICAL SKILLS|SKILLS|CORE COMPETENCIES|SOFT SKILLS|HARD SKILLS|LANGUAGES|LANGUAGE PROFICIENCY|LANGUAGE SKILLS|PROJECTS|NOTABLE PROJECTS)(?:\*\*)?[:：\s\-–—]*/i;
+
     for (const line of remainingLines) {
         const matched = matchHeader(line);
         if (matched) {
             flushBuffer();
             curSec = matched;
+            const inlineText = cleanChatMarkdownArtifacts(line.replace(/^[#\-*=_]+\s*/, '').replace(headerStripRegex, '')).trim();
+            if (inlineText && !matchHeader(inlineText)) {
+                curBuffer.push(inlineText);
+            }
         } else if (curSec) {
             curBuffer.push(line);
         }
