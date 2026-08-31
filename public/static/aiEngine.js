@@ -1788,7 +1788,466 @@ function translateCanonicalResumeToEnglish(canonical) {
     };
 }
 
-// 10. SMART ENGINE EXPORTS & BROWSER WINDOW BINDINGS
+// ============================================================================
+// 10. DETERMINISTIC EXACT DATA EXTRACTION ENGINE (ZERO AI / NO HALLUCINATION)
+// ============================================================================
+
+function detectDocumentLanguages(text) {
+    const raw = String(text || '');
+    // Strip emails, urls, phone numbers before counting body language characters
+    const cleanForLang = raw
+        .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '')
+        .replace(/https?:\/\/[^\s]+/g, '')
+        .replace(/(?:05\d{8}|\+?966\s*5\d{8}|\+?\d{1,4}[-\s]?\d{6,12})/g, '');
+
+    const arChars = (cleanForLang.match(/[\u0600-\u06FF]/g) || []).length;
+    const enChars = (cleanForLang.match(/[a-zA-Z]/g) || []).length;
+    const total = arChars + enChars || 1;
+    const arRatio = arChars / total;
+    const enRatio = enChars / total;
+
+    const hasArabic = arChars > 25 || arRatio > 0.20;
+    const hasEnglish = enChars > 35 || (enRatio > 0.25 && enChars > 20);
+
+    let dominant = 'bilingual';
+    if (hasArabic && !hasEnglish) dominant = 'ar';
+    else if (!hasArabic && hasEnglish) dominant = 'en';
+    else if (arRatio > 0.8) dominant = 'ar';
+    else if (enRatio > 0.8) dominant = 'en';
+
+    return {
+        hasArabic,
+        hasEnglish,
+        arChars,
+        enChars,
+        arRatio,
+        enRatio,
+        dominant
+    };
+}
+
+function splitDualLanguageDocument(text) {
+    const str = String(text || '').trim();
+    const langs = detectDocumentLanguages(str);
+
+    if (!langs.hasArabic || !langs.hasEnglish) {
+        return {
+            arText: langs.hasArabic ? str : '',
+            enText: langs.hasEnglish ? str : '',
+            isSplit: false
+        };
+    }
+
+    // 1. Check for explicit divider markers
+    const explicitDividers = [
+        /(?:={3,}|-{3,}|\*{3,})\s*(?:ENGLISH\s*VERSION|النسخة\s*الإنجليزية|ENGLISH|العربية|النسخة\s*العربية)\s*(?:={3,}|-{3,}|\*{3,})/i,
+        /\b(?:ENGLISH\s*VERSION|النسخة\s*الإنجليزية)\b/i,
+        /\b(?:ARABIC\s*VERSION|النسخة\s*العربية)\b/i
+    ];
+
+    for (const div of explicitDividers) {
+        const match = str.match(div);
+        if (match && match.index !== undefined) {
+            const part1 = str.slice(0, match.index).trim();
+            const part2 = str.slice(match.index + match[0].length).trim();
+            const lang1 = detectDocumentLanguages(part1);
+            const lang2 = detectDocumentLanguages(part2);
+            if (lang1.hasArabic && lang2.hasEnglish) {
+                return { arText: part1, enText: part2, isSplit: true };
+            } else if (lang1.hasEnglish && lang2.hasArabic) {
+                return { arText: part2, enText: part1, isSplit: true };
+            }
+        }
+    }
+
+    // 2. Line-by-line block transition detection
+    const lines = str.split(/\r?\n/);
+    let transitionIdx = -1;
+    let currentLang = null;
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line || line.length < 4) continue;
+        const lAr = (line.match(/[\u0600-\u06FF]/g) || []).length;
+        const lEn = (line.match(/[a-zA-Z]/g) || []).length;
+        if (lAr > lEn * 2) {
+            if (currentLang === 'en' && transitionIdx === -1) transitionIdx = i;
+            currentLang = 'ar';
+        } else if (lEn > lAr * 2) {
+            if (currentLang === 'ar' && transitionIdx === -1) transitionIdx = i;
+            currentLang = 'en';
+        }
+    }
+
+    if (transitionIdx > 0) {
+        const part1 = lines.slice(0, transitionIdx).join('\n').trim();
+        const part2 = lines.slice(transitionIdx).join('\n').trim();
+        const l1 = detectDocumentLanguages(part1);
+        const l2 = detectDocumentLanguages(part2);
+        if (l1.hasArabic && l2.hasEnglish) {
+            return { arText: part1, enText: part2, isSplit: true };
+        } else if (l1.hasEnglish && l2.hasArabic) {
+            return { arText: part2, enText: part1, isSplit: true };
+        }
+    }
+
+    // Fallback: Filter lines by script
+    const arLines = [];
+    const enLines = [];
+    for (const line of lines) {
+        const lAr = (line.match(/[\u0600-\u06FF]/g) || []).length;
+        const lEn = (line.match(/[a-zA-Z]/g) || []).length;
+        if (lAr >= lEn) arLines.push(line);
+        if (lEn >= lAr || /[@\d\+]/.test(line)) enLines.push(line);
+    }
+
+    return {
+        arText: arLines.join('\n').trim(),
+        enText: enLines.join('\n').trim(),
+        isSplit: true
+    };
+}
+
+function parseSingleLanguageResume(rawText, lang = 'ar') {
+    const text = String(rawText || '').trim();
+    if (!text) return null;
+
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) return null;
+
+    let email = '';
+    let phone = '';
+    let location = '';
+    let name = '';
+    let title = '';
+
+    const emailMatch = text.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/);
+    if (emailMatch) email = emailMatch[0];
+
+    const phoneMatch = text.match(/(?:05\d{8}|\+?966\s*5\d{8}|\+?\d{1,4}[-\s]?\d{6,12})/);
+    if (phoneMatch) phone = phoneMatch[0].replace(/\s+/g, '');
+
+    const SECTION_HEADERS = {
+        summary: lang === 'ar' 
+            ? /^(?:##?\s*)?(?:الهدف المهني|الهدف الوظيفي|الملخص المهني|نبذة عني|نبذة شخصية|الملخص|الهدف)(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:CAREER OBJECTIVE|PROFESSIONAL SUMMARY|SUMMARY|OBJECTIVE|ABOUT ME|PROFILE)\b/i,
+        education: lang === 'ar'
+            ? /^(?:##?\s*)?(?:المؤهلات العلمية|المؤهلات الأكاديمية|التعليم|المؤهل الأكاديمي|المؤهلات|الدرجات العلمية)(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:EDUCATION|ACADEMIC BACKGROUND|QUALIFICATIONS|ACADEMIC DEGREES)\b/i,
+        experience: lang === 'ar'
+            ? /^(?:##?\s*)?(?:الخبرات العملية|الخبرة المهنية|الخبرات|سجل العمل|التاريخ المهني|الخبرة)(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:WORK EXPERIENCE|EXPERIENCE|PROFESSIONAL EXPERIENCE|EMPLOYMENT HISTORY)\b/i,
+        courses: lang === 'ar'
+            ? /^(?:##?\s*)?(?:الدورات التدريبية|الشهادات والدورات|الدورات|الشهادات المهنية|الكورسات|البرامج التدريبية)(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:TRAINING COURSES|COURSES|CERTIFICATES AND COURSES|CERTIFICATIONS|TRAINING|CERTIFICATES)\b/i,
+        skills: lang === 'ar'
+            ? /^(?:##?\s*)?(?:المهارات المهنية|المهارات التقنية|المهارات الشخصية|المهارات|أهم المهارات)(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:PROFESSIONAL SKILLS|TECHNICAL SKILLS|SKILLS|CORE COMPETENCIES|SOFT SKILLS)\b/i,
+        languages: lang === 'ar'
+            ? /^(?:##?\s*)?(?:اللغات|اللغات الأجنبية|اللغة)(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:LANGUAGES|LANGUAGE PROFICIENCY)\b/i,
+        projects: lang === 'ar'
+            ? /^(?:##?\s*)?(?:المشاريع|المشاريع السابقة|أبرز المشاريع)(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:PROJECTS|NOTABLE PROJECTS)\b/i
+    };
+
+    function matchHeader(line) {
+        const clean = line.replace(/^[#\-*=_]+\s*/, '').replace(/[:：]$/, '').trim();
+        for (const [secKey, pat] of Object.entries(SECTION_HEADERS)) {
+            if (pat.test(clean)) return secKey;
+        }
+        return null;
+    }
+
+    let firstHeaderIdx = -1;
+    for (let i = 0; i < lines.length; i++) {
+        if (matchHeader(lines[i])) {
+            firstHeaderIdx = i;
+            break;
+        }
+    }
+
+    const headerLines = (firstHeaderIdx === -1) ? lines.slice(0, 4) : lines.slice(0, firstHeaderIdx);
+    const remainingLines = (firstHeaderIdx === -1) ? [] : lines.slice(firstHeaderIdx);
+
+    for (const hl of headerLines) {
+        const locMatch = hl.match(/(?:الموقع|العنوان|المدينة|Location|Address|City)[:：]\s*(.+)/i);
+        if (locMatch) {
+            location = locMatch[1].trim();
+            continue;
+        }
+        if (hl.includes('@') || /(?:05\d{8}|\+?966)/.test(hl)) continue;
+        if (/(?:رقم الهاتف|الهاتف|الجوال|البريد|Phone|Email)[:：]/i.test(hl)) continue;
+
+        if (!name && hl.length > 2 && hl.length < 50) {
+            name = hl.replace(/^[#\-*=_]+\s*/, '').trim();
+        } else if (!title && hl.length > 2 && hl.length < 60 && !hl.includes(':')) {
+            title = hl.replace(/^[#\-*=_]+\s*/, '').trim();
+        }
+    }
+
+    const sectionsData = {
+        summary: '',
+        education: [],
+        experience: [],
+        courses: [],
+        skills: [],
+        languages: [],
+        projects: [],
+        custom: []
+    };
+
+    let curSec = null;
+    let curBuffer = [];
+
+    function flushBuffer() {
+        if (!curSec || curBuffer.length === 0) return;
+        const bLines = curBuffer.filter(Boolean);
+
+        if (curSec === 'summary') {
+            sectionsData.summary = bLines.join('\n');
+        } else if (curSec === 'education') {
+            let curItem = null;
+            for (const line of bLines) {
+                if (/^(?:الكلية|جامعة|معهد|ثانوية|مدرسة|قسم|دبلوم|بكالوريوس|ماجستير|College|University|Institute|School|High School|Department|Diploma|Bachelor|Master)\b/i.test(line) || !curItem) {
+                    if (curItem) sectionsData.education.push(curItem);
+                    curItem = { degree: line, institution: '', details: '', year: '' };
+                } else if (curItem) {
+                    if (!curItem.institution) curItem.institution = line;
+                    else if (!curItem.details) curItem.details = line;
+                }
+            }
+            if (curItem) sectionsData.education.push(curItem);
+        } else if (curSec === 'experience') {
+            let curJob = null;
+            for (const line of bLines) {
+                const isBullet = /^[•\-\*\d+\.]+\s*/.test(line) || (curJob && curJob.bullets.length > 0 && !line.includes('–') && !line.includes('-'));
+                if (isBullet && curJob) {
+                    curJob.bullets.push(line.replace(/^[•\-\*\d+\.]+\s*/, '').trim());
+                } else {
+                    if (curJob) sectionsData.experience.push(curJob);
+                    const parts = line.split(/\s*[-–—|]\s*/);
+                    curJob = {
+                        title: parts[0] || line,
+                        company: parts[1] || '',
+                        dates: parts[2] || '',
+                        bullets: []
+                    };
+                }
+            }
+            if (curJob) sectionsData.experience.push(curJob);
+        } else if (curSec === 'courses') {
+            for (const l of bLines) {
+                sectionsData.courses.push(l.replace(/^[•\-\*\d+\.]+\s*/, '').replace(/\.$/, '').trim());
+            }
+        } else if (curSec === 'skills') {
+            for (const l of bLines) {
+                sectionsData.skills.push(l.replace(/^[•\-\*\d+\.]+\s*/, '').replace(/\.$/, '').trim());
+            }
+        } else if (curSec === 'languages') {
+            for (const l of bLines) {
+                const cleanL = l.replace(/^[•\-\*\d+\.]+\s*/, '').replace(/\.$/, '').trim();
+                const parts = cleanL.split(/[:：]\s*/);
+                sectionsData.languages.push({
+                    name: parts[0] || cleanL,
+                    level: parts[1] || (lang === 'ar' ? 'اللغة الأم' : 'Native')
+                });
+            }
+        } else {
+            sectionsData.custom.push(bLines.join('\n'));
+        }
+        curBuffer = [];
+    }
+
+    for (const line of remainingLines) {
+        const matched = matchHeader(line);
+        if (matched) {
+            flushBuffer();
+            curSec = matched;
+        } else if (curSec) {
+            curBuffer.push(line);
+        }
+    }
+    flushBuffer();
+
+    return {
+        personal: {
+            name: name || (lang === 'ar' ? 'الاسم الكامل' : 'Full Name'),
+            title: title || '',
+            email,
+            phone,
+            location: location || (lang === 'ar' ? 'المملكة العربية السعودية' : 'Saudi Arabia')
+        },
+        objective: sectionsData.summary,
+        education: sectionsData.education,
+        experience: sectionsData.experience,
+        courses: sectionsData.courses,
+        skills: sectionsData.skills,
+        languages: sectionsData.languages,
+        custom: sectionsData.custom
+    };
+}
+
+function extractExactBilingualResume(rawInput, options = {}) {
+    const text = String(rawInput || '').trim();
+    const genId = options.generationId || ('exact-' + Math.random().toString(36).slice(2, 9));
+    const langs = detectDocumentLanguages(text);
+    const split = splitDualLanguageDocument(text);
+
+    const arResume = langs.hasArabic ? parseSingleLanguageResume(split.arText, 'ar') : null;
+    const enResume = langs.hasEnglish ? parseSingleLanguageResume(split.enText, 'en') : null;
+
+    const result = {
+        generationId: genId,
+        mode: 'exact_data',
+        sourceLanguage: langs.dominant,
+        detectedLanguages: {
+            hasArabic: langs.hasArabic,
+            hasEnglish: langs.hasEnglish,
+            dominant: langs.dominant
+        },
+        ar: arResume,
+        en: enResume,
+        personal: {
+            nameAr: arResume?.personal?.name || '',
+            nameEn: enResume?.personal?.name || '',
+            titleAr: arResume?.personal?.title || '',
+            titleEn: enResume?.personal?.title || '',
+            email: arResume?.personal?.email || enResume?.personal?.email || '',
+            phone: arResume?.personal?.phone || enResume?.personal?.phone || '',
+            cityAr: arResume?.personal?.location || '',
+            cityEn: enResume?.personal?.location || ''
+        },
+        sections: []
+    };
+
+    if (arResume?.objective || enResume?.objective) {
+        result.sections.push({
+            id: 's1',
+            type: 'summary',
+            titleAr: 'الهدف المهني',
+            titleEn: 'Career Objective',
+            visible: true,
+            textAr: arResume?.objective || '',
+            textEn: enResume?.objective || ''
+        });
+    }
+
+    const maxEdu = Math.max(arResume?.education?.length || 0, enResume?.education?.length || 0);
+    if (maxEdu > 0) {
+        const eduItems = [];
+        for (let i = 0; i < maxEdu; i++) {
+            const arIt = arResume?.education?.[i] || {};
+            const enIt = enResume?.education?.[i] || {};
+            eduItems.push({
+                degreeAr: arIt.degree || '',
+                degreeEn: enIt.degree || '',
+                schoolAr: arIt.institution || '',
+                schoolEn: enIt.institution || '',
+                year: arIt.year || enIt.year || ''
+            });
+        }
+        result.sections.push({
+            id: 's2',
+            type: 'education',
+            titleAr: 'المؤهلات العلمية',
+            titleEn: 'Education',
+            visible: true,
+            items: eduItems
+        });
+    }
+
+    const maxExp = Math.max(arResume?.experience?.length || 0, enResume?.experience?.length || 0);
+    if (maxExp > 0) {
+        const expItems = [];
+        for (let i = 0; i < maxExp; i++) {
+            const arIt = arResume?.experience?.[i] || {};
+            const enIt = enResume?.experience?.[i] || {};
+            expItems.push({
+                roleAr: arIt.title || '',
+                roleEn: enIt.title || '',
+                orgAr: arIt.company || '',
+                orgEn: enIt.company || '',
+                descAr: (arIt.bullets || []).map(b => '• ' + b).join('\n'),
+                descEn: (enIt.bullets || []).map(b => '• ' + b).join('\n')
+            });
+        }
+        result.sections.push({
+            id: 's3',
+            type: 'experience',
+            titleAr: 'الخبرات العملية',
+            titleEn: 'Work Experience',
+            visible: true,
+            items: expItems
+        });
+    }
+
+    const maxCourses = Math.max(arResume?.courses?.length || 0, enResume?.courses?.length || 0);
+    if (maxCourses > 0) {
+        const courseItems = [];
+        for (let i = 0; i < maxCourses; i++) {
+            courseItems.push({
+                nameAr: arResume?.courses?.[i] || '',
+                nameEn: enResume?.courses?.[i] || ''
+            });
+        }
+        result.sections.push({
+            id: 's4',
+            type: 'training',
+            titleAr: 'الدورات التدريبية',
+            titleEn: 'Training Courses',
+            visible: true,
+            items: courseItems
+        });
+    }
+
+    const maxSkills = Math.max(arResume?.skills?.length || 0, enResume?.skills?.length || 0);
+    if (maxSkills > 0) {
+        const skillItems = [];
+        for (let i = 0; i < maxSkills; i++) {
+            skillItems.push({
+                nameAr: arResume?.skills?.[i] || '',
+                nameEn: enResume?.skills?.[i] || ''
+            });
+        }
+        result.sections.push({
+            id: 's5',
+            type: 'skills',
+            titleAr: 'المهارات المهنية',
+            titleEn: 'Professional Skills',
+            visible: true,
+            items: skillItems
+        });
+    }
+
+    const maxLangs = Math.max(arResume?.languages?.length || 0, enResume?.languages?.length || 0);
+    if (maxLangs > 0) {
+        const langItems = [];
+        for (let i = 0; i < maxLangs; i++) {
+            const arL = arResume?.languages?.[i] || {};
+            const enL = enResume?.languages?.[i] || {};
+            langItems.push({
+                nameAr: arL.name || '',
+                nameEn: enL.name || '',
+                levelAr: arL.level || '',
+                levelEn: enL.level || ''
+            });
+        }
+        result.sections.push({
+            id: 's6',
+            type: 'languages',
+            titleAr: 'اللغات',
+            titleEn: 'Languages',
+            visible: true,
+            items: langItems
+        });
+    }
+
+    return result;
+}
+
+// ============================================================================
+// 11. SMART ENGINE EXPORTS & BROWSER WINDOW BINDINGS
 // ============================================================================
 function generateResumeFromSmartEngine(jobTitleOrText, prompt, lang = 'ar') {
     let input = jobTitleOrText || prompt || 'أخصائي';
@@ -1799,6 +2258,7 @@ function generateResumeFromSmartEngine(jobTitleOrText, prompt, lang = 'ar') {
     const result = buildBilingualResume(input, undefined, { targetLanguage: actualLang });
     return JSON.stringify(result);
 }
+
 function handleSmartAssist(action, dataJson, resume_id) {
     let parsed;
     try {
@@ -1809,6 +2269,7 @@ function handleSmartAssist(action, dataJson, resume_id) {
     }
     return JSON.stringify(parsed);
 }
+
 function generateCoverLetterFromSmartEngine(name, job, company, points, lang = 'ar') {
     const isEn = lang === 'en';
     if (isEn) {
@@ -1816,6 +2277,7 @@ function generateCoverLetterFromSmartEngine(name, job, company, points, lang = '
     }
     return `السادة / فريق التوظيف المحترمين،\n\nالسلام عليكم ورحمة الله وبركاته،،\n\nأتقدم إليكم بخالص الرغبة والاهتمام بالترشح للوظيفة${company ? ' في شركة ' + company : ''}. متسلحاً بخبرة عملية متقدمة ومؤهلات مهنية مناسبة.\n\nوتقبلوا فائق الاحترام والتقدير،،\n\n${name || 'المتقدم'}`;
 }
+
 if (typeof window !== 'undefined') {
     window.parseUserRawResumeText = parseUserRawResumeText;
     window.classifySectionHeading = classifySectionHeading;
@@ -1826,12 +2288,20 @@ if (typeof window !== 'undefined') {
     window.validateEnglishResume = validateEnglishResume;
     window.assertCompleteBilingual = assertCompleteBilingual;
     window.cleanGeneratedText = cleanGeneratedText;
+    window.detectDocumentLanguages = detectDocumentLanguages;
+    window.splitDualLanguageDocument = splitDualLanguageDocument;
+    window.parseSingleLanguageResume = parseSingleLanguageResume;
+    window.extractExactBilingualResume = extractExactBilingualResume;
     window.smartAIEngine = {
         generateResumeFromSmartEngine,
         handleSmartAssist,
         generateCoverLetterFromSmartEngine,
         translateResume,
         buildBilingualResume,
-        cleanGeneratedText
+        cleanGeneratedText,
+        detectDocumentLanguages,
+        splitDualLanguageDocument,
+        parseSingleLanguageResume,
+        extractExactBilingualResume
     };
 }

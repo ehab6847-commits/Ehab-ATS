@@ -1451,52 +1451,57 @@ CRITICAL RULES:
   const groqKey = b.groq_key || dbSettings.groq_api_key || c.env?.GROQ_API_KEY || (typeof process !== 'undefined' && process.env?.GROQ_API_KEY)
   const pref = b.provider || dbSettings.ai_provider || (gmKey ? 'gemini' : (dsKey ? 'deepseek' : (groqKey ? 'groq' : 'smart')))
 
+  const task = b.task || 'full_resume'
+  const lang = b.language || (prompt.toLowerCase().includes('english') ? 'en' : 'ar')
+
   let text = ''
   let used = ''
 
-  if ((pref === 'gemini' || (!text && gmKey)) && gmKey) {
-    try {
-      text = await callGemini(gmKey, system, prompt)
-      used = 'Google Gemini 2.0 AI'
-    } catch {}
-  }
-  
-  if (!text && (pref === 'deepseek' || (!text && dsKey)) && dsKey) {
-    try {
-      text = await callDeepSeek(dsKey, system, prompt)
-      used = 'DeepSeek Cloud AI'
-    } catch {}
-  }
+  if (task === 'literal_parse' || task === 'exact_literal') {
+    text = generateResumeFromSmartEngine(prompt, prompt, lang)
+    used = 'استخراج حرفي مباشر (بدون AI)'
+  } else {
+    if ((pref === 'gemini' || (!text && gmKey)) && gmKey) {
+      try {
+        text = await callGemini(gmKey, system, prompt)
+        used = 'Google Gemini 2.0 AI'
+      } catch {}
+    }
+    
+    if (!text && (pref === 'deepseek' || (!text && dsKey)) && dsKey) {
+      try {
+        text = await callDeepSeek(dsKey, system, prompt)
+        used = 'DeepSeek Cloud AI'
+      } catch {}
+    }
 
-  if (!text && (pref === 'groq' || (!text && groqKey)) && groqKey) {
-    try {
-      text = await callGroq(groqKey, system, prompt)
-      used = 'Groq Llama 3.3 AI'
-    } catch {}
-  }
+    if (!text && (pref === 'groq' || (!text && groqKey)) && groqKey) {
+      try {
+        text = await callGroq(groqKey, system, prompt)
+        used = 'Groq Llama 3.3 AI'
+      } catch {}
+    }
 
-  // Internal Smart Engine Fallback (Guarantees 100% successful offline / autonomous generation)
-  if (!text) {
-    const task = b.task || 'full_resume'
-    const lang = b.language || (prompt.toLowerCase().includes('english') ? 'en' : 'ar')
-
-    if (task === 'full_resume' || task === 'literal_parse') {
-      text = generateResumeFromSmartEngine(prompt, prompt, lang)
-      used = 'المحرك الذكي الداخلي ⚡'
-    } else if (task.startsWith('assist_')) {
-      const action = task.replace('assist_', '')
-      text = handleSmartAssist(action, prompt, b.resume_id)
-      used = 'المحرك الذكي الداخلي ⚡'
-    } else if (task === 'cover_letter') {
-      const nameMatch = prompt.match(/للمتقدم "([^"]+)"/) || prompt.match(/for "([^"]+)"/)
-      const jobMatch = prompt.match(/لوظيفة "([^"]+)"/) || prompt.match(/applying for "([^"]+)"/)
-      const name = nameMatch ? nameMatch[1] : 'المتقدم'
-      const job = jobMatch ? jobMatch[1] : 'الوظيفة'
-      text = generateCoverLetterFromSmartEngine(name, job, '', '', lang)
-      used = 'المحرك الذكي الداخلي ⚡'
-    } else {
-      text = generateResumeFromSmartEngine(prompt, prompt, lang)
-      used = 'المحرك الذكي الداخلي ⚡'
+    // Internal Smart Engine Fallback (Guarantees 100% successful offline / autonomous generation)
+    if (!text) {
+      if (task === 'full_resume') {
+        text = generateResumeFromSmartEngine(prompt, prompt, lang)
+        used = 'المحرك الذكي الداخلي ⚡'
+      } else if (task.startsWith('assist_')) {
+        const action = task.replace('assist_', '')
+        text = handleSmartAssist(action, prompt, b.resume_id)
+        used = 'المحرك الذكي الداخلي ⚡'
+      } else if (task === 'cover_letter') {
+        const nameMatch = prompt.match(/للمتقدم "([^"]+)"/) || prompt.match(/for "([^"]+)"/)
+        const jobMatch = prompt.match(/لوظيفة "([^"]+)"/) || prompt.match(/applying for "([^"]+)"/)
+        const name = nameMatch ? nameMatch[1] : 'المتقدم'
+        const job = jobMatch ? jobMatch[1] : 'الوظيفة'
+        text = generateCoverLetterFromSmartEngine(name, job, '', '', lang)
+        used = 'المحرك الذكي الداخلي ⚡'
+      } else {
+        text = generateResumeFromSmartEngine(prompt, prompt, lang)
+        used = 'المحرك الذكي الداخلي ⚡'
+      }
     }
   }
 

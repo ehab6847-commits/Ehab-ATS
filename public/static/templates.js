@@ -684,10 +684,12 @@ function renderTemplate(templateId, data, cust, language) {
   data = data || {};
   const lang = language || 'ar';
 
-  if (typeof buildBilingualResume === 'function') {
-    data = buildBilingualResume(data, data.generationId, { targetLanguage: lang });
-  } else if (lang === 'en' || lang === 'bilingual' || tpl.layout === 'ats_merged_bilingual' || tpl.layout === 'bilingual_split') {
-    ensureEnglishData(data);
+  if (data.mode !== 'exact_data') {
+    if (typeof buildBilingualResume === 'function') {
+      data = buildBilingualResume(data, data.generationId, { targetLanguage: lang });
+    } else if (lang === 'en' || lang === 'bilingual' || tpl.layout === 'ats_merged_bilingual' || tpl.layout === 'bilingual_split') {
+      ensureEnglishData(data);
+    }
   }
   const dir = lang === 'en' ? 'ltr' : 'rtl';
   const color = cust.themeColor || tpl.color;

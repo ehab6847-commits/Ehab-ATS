@@ -719,9 +719,12 @@ async function viewCreateCV() {
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label class="fld font-bold text-white text-sm"><i class="fas fa-pen-nib text-sky-400 ml-1.5"></i>بيانات ومعلومات السيرة الذاتية</label>
-            <button class="text-xs text-slate-400 hover:text-white" onclick="el('cv-raw-text').value='';el('cv-file-status').textContent=''"><i class="fas fa-eraser ml-1"></i>مسح النص</button>
+            <div class="flex items-center gap-2">
+              <span id="cv-lang-badge" class="text-[11px] font-bold py-0.5 px-2 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hidden"></span>
+              <button class="text-xs text-slate-400 hover:text-white" onclick="el('cv-raw-text').value='';el('cv-file-status').textContent='';updateLiveLangBadge();"><i class="fas fa-eraser ml-1"></i>مسح النص</button>
+            </div>
           </div>
-          <textarea id="cv-raw-text" class="input-field !py-3 !px-4 text-sm leading-relaxed" rows="10" placeholder="الصق هنا معلومات السيرة المتاحة (الاسم، وسائل التواصل، المدينة، المؤهلات، الخبرات، المهارات، الدورات، اللغات)...">${esc(pre)}</textarea>
+          <textarea id="cv-raw-text" class="input-field !py-3 !px-4 text-sm leading-relaxed" rows="10" placeholder="الصق هنا معلومات السيرة المتاحة (الاسم، وسائل التواصل، المدينة، المؤهلات، الخبرات، المهارات، الدورات، اللغات)..." oninput="updateLiveLangBadge()">${esc(pre)}</textarea>
         </div>
 
         <!-- File Upload Section (Drag & Drop or Pick) -->
@@ -782,7 +785,7 @@ async function viewCreateCV() {
               <i class="fas fa-bullseye text-amber-300 text-base shrink-0"></i>
               <div class="min-w-0">
                 <div class="font-bold text-sm">توليد من البيانات الموجودة فقط</div>
-                <div class="text-[10px] text-emerald-200 font-normal">استخراج حرفي 1:1 بدون زيادة أو اختلاق بيانات</div>
+                <div class="text-[10px] text-emerald-200 font-normal">استخراج حرفي 1:1 بدون ترجمة أو اختلاق بيانات</div>
               </div>
             </button>
           </div>
@@ -790,6 +793,33 @@ async function viewCreateCV() {
       </div>
     </div>
   `;
+  setTimeout(updateLiveLangBadge, 50);
+}
+
+function updateLiveLangBadge() {
+  const badge = el('cv-lang-badge');
+  const text = el('cv-raw-text')?.value || '';
+  if (!badge) return;
+  if (!text.trim() || text.length < 15) {
+    badge.className = 'hidden';
+    return;
+  }
+  const langs = (typeof detectDocumentLanguages === 'function')
+    ? detectDocumentLanguages(text)
+    : { hasArabic: /[\u0600-\u06FF]/.test(text), hasEnglish: /[a-zA-Z]/.test(text) };
+
+  if (langs.hasArabic && langs.hasEnglish) {
+    badge.className = 'text-[11px] font-bold py-0.5 px-2 rounded-lg bg-indigo-950 text-indigo-300 border border-indigo-700 flex items-center gap-1.5';
+    badge.innerHTML = '<i class="fas fa-globe text-cyan-400"></i> تم اكتشاف نسختين (عربي 🇸🇦 + إنجليزي 🇬🇧)';
+  } else if (langs.hasArabic) {
+    badge.className = 'text-[11px] font-bold py-0.5 px-2 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-700 flex items-center gap-1.5';
+    badge.innerHTML = '🇸🇦 نسخة عربية مكتشفة';
+  } else if (langs.hasEnglish) {
+    badge.className = 'text-[11px] font-bold py-0.5 px-2 rounded-lg bg-sky-950 text-sky-300 border border-sky-700 flex items-center gap-1.5';
+    badge.innerHTML = '🇬🇧 English Detected';
+  } else {
+    badge.className = 'hidden';
+  }
 }
 
 async function handleHubFileUpload(input) {
@@ -802,6 +832,7 @@ async function handleHubFileUpload(input) {
     const existing = el('cv-raw-text').value.trim();
     el('cv-raw-text').value = existing ? (existing + '\n\n' + text) : text;
     st.innerHTML = `<span class="text-emerald-400 font-bold"><i class="fas fa-check-circle ml-1"></i>تم استخراج ${text.length} حرف من الملف بنجاح!</span>`;
+    updateLiveLangBadge();
     toast('تم استخراج وقراءة ملف السيرة الذاتية ✅');
   } catch (e) {
     st.innerHTML = `<span class="text-rose-400 font-bold"><i class="fas fa-circle-xmark ml-1"></i>فشل قراءة الملف: ${esc(e.message || 'خطأ غير معروف')}</span>`;
@@ -824,35 +855,62 @@ async function executeHubGeneration(mode) {
   if (btnAI) btnAI.disabled = true;
   if (btnExact) btnExact.disabled = true;
 
-  toast('جاري توليد وتجهيز السيرة الذاتية... ⚡', 'info');
+  toast(mode === 'exact_data' ? 'جاري استخراج البيانات الحرفية بدقة... 🎯' : 'جاري توليد وتجهيز السيرة الذاتية... ⚡', 'info');
 
   try {
-    const prompt = rawText ? (jobTitle ? `المسمى الوظيفي: ${jobTitle}\n\n${rawText}` : rawText) : jobTitle;
-    
-    // Choose mode: exact literal parsing vs full AI enhancement
-    const taskType = (mode === 'exact_data') ? 'literal_parse' : 'full_resume';
+    let resumeData;
 
-    const { data } = await api.post('/ai/generate', {
-      prompt,
-      task: taskType,
-      language: lang,
-      provider: getLocal('ai_provider', 'gemini'),
-      gemini_key: getLocal('adm_gem_key', ''),
-      deepseek_key: getLocal('adm_ds_key', ''),
-      groq_key: getLocal('adm_groq_key', '')
-    });
+    if (mode === 'exact_data') {
+      // 1. DETERMINISTIC EXACT DATA MODE (ZERO AI / NO TRANSLATION / NO HALLUCINATION)
+      if (typeof extractExactBilingualResume === 'function') {
+        resumeData = extractExactBilingualResume(rawText, { generationId: 'exact-' + Date.now() });
+      } else {
+        const { data } = await api.post('/ai/generate', {
+          prompt: rawText,
+          task: 'literal_parse',
+          language: lang
+        });
+        const m = data.text.match(/\{[\s\S]*\}/);
+        if (!m) throw new Error('فشل استخراج بيانات السيرة الحرفية');
+        resumeData = JSON.parse(m[0]);
+      }
 
-    const m = data.text.match(/\{[\s\S]*\}/);
-    if (!m) throw new Error('فشل معالجة بيانات السيرة الذاتية');
-    
-    const resumeData = JSON.parse(m[0]);
+      // Check language availability warnings
+      const detected = resumeData.detectedLanguages || {};
+      if (lang === 'en' && !detected.hasEnglish && detected.hasArabic) {
+        toast('⚠️ تنبيه: المستند يحتوي على نصوص عربية فقط. سيتم عرض البيانات المستخرجة في القالب.', 'warning');
+      } else if (lang === 'ar' && !detected.hasArabic && detected.hasEnglish) {
+        toast('⚠️ تنبيه: المستند يحتوي على نصوص إنجليزية فقط.', 'warning');
+      } else if (lang === 'bilingual' && (!detected.hasArabic || !detected.hasEnglish)) {
+        toast('تم استخراج البيانات المتاحة للقالب الثنائي 🌐', 'ok');
+      }
+    } else {
+      // 2. SMART ADVANCED AI MODE (WITH LLM ENHANCEMENT)
+      const prompt = rawText ? (jobTitle ? `المسمى الوظيفي: ${jobTitle}\n\n${rawText}` : rawText) : jobTitle;
+      const { data } = await api.post('/ai/generate', {
+        prompt,
+        task: 'full_resume',
+        language: lang,
+        provider: getLocal('ai_provider', 'gemini'),
+        gemini_key: getLocal('adm_gem_key', ''),
+        deepseek_key: getLocal('adm_ds_key', ''),
+        groq_key: getLocal('adm_groq_key', '')
+      });
+
+      const m = data.text.match(/\{[\s\S]*\}/);
+      if (!m) throw new Error('فشل معالجة بيانات السيرة الذاتية');
+      resumeData = JSON.parse(m[0]);
+    }
+
     if (!resumeData.sections) throw new Error('بنية السيرة غير صالحة');
 
-    // Apply explicit job title if provided, otherwise preserve AI inferred title
+    // Apply explicit job title if provided
     if (jobTitle && resumeData.personal) {
       resumeData.personal.titleAr = jobTitle;
-      if (typeof translateTextToEnglish === 'function') {
+      if (typeof translateTextToEnglish === 'function' && mode !== 'exact_data') {
         resumeData.personal.titleEn = translateTextToEnglish(jobTitle);
+      } else if (!resumeData.personal.titleEn) {
+        resumeData.personal.titleEn = jobTitle;
       }
     }
 
