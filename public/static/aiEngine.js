@@ -1908,6 +1908,19 @@ function splitDualLanguageDocument(text) {
     };
 }
 
+function cleanChatMarkdownArtifacts(str) {
+    if (!str || typeof str !== 'string') return '';
+    return str
+        .replace(/\*\*(.*?)\*\*/g, '$1') // strip bold **text**
+        .replace(/\*(.*?)\*/g, '$1')     // strip italic *text*
+        .replace(/__(.*?)__/g, '$1')     // strip __text__
+        .replace(/`(.*?)`/g, '$1')       // strip `code`
+        .replace(/\[\s*[\sxX✓✔]?\s*\]/g, '') // strip checkboxes [ ] or [x]
+        .replace(/^[#\s]+/, '')          // strip leading #
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 function parseSingleLanguageResume(rawText, lang = 'ar') {
     const text = String(rawText || '').trim();
     if (!text) return null;
@@ -1929,30 +1942,30 @@ function parseSingleLanguageResume(rawText, lang = 'ar') {
 
     const SECTION_HEADERS = {
         summary: lang === 'ar' 
-            ? /^(?:##?\s*)?(?:الهدف المهني|الهدف الوظيفي|الملخص المهني|نبذة عني|نبذة شخصية|الملخص|الهدف)(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:CAREER OBJECTIVE|PROFESSIONAL SUMMARY|SUMMARY|OBJECTIVE|ABOUT ME|PROFILE)\b/i,
+            ? /^(?:##?\s*)?(?:\*\*)?(?:الهدف المهني|الهدف الوظيفي|الملخص المهني|نبذة عني|نبذة شخصية|الملخص|الهدف)(?:\*\*)?(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:CAREER OBJECTIVE|PROFESSIONAL SUMMARY|SUMMARY|OBJECTIVE|ABOUT ME|PROFILE)(?:\*\*)?\b/i,
         education: lang === 'ar'
-            ? /^(?:##?\s*)?(?:المؤهلات العلمية|المؤهلات الأكاديمية|التعليم|المؤهل الأكاديمي|المؤهلات|الدرجات العلمية)(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:EDUCATION|ACADEMIC BACKGROUND|QUALIFICATIONS|ACADEMIC DEGREES)\b/i,
+            ? /^(?:##?\s*)?(?:\*\*)?(?:المؤهلات العلمية|المؤهلات الأكاديمية|التعليم|المؤهل الأكاديمي|المؤهلات|الدرجات العلمية)(?:\*\*)?(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:EDUCATION|ACADEMIC BACKGROUND|QUALIFICATIONS|ACADEMIC DEGREES)(?:\*\*)?\b/i,
         experience: lang === 'ar'
-            ? /^(?:##?\s*)?(?:الخبرات العملية|الخبرة المهنية|الخبرات|سجل العمل|التاريخ المهني|الخبرة)(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:WORK EXPERIENCE|EXPERIENCE|PROFESSIONAL EXPERIENCE|EMPLOYMENT HISTORY)\b/i,
+            ? /^(?:##?\s*)?(?:\*\*)?(?:الخبرات العملية|الخبرة المهنية|الخبرات|سجل العمل|التاريخ المهني|الخبرة)(?:\*\*)?(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:WORK EXPERIENCE|EXPERIENCE|PROFESSIONAL EXPERIENCE|EMPLOYMENT HISTORY)(?:\*\*)?\b/i,
         courses: lang === 'ar'
-            ? /^(?:##?\s*)?(?:الدورات التدريبية|الشهادات والدورات|الدورات|الشهادات المهنية|الكورسات|البرامج التدريبية)(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:TRAINING COURSES|COURSES|CERTIFICATES AND COURSES|CERTIFICATIONS|TRAINING|CERTIFICATES)\b/i,
+            ? /^(?:##?\s*)?(?:\*\*)?(?:الدورات التدريبية|الشهادات والدورات|الدورات|الشهادات المهنية|الكورسات|البرامج التدريبية)(?:\*\*)?(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:TRAINING COURSES|COURSES|CERTIFICATES AND COURSES|CERTIFICATIONS|TRAINING|CERTIFICATES)(?:\*\*)?\b/i,
         skills: lang === 'ar'
-            ? /^(?:##?\s*)?(?:المهارات المهنية|المهارات التقنية|المهارات الشخصية|المهارات|أهم المهارات)(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:PROFESSIONAL SKILLS|TECHNICAL SKILLS|SKILLS|CORE COMPETENCIES|SOFT SKILLS)\b/i,
+            ? /^(?:##?\s*)?(?:\*\*)?(?:المهارات المهنية|المهارات التقنية|المهارات الشخصية|المهارات|أهم المهارات)(?:\*\*)?(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:PROFESSIONAL SKILLS|TECHNICAL SKILLS|SKILLS|CORE COMPETENCIES|SOFT SKILLS)(?:\*\*)?\b/i,
         languages: lang === 'ar'
-            ? /^(?:##?\s*)?(?:اللغات|اللغات الأجنبية|اللغة)(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:LANGUAGES|LANGUAGE PROFICIENCY)\b/i,
+            ? /^(?:##?\s*)?(?:\*\*)?(?:اللغات|اللغات الأجنبية|اللغة)(?:\*\*)?(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:LANGUAGES|LANGUAGE PROFICIENCY)(?:\*\*)?\b/i,
         projects: lang === 'ar'
-            ? /^(?:##?\s*)?(?:المشاريع|المشاريع السابقة|أبرز المشاريع)(?:\s|$|[:：])/i
-            : /^(?:##?\s*)?(?:PROJECTS|NOTABLE PROJECTS)\b/i
+            ? /^(?:##?\s*)?(?:\*\*)?(?:المشاريع|المشاريع السابقة|أبرز المشاريع)(?:\*\*)?(?:\s|$|[:：])/i
+            : /^(?:##?\s*)?(?:\*\*)?(?:PROJECTS|NOTABLE PROJECTS)(?:\*\*)?\b/i
     };
 
     function matchHeader(line) {
-        const clean = line.replace(/^[#\-*=_]+\s*/, '').replace(/[:：]$/, '').trim();
+        const clean = cleanChatMarkdownArtifacts(line.replace(/^[#\-*=_]+\s*/, '').replace(/[:：]$/, ''));
         for (const [secKey, pat] of Object.entries(SECTION_HEADERS)) {
             if (pat.test(clean)) return secKey;
         }
@@ -1970,7 +1983,8 @@ function parseSingleLanguageResume(rawText, lang = 'ar') {
     const headerLines = (firstHeaderIdx === -1) ? lines.slice(0, 4) : lines.slice(0, firstHeaderIdx);
     const remainingLines = (firstHeaderIdx === -1) ? [] : lines.slice(firstHeaderIdx);
 
-    for (const hl of headerLines) {
+    for (const rawHl of headerLines) {
+        const hl = cleanChatMarkdownArtifacts(rawHl);
         const locMatch = hl.match(/(?:الموقع|العنوان|المدينة|Location|Address|City)[:：]\s*(.+)/i);
         if (locMatch) {
             location = locMatch[1].trim();
@@ -2005,32 +2019,54 @@ function parseSingleLanguageResume(rawText, lang = 'ar') {
         const bLines = curBuffer.filter(Boolean);
 
         if (curSec === 'summary') {
-            sectionsData.summary = bLines.join('\n');
+            sectionsData.summary = bLines.map(l => cleanChatMarkdownArtifacts(l)).filter(Boolean).join(' ');
         } else if (curSec === 'education') {
             let curItem = null;
             for (const line of bLines) {
-                if (/^(?:الكلية|جامعة|معهد|ثانوية|مدرسة|قسم|دبلوم|بكالوريوس|ماجستير|College|University|Institute|School|High School|Department|Diploma|Bachelor|Master)\b/i.test(line) || !curItem) {
+                const clean = cleanChatMarkdownArtifacts(line.replace(/^[•\-\*▪▫■□●◆◇►✔✓\d+\.]+\s*/, ''));
+                if (!clean) continue;
+                if (/^(?:الكلية|جامعة|معهد|ثانوية|مدرسة|قسم|دبلوم|بكالوريوس|ماجستير|College|University|Institute|School|High School|Department|Diploma|Bachelor|Master)\b/i.test(clean) || !curItem) {
                     if (curItem) sectionsData.education.push(curItem);
-                    curItem = { degree: line, institution: '', details: '', year: '' };
+                    curItem = { degree: clean, institution: '', details: '', year: '' };
                 } else if (curItem) {
-                    if (!curItem.institution) curItem.institution = line;
-                    else if (!curItem.details) curItem.details = line;
+                    if (!curItem.institution) curItem.institution = clean;
+                    else if (!curItem.details) curItem.details = clean;
                 }
             }
             if (curItem) sectionsData.education.push(curItem);
         } else if (curSec === 'experience') {
             let curJob = null;
-            for (const line of bLines) {
-                const isBullet = /^[•\-\*\d+\.]+\s*/.test(line) || (curJob && curJob.bullets.length > 0 && !line.includes('–') && !line.includes('-'));
-                if (isBullet && curJob) {
-                    curJob.bullets.push(line.replace(/^[•\-\*\d+\.]+\s*/, '').trim());
-                } else {
+            for (const rawLine of bLines) {
+                const orig = rawLine.trim();
+                if (!orig || /^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/.test(orig)) continue;
+
+                const hasBulletPrefix = /^[•\-\*▪▫■□●◆◇►✔✓\d+\.]+\s+/.test(orig) || /^[•▪▫■□●◆◇►✔✓]/.test(orig);
+                const cleaned = cleanChatMarkdownArtifacts(orig.replace(/^[•\-\*▪▫■□●◆◇►✔✓\d+\.]+\s*/, ''));
+                if (!cleaned) continue;
+
+                const isActionVerb = /^(?:المساعدة|التعامل|تقديم|استقبال|تنفيذ|إجراء|إعداد|المساهمة|تزيين|متابعة|إدخال|تنظيم|تنسيق|معالجة|أرشفة|صيانة|إدارة|دعم|الرد|تحقيق|بناء|المحافظة|فحص|تطوير|تصميم|تشغيل|مراقبة|الإشراف|الالتزام|Assisted|Supported|Provided|Welcomed|Executed|Organized|Handled|Performed|Monitored|Maintained|Developed|Managed|Inspected|Used|Diagnosed)/i.test(cleaned);
+                const isMarkdownBoldHeader = /^\*\*[^*]+\*\*/.test(orig);
+                const hasTitleSeparator = cleaned.includes(' – ') || cleaned.includes(' - ') || cleaned.includes(' — ') || cleaned.includes(' | ') || cleaned.includes('–') || cleaned.includes('-');
+                const isJobTitlePattern = /^(?:فني|مهندس|مدير|مشرف|مسؤول|أخصائي|مطور|مبرمج|محاسب|كاتب|سكرتير|باريستا|كاشير|طاهي|شيف|سائق|معلم|مدرب|متدرب|حارس|رجل أمن|Technician|Engineer|Manager|Supervisor|Specialist|Developer|Programmer|Accountant|Barista|Cashier|Teacher|Trainee|Assistant|Lead|Senior|Junior)\b/i.test(cleaned);
+
+                const looksLikeNewJob = !hasBulletPrefix && (isMarkdownBoldHeader || (hasTitleSeparator && !isActionVerb) || (isJobTitlePattern && !isActionVerb) || !curJob);
+
+                if (looksLikeNewJob) {
                     if (curJob) sectionsData.experience.push(curJob);
-                    const parts = line.split(/\s*[-–—|]\s*/);
+                    const parts = cleaned.split(/\s*[-–—|]\s*/);
                     curJob = {
-                        title: parts[0] || line,
-                        company: parts[1] || '',
-                        dates: parts[2] || '',
+                        title: parts[0] || cleaned,
+                        company: parts.slice(1).join(' – ') || '',
+                        dates: '',
+                        bullets: []
+                    };
+                } else if (curJob) {
+                    curJob.bullets.push(cleaned);
+                } else {
+                    curJob = {
+                        title: cleaned,
+                        company: '',
+                        dates: '',
                         bullets: []
                     };
                 }
@@ -2038,15 +2074,18 @@ function parseSingleLanguageResume(rawText, lang = 'ar') {
             if (curJob) sectionsData.experience.push(curJob);
         } else if (curSec === 'courses') {
             for (const l of bLines) {
-                sectionsData.courses.push(l.replace(/^[•\-\*\d+\.]+\s*/, '').replace(/\.$/, '').trim());
+                const c = cleanChatMarkdownArtifacts(l.replace(/^[•\-\*▪▫■□●◆◇►✔✓\d+\.]+\s*/, '').replace(/\.$/, ''));
+                if (c) sectionsData.courses.push(c);
             }
         } else if (curSec === 'skills') {
             for (const l of bLines) {
-                sectionsData.skills.push(l.replace(/^[•\-\*\d+\.]+\s*/, '').replace(/\.$/, '').trim());
+                const s = cleanChatMarkdownArtifacts(l.replace(/^[•\-\*▪▫■□●◆◇►✔✓\d+\.]+\s*/, '').replace(/\.$/, ''));
+                if (s) sectionsData.skills.push(s);
             }
         } else if (curSec === 'languages') {
             for (const l of bLines) {
-                const cleanL = l.replace(/^[•\-\*\d+\.]+\s*/, '').replace(/\.$/, '').trim();
+                const cleanL = cleanChatMarkdownArtifacts(l.replace(/^[•\-\*▪▫■□●◆◇►✔✓\d+\.]+\s*/, '').replace(/\.$/, ''));
+                if (!cleanL) continue;
                 const parts = cleanL.split(/[:：]\s*/);
                 sectionsData.languages.push({
                     name: parts[0] || cleanL,
@@ -2054,7 +2093,7 @@ function parseSingleLanguageResume(rawText, lang = 'ar') {
                 });
             }
         } else {
-            sectionsData.custom.push(bLines.join('\n'));
+            sectionsData.custom.push(bLines.map(l => cleanChatMarkdownArtifacts(l)).join('\n'));
         }
         curBuffer = [];
     }

@@ -132,6 +132,7 @@ function secTitle(sec, lang, showIcons = true) {
     const arTitle = sec.titleAr || def.ar;
     t = lang === 'en' ? enTitle : (lang === 'bilingual' ? arTitle + ' | ' + enTitle : arTitle);
   }
+  t = String(t).replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1').replace(/[#\*\_#~`─━]/g, '').trim();
   const icon = showIcons ? `<i class="fas ${def.icon}"></i>` : '';
   return `<h2 class="cv-sec-title">${icon}${tplEsc(t)}</h2>`;
 }
@@ -143,7 +144,8 @@ function secTitleText(sec, lang) {
   }
   const enTitle = sec.titleEn || def.en;
   const arTitle = sec.titleAr || def.ar;
-  return lang === 'en' ? enTitle : (lang === 'bilingual' ? arTitle + ' | ' + enTitle : arTitle);
+  const t = lang === 'en' ? enTitle : (lang === 'bilingual' ? arTitle + ' | ' + enTitle : arTitle);
+  return String(t).replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1').replace(/[#\*\_#~`─━]/g, '').trim();
 }
 
 function dateRange(item, lang) {
@@ -160,11 +162,18 @@ function renderBulletList(desc) {
   const lines = String(desc)
     .split(/\r?\n/)
     .map(l => l.trim())
-    .filter(l => Boolean(l) && !/^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/.test(l));
+    .filter(l => Boolean(l) && !/^[\s\.\-_=–—─━*#~`•▪▫■□●◆◇►✔✓/\\|]+$/.test(l));
   if (lines.length === 0) return '';
   return lines.map(line => {
-    const cleanL = line.replace(/^[•\-\*▪🔹■\d+\.]+\s*/, '').replace(/^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/, '').trim();
-    if (!cleanL || /^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/.test(cleanL)) return '';
+    let cleanL = line
+      .replace(/\*\*(.*?)\*\*/g, '$1')
+      .replace(/\*(.*?)\*/g, '$1')
+      .replace(/__(.*?)__/g, '$1')
+      .replace(/\[\s*[\sxX✓✔]?\s*\]/g, '')
+      .replace(/^[•\-\*▪▫■□●◆◇►✔✓\d+\.]+\s*/, '')
+      .replace(/^[\s\.\-_=–—─━*#~`•▪▫■□●◆◇►✔✓/\\|]+$/, '')
+      .trim();
+    if (!cleanL || /^[\s\.\-_=–—─━*#~`•▪▫■□●◆◇►✔✓/\\|]+$/.test(cleanL)) return '';
     return `<div class="cv-bullet-item cv-exp-bullet" style="display:flex;align-items:flex-start;gap:8px;line-height:1.5;margin:2px 0;padding:0;"><span class="cv-bullet-dot" style="display:inline-block;width:5.5px;height:5.5px;min-width:5.5px;min-height:5.5px;border-radius:50%!important;background-color:#000000!important;flex-shrink:0;margin-top:8px;"></span><span style="font-weight:400;color:#1e293b;line-height:1.5;">${tplEsc(cleanL)}</span></div>`;
   }).filter(Boolean).join('');
 }
