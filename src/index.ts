@@ -165,6 +165,11 @@ const NASR_HASH = '6785135d20b9cb15feb1d938bb90764b48772dd81bc3c3b7b96b5a2e65cc2
 const RAAD_HASH = 'ad7b97114a87418a6d9885daee63f1a4dced59758d04b3a88f60322844590184' // raad-ats-2026
 const SHEHAB_HASH = '07d03d471d146de8dad4bdd39c44ff9711188a6c5443a4af58fbc5092d1f3f62' // shehab-ats-2026
 
+import * as fs from 'fs'
+import * as path from 'path'
+
+const DATA_FILE_PATH = path.join(process.cwd(), 'data', 'ehab_ats_data.json')
+
 class MemoryDB {
   private users: any[] = [
     {
@@ -249,6 +254,53 @@ class MemoryDB {
   private coverLetters: any[] = []
   private revokedTokens: Set<string> = new Set()
   private idCounter = 100
+
+  constructor() {
+    this.loadFromDisk()
+  }
+
+  private loadFromDisk() {
+    try {
+      if (typeof fs !== 'undefined' && fs.existsSync(DATA_FILE_PATH)) {
+        const raw = fs.readFileSync(DATA_FILE_PATH, 'utf-8')
+        const data = JSON.parse(raw)
+        if (data.users && Array.isArray(data.users)) this.users = data.users
+        if (data.clients && Array.isArray(data.clients)) this.clients = data.clients
+        if (data.resumes && Array.isArray(data.resumes)) this.resumes = data.resumes
+        if (data.versions && Array.isArray(data.versions)) this.versions = data.versions
+        if (data.settings && typeof data.settings === 'object') this.settings = data.settings
+        if (data.activity && Array.isArray(data.activity)) this.activity = data.activity
+        if (data.aiHistory && Array.isArray(data.aiHistory)) this.aiHistory = data.aiHistory
+        if (data.coverLetters && Array.isArray(data.coverLetters)) this.coverLetters = data.coverLetters
+        if (data.idCounter) this.idCounter = data.idCounter
+      }
+    } catch (e) {
+      console.warn('Could not load database file from disk:', e)
+    }
+  }
+
+  public persistToDisk() {
+    try {
+      if (typeof fs !== 'undefined') {
+        const dir = path.dirname(DATA_FILE_PATH)
+        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
+        const state = {
+          users: this.users,
+          clients: this.clients,
+          resumes: this.resumes,
+          versions: this.versions,
+          settings: this.settings,
+          activity: this.activity,
+          aiHistory: this.aiHistory,
+          coverLetters: this.coverLetters,
+          idCounter: this.idCounter
+        }
+        fs.writeFileSync(DATA_FILE_PATH, JSON.stringify(state, null, 2), 'utf-8')
+      }
+    } catch (e) {
+      console.warn('Could not persist database to disk:', e)
+    }
+  }
 
   prepare(sql: string) {
     const s = sql.trim().toUpperCase()
@@ -470,6 +522,7 @@ class MemoryDB {
             } else if (s.startsWith('DELETE FROM RESUMES')) {
               self.resumes = self.resumes.filter(r => r.id != params[0])
             }
+            self.persistToDisk()
             return { meta: { last_row_id: id } }
           }
         }
