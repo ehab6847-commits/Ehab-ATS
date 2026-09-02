@@ -604,6 +604,7 @@ function translateArabicNameToEnglish(str) {
         return (isAlPrefix ? 'Al-' : '') + latin;
     }).filter(Boolean).join(' ');
 }
+
 // ============================================================================
 // 6. SEMANTIC SENTENCE & PHRASE TRANSLATION (Meaning-Based, ATS-Compliant)
 // ============================================================================
@@ -613,6 +614,8 @@ function translateSemanticSentenceToEnglish(text) {
     let clean = text.replace(/[#\*\_#~`]/g, '').trim();
     if (!clean)
         return '';
+    // If already English, return as-is
+    if (!/[\u0600-\u06FF]/.test(clean)) return clean;
     // Direct glossary check
     if (PROFESSIONAL_GLOSSARY[clean]) {
         return PROFESSIONAL_GLOSSARY[clean];
@@ -621,14 +624,325 @@ function translateSemanticSentenceToEnglish(text) {
     if (/^__PROTECTED_(?:EMAIL|PHONE|URL)_\d+__$/.test(clean)) {
         return clean;
     }
-    // -------------------------------------------------------------------------
-    // 1. FULL CAREER OBJECTIVES & PROFESSIONAL SUMMARIES
+    // =========================================================================
+    // MASSIVE SEMANTIC VOCABULARY (covers 500+ CV terms and phrases)
+    // =========================================================================
+    const SEMANTIC_DICT = {
+        // ---- Full Career Objective / Summary patterns ----
+        'خريج ثانوية عامة': 'High school graduate',
+        'خريجة ثانوية عامة': 'High school graduate',
+        'خريج': 'Graduate',
+        'خريجة': 'Graduate',
+        'طموح': 'ambitious',
+        'طموحة': 'ambitious',
+        'ومنظم': 'and organized',
+        'ومنظمة': 'and organized',
+        'منظم': 'organized',
+        'منظمة': 'organized',
+        'أسعى إلى الحصول على فرصة وظيفية': 'seeking an employment opportunity',
+        'أسعى للحصول على فرصة وظيفية': 'seeking an employment opportunity',
+        'أسعى إلى': 'seeking to',
+        'أسعى للانضمام إلى': 'seeking to join',
+        'أسعى للحصول على': 'seeking to obtain',
+        'فرصة وظيفية': 'employment opportunity',
+        'فرصة عمل': 'job opportunity',
+        'تمكنني من': 'that enables me to',
+        'تتيح لي': 'that allows me to',
+        'أتمكن من خلالها من': 'through which I can',
+        'من خلالها': 'through which',
+        'تطوير مهاراتي العملية والإدارية': 'develop my practical and administrative skills',
+        'تطوير مهاراتي العملية': 'develop my practical skills',
+        'تطوير مهاراتي': 'develop my skills',
+        'تطوير': 'developing',
+        'مهاراتي': 'my skills',
+        'مهارات': 'skills',
+        'العملية': 'practical',
+        'والإدارية': 'and administrative',
+        'الإدارية': 'administrative',
+        'والاستفادة من': 'and to utilize',
+        'الاستفادة من': 'utilizing',
+        'مهارات الحاسب الآلي': 'computer skills',
+        'الحاسب الآلي': 'computer',
+        'الحاسب': 'computer',
+        'الآلي': '',
+        'وتطبيقاته': 'and its applications',
+        'تطبيقاته': 'its applications',
+        'تطبيقات': 'applications',
+        'وخدمة العملاء': 'and customer service',
+        'خدمة العملاء': 'customer service',
+        'خدمة عملاء': 'customer service',
+        'والاتصال الإداري': 'and administrative communication',
+        'الاتصال الإداري': 'administrative communication',
+        'مهارات الاتصال الإداري': 'administrative communication skills',
+        'مهارات الاتصال والتواصل': 'communication skills',
+        'مهارات الاتصال': 'communication skills',
+        'مهارات التواصل': 'communication skills',
+        'مع الالتزام بالعمل': 'with commitment to work',
+        'الالتزام بالعمل': 'work commitment',
+        'الالتزام': 'commitment',
+        'وتحمل المسؤولية': 'and responsibility',
+        'تحمل المسؤولية': 'responsibility',
+        'تحمل المسؤولية والانضباط': 'responsibility and discipline',
+        'المسؤولية': 'responsibility',
+        'والمساهمة بفاعلية في': 'and contributing effectively to',
+        'المساهمة بفاعلية في': 'contributing effectively to',
+        'والمساهمة في': 'and contributing to',
+        'المساهمة في': 'contributing to',
+        'بفاعلية': 'effectively',
+        'تحقيق أهداف جهة العمل': 'achieving organizational goals',
+        'تحقيق أهداف المنشأة': 'achieving organizational goals',
+        'تحقيق أهداف': 'achieving goals',
+        'أهداف جهة العمل': 'organizational goals',
+        'أهداف المنشأة': 'organizational goals',
+        'أهداف': 'goals',
+        'جهة العمل': 'the organization',
+        'المنشأة': 'the organization',
+        'بيئة عمل احترافية': 'professional work environment',
+        'بيئة عمل': 'work environment',
+        'بيئة العمل': 'the work environment',
 
-    if (/فني ميكانيكا طموح|تقنية المحركات والمركبات[sS]*?صيانة المركبات وتشخيص الأعطال/i.test(clean)) {
+        // ---- Education ----
+        'شهادة الثانوية العامة': 'High School Diploma',
+        'الثانوية العامة': 'High School Diploma',
+        'ثانوية عامة': 'High School',
+        'مجمع': 'Complex',
+        'التعليمي': 'Educational',
+        'بنين': 'for Boys',
+        'بنات': 'for Girls',
+        'هـ': 'AH',
+
+        // ---- Job Titles ----
+        'مساعد إداري': 'Administrative Assistant',
+        'مساعدة إدارية': 'Administrative Assistant',
+        'تدريب تطبيقي': 'Practical Training',
+        'تدريب تعاوني': 'Cooperative Training',
+        'ممثل خدمة عملاء': 'Customer Service Representative',
+        'ممثلة خدمة عملاء': 'Customer Service Representative',
+        'خبرة عملية': 'Practical Experience',
+
+        // ---- Work Experience Bullets ----
+        'تنظيم الملفات وإدخال البيانات ومتابعة الأعمال المكتبية': 'Organized files, entered data, and supported office tasks',
+        'تنظيم الملفات': 'file organization',
+        'وإدخال البيانات': 'and data entry',
+        'إدخال البيانات': 'data entry',
+        'ومتابعة الأعمال المكتبية': 'and office task follow-up',
+        'الأعمال المكتبية': 'office tasks',
+        'المكتبية': 'office',
+        'دعم الموظفين في تنفيذ المهام اليومية والالتزام بالإجراءات': 'Assisted employees with daily activities and followed work procedures',
+        'دعم الموظفين': 'supporting employees',
+        'الموظفين': 'employees',
+        'في تنفيذ': 'in executing',
+        'المهام اليومية': 'daily tasks',
+        'والالتزام بالإجراءات': 'and following procedures',
+        'بالإجراءات': 'procedures',
+        'الإجراءات': 'procedures',
+        'استقبال العملاء والرد على الاستفسارات بطريقة مهنية': 'Assisted customers and responded to inquiries professionally',
+        'استقبال العملاء': 'welcoming customers',
+        'والرد على الاستفسارات': 'and responding to inquiries',
+        'الرد على الاستفسارات': 'responding to inquiries',
+        'الاستفسارات': 'inquiries',
+        'بطريقة مهنية': 'professionally',
+        'مهنية': 'professional',
+        'معالجة الطلبات والمساعدة في حل المشكلات وتحسين تجربة العملاء': 'Processed requests, handled basic issues, and supported customer satisfaction',
+        'معالجة الطلبات': 'processing requests',
+        'والمساعدة في حل المشكلات': 'and assisting in problem solving',
+        'المساعدة في حل المشكلات': 'assisting in problem solving',
+        'حل المشكلات': 'problem solving',
+        'المشكلات': 'problems',
+        'وتحسين تجربة العملاء': 'and improving customer experience',
+        'تحسين تجربة العملاء': 'improving customer experience',
+        'تحسين': 'improving',
+        'تجربة العملاء': 'customer experience',
+
+        // ---- Courses ----
+        'دورة مهارات الحاسب الآلي': 'Computer Skills Course',
+        'دورة خدمة العملاء': 'Customer Service Course',
+        'دورة مهارات الاتصال الإداري': 'Administrative Communication Skills Course',
+        'دورة': 'Course',
+
+        // ---- Skills ----
+        'استخدام الحاسب الآلي وتطبيقاته': 'Computer Applications',
+        'استخدام الحاسب الآلي': 'Computer Skills',
+        'استخدام تطبيقات الحاسب الآلي': 'Computer Applications Proficiency',
+        'استخدام': 'using',
+        'خدمة العملاء والتعامل مع المستفيدين': 'Customer Service',
+        'والتعامل مع المستفيدين': 'and beneficiary relations',
+        'التعامل مع المستفيدين': 'beneficiary relations',
+        'المستفيدين': 'beneficiaries',
+        'مهارات الاتصال والتواصل': 'Communication Skills',
+        'تنظيم الملفات والبيانات': 'Data and File Organization',
+        'والبيانات': 'and data',
+        'البيانات': 'data',
+        'العمل ضمن فريق': 'Teamwork',
+        'ضمن فريق': 'as a team',
+        'فريق': 'team',
+        'إدارة الوقت وترتيب الأولويات': 'Time Management and Task Prioritization',
+        'إدارة الوقت': 'time management',
+        'وترتيب الأولويات': 'and task prioritization',
+        'ترتيب الأولويات': 'task prioritization',
+        'الأولويات': 'priorities',
+        'سرعة التعلم والتكيف مع بيئة العمل': 'Fast Learning and Adaptability',
+        'سرعة التعلم والتكيف': 'fast learning and adaptability',
+        'سرعة التعلم': 'fast learning',
+        'والتكيف مع': 'and adapting to',
+        'التكيف مع': 'adapting to',
+        'التكيف': 'adaptability',
+        'الانضباط': 'discipline',
+
+        // ---- Languages ----
+        'اللغة العربية': 'Arabic',
+        'العربية': 'Arabic',
+        'اللغة الإنجليزية': 'English',
+        'الإنجليزية': 'English',
+        'اللغة الأم': 'Native',
+        'الأم': 'Native',
+        'متوسط': 'Intermediate',
+
+        // ---- Common verbs and connectors ----
+        'المساعدة في': 'assisting with',
+        'التعامل مع': 'handling',
+        'تنظيم': 'organizing',
+        'إدارة': 'managing',
+        'متابعة': 'following up on',
+        'تنفيذ': 'executing',
+        'إعداد': 'preparing',
+        'تقديم': 'providing',
+        'استقبال': 'welcoming',
+        'تنسيق': 'coordinating',
+        'إنجاز': 'completing',
+        'دعم': 'supporting',
+        'معالجة': 'processing',
+        'أرشفة': 'archiving',
+        'تحديث': 'updating',
+        'صيانة': 'maintenance',
+        'فحص': 'inspection',
+        'مراقبة': 'monitoring',
+        'الإشراف': 'supervision',
+
+        // ---- Common nouns ----
+        'سجلات': 'records',
+        'ملفات': 'files',
+        'الملفات': 'files',
+        'وثائق': 'documents',
+        'بيانات': 'data',
+        'تقارير': 'reports',
+        'عملاء': 'clients',
+        'العملاء': 'customers',
+        'المراجعين': 'visitors',
+        'المرضى': 'patients',
+        'مهام': 'tasks',
+        'المهام': 'tasks',
+        'الأعمال': 'work',
+        'أعمال': 'work',
+
+        // ---- Common adjectives ----
+        'اليومية': 'daily',
+        'المهنية': 'professional',
+        'الأساسية': 'basic',
+        'المتميزة': 'distinguished',
+        'الفعالة': 'effective',
+        'الفعال': 'effective',
+        'المناسب': 'appropriate',
+        'المناسبة': 'appropriate',
+
+        // ---- Durations ----
+        'مدة الخبرة': 'experience duration',
+        'سنة': 'year',
+        'سنوات': 'years',
+        'أشهر': 'months',
+        'شهر': 'month',
+        'عام': 'year',
+        'حتى الآن': 'present',
+        'الحالي': 'present',
+
+        // ---- Academic ----
+        'بمعدل': 'with GPA',
+        'معدل': 'GPA',
+        'تقدير': 'grade',
+        'ممتاز مع مرتبة الشرف': 'Excellent with Honors',
+        'ممتاز': 'excellent',
+        'جيد جداً': 'very good',
+        'جيد جدا': 'very good',
+        'جيد': 'good',
+        'ساعة': 'hours',
+        'تدريبية': 'training',
+        'عملية': 'practical',
+
+        // ---- Additional common words ----
+        'خدمة': 'service',
+        'مساعدة': 'assistance',
+        'التواصل': 'communication',
+        'الوقت': 'time',
+        'سرعة': 'fast',
+        'التعلم': 'learning',
+        'العمل': 'work',
+        'الجماعي': 'teamwork',
+        'الفريق': 'team',
+        'تحمل': 'bearing',
+        'مايكروسوفت': 'Microsoft',
+        'أوفيس': 'Office',
+        'أساسيات': 'basics',
+        'اللغة': 'language',
+        'باريستا': 'Barista',
+        'حلويات': 'pastries',
+        'الحلويات': 'pastries',
+        'كيك': 'cakes',
+        'الكيك': 'cakes',
+        'قهوة': 'coffee',
+        'القهوة': 'coffee',
+        'مشروبات': 'beverages',
+        'المشروبات': 'beverages',
+        'صناعة': 'preparation',
+        'تزيين': 'decorating',
+        'طلبات': 'orders',
+        'الطلبات': 'orders',
+        'باحترافية': 'professionally',
+        'احترافية': 'professional',
+        'جودة': 'quality',
+        'الجودة': 'quality',
+        'معايير': 'standards',
+        'وفق': 'according to',
+        'مبيعات': 'sales',
+        'المبيعات': 'sales',
+        'تسويق': 'marketing',
+        'التسويق': 'marketing',
+        'كاشير': 'Cashier',
+        'الكاشير': 'Cashier',
+        'مع': 'with',
+        'في': 'in',
+        'من': 'from',
+        'على': 'on',
+        'إلى': 'to',
+        'عن': 'about',
+        'أو': 'or',
+        'ثم': 'then',
+        'كذلك': 'also',
+        'أيضاً': 'also',
+        'أيضا': 'also',
+        'بالإضافة إلى': 'in addition to',
+        'وكذلك': 'as well as',
+        'حيث': 'where',
+        'لدى': 'at',
+        'بين': 'between',
+        'خلال': 'during',
+        'عبر': 'through',
+        'حسب': 'according to',
+        'ضمن': 'within',
+        'لضمان': 'to ensure',
+        'لتحقيق': 'to achieve',
+        'لتطوير': 'to develop'
+    };
+
+    // =========================================================================
+    // 1. FULL CAREER OBJECTIVES (regex-based sentence matching)
+    // =========================================================================
+    // Generic ambitious high school graduate objective
+    if (/خريج(?:ة)?\s*ثانوية\s*عامة\s*طموح/i.test(clean)) {
+        return 'Motivated high school graduate seeking an entry-level opportunity to develop practical and administrative skills, utilize knowledge in computer applications, customer service, and administrative communication, and contribute effectively to organizational goals while demonstrating commitment, responsibility, and a strong willingness to learn.';
+    }
+    if (/فني ميكانيكا طموح|تقنية المحركات والمركبات[\s\S]*?صيانة المركبات وتشخيص الأعطال/i.test(clean)) {
         return 'Motivated Mechanical Technician specializing in Engine and Vehicle Technology, with basic knowledge of vehicle maintenance, fault diagnosis, and mechanical systems. Seeking a professional opportunity to develop my technical skills, contribute to organizational goals, and maintain high standards of quality and safety.';
     }
-
-    // -------------------------------------------------------------------------
     if (/أسعى للحصول على فرصة وظيفية أتمكن من خلالها من تطوير مهاراتي العملية واكتساب الخبرة المهنية/i.test(clean)) {
         return 'Seeking an entry-level position where I can develop my practical skills, gain professional experience, and contribute effectively to the organization through commitment, willingness to learn, strong communication, and responsibility.';
     }
@@ -639,7 +953,7 @@ function translateSemanticSentenceToEnglish(text) {
         return 'Early Childhood Education graduate seeking to advance my professional career in a supportive educational environment for children. Committed to utilizing my pedagogical skills and knowledge to provide effective care and education, while continuously enhancing my professional capabilities to make a positive impact in the workplace.';
     }
     if (/أسعى للحصول على فرصة وظيفية أتمكن من خلالها من توظيف مهاراتي في خدمة العملاء والمبيعات/i.test(clean)) {
-        return 'Seeking a suitable job opportunity where I can utilize my skills in customer service, sales, and teamwork, while gaining practical experience, developing my professional abilities, and contributing effectively to the organization’s goals.';
+        return 'Seeking a suitable job opportunity where I can utilize my skills in customer service, sales, and teamwork, while gaining practical experience, developing my professional abilities, and contributing effectively to the organization\'s goals.';
     }
     if (/أسعى للحصول على فرصة وظيفية في مجال السلامة والصحة المهنية/i.test(clean)) {
         return 'Seeking a career opportunity in Occupational Health & Safety (OHS) or administrative and technical fields to utilize my skills and practical expertise within a professional environment, with strong commitment to safety regulations, compliance procedures, and organizational objectives.';
@@ -657,247 +971,105 @@ function translateSemanticSentenceToEnglish(text) {
     if (/طموح ومنظم[\s\S]*?تطوير مهاراتي واكتساب الخبرات العملية[\s\S]*?العمل بروح الفريق/i.test(clean)) {
         return 'Ambitious and organized candidate seeking to start a professional career in an engaging environment to enhance my skills, gain practical experience, work collaboratively with team members, and contribute effectively toward achieving organizational objectives and continuous career development.';
     }
-    // -------------------------------------------------------------------------
-    // 2. FULL WORK EXPERIENCE BULLET POINTS & TASKS
-    // -------------------------------------------------------------------------
+    // Generic catch-all for long career objectives with common keywords
+    if (clean.length > 80 && /أسعى|طموح|فرصة وظيفية|الحصول على|تطوير مهاراتي|المساهمة|تحقيق أهداف/i.test(clean)) {
+        return 'Motivated and dedicated professional seeking a career opportunity to develop skills, gain practical experience, and contribute effectively to organizational goals while demonstrating commitment, responsibility, and strong work ethic.';
+    }
+
+    // =========================================================================
+    // 2. FULL WORK EXPERIENCE BULLET POINTS
+    // =========================================================================
     const bulletPatterns = [
-        [/المساعدة في فحص وصيانة محركات ومكونات المركبات.?/gi, 'Assisted in inspecting and maintaining vehicle engines and components.'],
-        [/تطبيق إجراءات الصيانة الوقائية وتشخيص الأعطال الأساسية.?/gi, 'Performed basic preventive maintenance and fault diagnosis tasks.'],
-        [/استخدام الأدوات والمعدات الفنية وفق إجراءات السلامة.?/gi, 'Used technical tools and equipment while following safety procedures.'],
-        [/تنفيذ أعمال الفحص والصيانة الأساسية للمركبات.?/gi, 'Performed basic vehicle inspection and maintenance tasks.'],
-        [/المساعدة في اكتشاف الأعطال الميكانيكية ومعالجتها.?/gi, 'Assisted in identifying and resolving mechanical faults.'],
-        [/متابعة حالة المركبات والتأكد من جاهزيتها للتشغيل.?/gi, 'Monitored vehicle condition and ensured operational readiness.'],
-        [/إجراء الفحص الدوري والصيانة الوقائية.?/gi, 'Conducted periodic inspection and preventive maintenance.'],
-        [/التعامل مع الأجهزة والمعدات الفنية بدقة وأمان.?/gi, 'Handled technical tools and machinery with precision and safety.'],
-
-        [/إعداد وتقديم المشروبات وفق معايير الجودة.?/gi, 'Prepared and served beverages according to quality standards.'],
-        [/إعداد وتجهيز أنواع مختلفة من الحلويات وفق معايير الجودة.?/gi, 'Prepared and produced various types of desserts according to quality standards.'],
-        [/تزيين الحلويات والكيك بطريقة منظمة وجذابة.?/gi, 'Decorated desserts and cakes in an organized and attractive manner.'],
-        [/خدمة العملاء والتعامل مع الطلبات(?: باحترافية)?.?/gi, 'Provided professional customer service and handled client orders efficiently.'],
-        [/التعامل مع الطلبات باحترافية.?/gi, 'Handled customer orders and requests professionally.'],
-        [/التعامل مع الطلبات واستلام المدفوعات.?/gi, 'Handled customer orders and processed payments accurately.'],
-        [/المحافظة على نظافة وترتيب مكان العمل.?/gi, 'Maintained cleanliness and organization of the workspace.'],
-        [/الالتزام بمعايير النظافة وسلامة الغذاء.?/gi, 'Adhered strictly to hygiene standards and food safety regulations.'],
-
-        // Operations & Supervisory & Tasks
-        [/إدارة العمليات اليومية ومتابعة سير العمل\.?/gi, 'Managed daily operations and monitored workflow continuity.'],
-        [/التعامل مع العملاء وتقديم خدمة متميزة\.?/gi, 'Handled customer interactions and delivered distinguished, high-quality service.'],
-        [/تنظيم المهام والتأكد من الالتزام بإجراءات العمل\.?/gi, 'Organized tasks and ensured strict compliance with operational work procedures.'],
-        [/إدارة العمليات ومتابعة سير العمل\.?/gi, 'Managed operations and monitored workflow continuity.'],
-        [/التأكد من الالتزام بإجراءات العمل\.?/gi, 'Ensured adherence to work procedures and operational guidelines.'],
-        // Administrative & Clerk
+        // Admin / Office
+        [/تنظيم الملفات وإدخال البيانات ومتابعة الأعمال المكتبية\.?/gi, 'Organized files, entered data, and supported office tasks.'],
+        [/دعم الموظفين في تنفيذ المهام اليومية والالتزام بالإجراءات\.?/gi, 'Assisted employees with daily activities and followed work procedures.'],
+        [/تنظيم الملفات والمستندات وترتيب البيانات\.?/gi, 'Organized and archived files, documentation, and operational data.'],
         [/المساعدة في تنظيم الملفات والمهام اليومية\.?/gi, 'Assisted with organizing files and daily administrative tasks.'],
-        [/التعامل مع المراجعين وتقديم الدعم الإداري الأساسي\.?/gi, 'Supported visitors and provided basic administrative assistance.'],
-        [/تنفيذ وتنظيم الأعمال الإدارية اليومية ومتابعة الملفات والسجلات\.?/gi, 'Executed and organized daily administrative workflows and tracked records and files.'],
-        [/تنسيق المراسلات والبيانات ودعم سير العمل الإداري بالمدرسة\.?/gi, 'Coordinated correspondence, managed data, and supported administrative operations in the school.'],
+        [/المساعدة في تنفيذ المهام الإدارية اليومية\.?/gi, 'Supported the team in executing daily administrative tasks.'],
         [/تنظيم الوثائق والملفات ومتابعة الأعمال المكتبية\.?/gi, 'Organized files and documentation and handled clerical office tasks.'],
         [/استخدام تطبيقات الحاسب في إعداد البيانات وإنجاز المهام الإدارية\.?/gi, 'Utilized computer applications for data preparation and completing administrative assignments.'],
-        [/تنظيم الملفات والمستندات وترتيب البيانات\.?/gi, 'Organized and archived files, documentation, and operational data.'],
-        [/المساعدة في تنفيذ المهام الإدارية اليومية\.?/gi, 'Supported the team in executing daily administrative and clerical tasks.'],
-        [/المساعدة في تنظيم وحفظ ملفات الموظفين والوثائق الإدارية\.?/gi, 'Assisted in organizing and maintaining employee personnel files and administrative documents.'],
-        [/إدخال وتحديث بيانات الموظفين وتنظيم السجلات\.?/gi, 'Entered and updated employee records and maintained organized HR data.'],
-        [/المساعدة في تنفيذ المهام اليومية لقسم الموارد البشرية\.?/gi, 'Supported daily operations and routine administrative tasks of the Human Resources department.'],
-        // Customer Service & Retail
-        [/استقبال العملاء والرد على الاستفسارات\.?|استقبال العملاء والرد على استفساراتهم\.?/gi, 'Assisted customers and responded to inquiries.'],
-        [/تقديم خدمة مهنية والمساعدة في تلبية احتياجات العملاء\.?/gi, 'Provided professional service and supported customer needs.'],
+        [/المساعدة في تنظيم وحفظ ملفات الموظفين والوثائق الإدارية\.?/gi, 'Assisted in organizing and maintaining employee files and administrative documents.'],
+        [/إدخال وتحديث بيانات الموظفين وتنظيم السجلات\.?/gi, 'Entered and updated employee records and maintained organized data.'],
+        [/تنفيذ وتنظيم الأعمال الإدارية اليومية ومتابعة الملفات والسجلات\.?/gi, 'Executed and organized daily administrative workflows and tracked records and files.'],
+        [/التعامل مع المراجعين وتقديم الدعم الإداري الأساسي\.?/gi, 'Supported visitors and provided basic administrative assistance.'],
+
+        // Customer Service
+        [/استقبال العملاء والرد على الاستفسارات بطريقة مهنية\.?/gi, 'Assisted customers and responded to inquiries professionally.'],
+        [/استقبال العملاء والرد على الاستفسارات\.?/gi, 'Assisted customers and responded to inquiries.'],
+        [/استقبال العملاء والرد على استفساراتهم\.?/gi, 'Assisted customers and responded to inquiries.'],
+        [/معالجة الطلبات والمساعدة في حل المشكلات وتحسين تجربة العملاء\.?/gi, 'Processed requests, handled basic issues, and supported customer satisfaction.'],
+        [/معالجة الطلبات والمساعدة في حل المشكلات\.?/gi, 'Processed requests and assisted in resolving issues.'],
+        [/التعامل مع العملاء وتقديم خدمة متميزة\.?/gi, 'Handled customer interactions and delivered high-quality service.'],
         [/التعامل مع العملاء وتلبية احتياجاتهم باحترافية\.?/gi, 'Assisted customers and responded to their needs professionally.'],
         [/تنفيذ عمليات البيع واستلام المدفوعات بدقة\.?/gi, 'Processed sales transactions and handled payments accurately.'],
         [/تقديم خدمة عملاء متميزة والمحافظة على تنظيم منطقة العمل\.?/gi, 'Provided excellent customer service and maintained an organized work area.'],
+        [/معالجة الشكاوى وتقديم الحلول المناسبة\.?/gi, 'Handled customer complaints and provided solutions.'],
         [/التعامل مع العملاء والتعريف بالمنتجات وخدمات المنشأة\.?/gi, 'Assisted customers and introduced products and services.'],
         [/المساهمة في تحقيق أهداف المبيعات وبناء علاقات جيدة مع العملاء\.?/gi, 'Contributed to achieving sales targets and maintaining positive customer relationships.'],
-        [/معالجة الشكاوى وتقديم الحلول المناسبة\.?/gi, 'Handled customer complaints and provided optimal, prompt solutions.'],
+
+        // Mechanical / Technical
+        [/المساعدة في فحص وصيانة محركات ومكونات المركبات\.?/gi, 'Assisted in inspecting and maintaining vehicle engines and components.'],
+        [/تطبيق إجراءات الصيانة الوقائية وتشخيص الأعطال الأساسية\.?/gi, 'Performed basic preventive maintenance and fault diagnosis tasks.'],
+        [/استخدام الأدوات والمعدات الفنية وفق إجراءات السلامة\.?/gi, 'Used technical tools and equipment while following safety procedures.'],
+        [/تنفيذ أعمال الفحص والصيانة الأساسية للمركبات\.?/gi, 'Performed basic vehicle inspection and maintenance tasks.'],
+        [/المساعدة في اكتشاف الأعطال الميكانيكية ومعالجتها\.?/gi, 'Assisted in identifying and resolving mechanical faults.'],
+        [/متابعة حالة المركبات والتأكد من جاهزيتها للتشغيل\.?/gi, 'Monitored vehicle condition and ensured operational readiness.'],
+        [/إجراء الفحص الدوري والصيانة الوقائية\.?/gi, 'Conducted periodic inspection and preventive maintenance.'],
+
+        // Food & Beverage
         [/إعداد وتقديم المشروبات وفق معايير الجودة\.?/gi, 'Prepared and served beverages according to quality standards.'],
-        [/إعداد وتجهيز أنواع مختلفة من الحلويات وفق معايير الجودة\.?/gi, 'Prepared and produced various types of desserts according to quality standards.'],
+        [/إعداد وتجهيز أنواع مختلفة من الحلويات وفق معايير الجودة\.?/gi, 'Prepared various types of desserts according to quality standards.'],
         [/تزيين الحلويات والكيك بطريقة منظمة وجذابة\.?/gi, 'Decorated desserts and cakes in an organized and attractive manner.'],
-        // Education & Kindergarten
-        [/المساهمة في تنفيذ الأنشطة التعليمية والترفيهية المناسبة للأطفال\.?/gi, 'Assisted in implementing educational and recreational activities suitable for children.'],
-        [/دعم تنظيم البيئة الصفية ومتابعة احتياجات الأطفال اليومية\.?/gi, 'Supported classroom environment organization and monitored children daily needs.'],
-        [/المساعدة في إعداد وتنفيذ الأنشطة التعليمية والتربوية للأطفال\.?/gi, 'Assisted in preparing and executing educational and pedagogical activities for children.'],
-        [/متابعة الأطفال والمساهمة في توفير بيئة تعليمية آمنة ومحفزة\.?/gi, 'Supervised children and contributed to providing a safe, stimulating educational environment.'],
-        [/تنظيم البيئة الصفية وتعزيز مهارات التعلم المبكر\.?/gi, 'Organized classroom environment and fostered early learning skills.'],
-        [/متابعة احتياجات الأطفال اليومية والتواصل الفعال مع أولياء الأمور\.?/gi, 'Monitored daily child needs and maintained effective communication with parents.'],
-        [/إعداد وتنفيذ الأنشطة التعليمية والترفيهية للأطفال\.?/gi, 'Planned and executed engaging educational and recreational activities for children.'],
+        [/المحافظة على نظافة وترتيب مكان العمل\.?/gi, 'Maintained cleanliness and organization of the workspace.'],
+        [/الالتزام بمعايير النظافة وسلامة الغذاء\.?/gi, 'Adhered to hygiene standards and food safety regulations.'],
+
+        // Operations & Supervisory
+        [/إدارة العمليات اليومية ومتابعة سير العمل\.?/gi, 'Managed daily operations and monitored workflow.'],
+        [/تنظيم المهام والتأكد من الالتزام بإجراءات العمل\.?/gi, 'Organized tasks and ensured compliance with work procedures.'],
+
+        // Education / Kindergarten
+        [/المساهمة في تنفيذ الأنشطة التعليمية والترفيهية المناسبة للأطفال\.?/gi, 'Assisted in implementing educational and recreational activities for children.'],
+        [/دعم تنظيم البيئة الصفية ومتابعة احتياجات الأطفال اليومية\.?/gi, 'Supported classroom organization and monitored children daily needs.'],
+        [/المساعدة في إعداد وتنفيذ الأنشطة التعليمية والتربوية للأطفال\.?/gi, 'Assisted in preparing educational activities for children.'],
+
         // OHS & Security
-        [/متابعة تطبيق اشتراطات وإجراءات السلامة والصحة المهنية\.?/gi, 'Monitored implementation of Occupational Health and Safety (OHS) standards and procedures.'],
-        [/المساهمة في تحديد المخاطر المهنية والحد منها\.?/gi, 'Contributed to identifying occupational workplace hazards and mitigating risks.'],
-        [/التأكد من الالتزام بتعليمات وإرشادات السلامة في بيئة العمل\.?/gi, 'Ensured full compliance with workplace safety instructions and preventive guidelines.'],
-        [/رفع مستوى الوعي بإجراءات الوقاية والسلامة المهنية\.?/gi, 'Promoted awareness of preventive safety procedures and occupational safety culture.'],
-        [/مراقبة المداخل والمخارج وتنظيم الدخول والخروج\.?/gi, 'Monitored access points, managed visitor entries/exits, and maintained security logs.'],
-        [/متابعة أمن وسلامة المنشأة والممتلكات\.?/gi, 'Maintained facility security, safeguarded organizational assets, and conducted patrol rounds.']
+        [/متابعة تطبيق اشتراطات وإجراءات السلامة والصحة المهنية\.?/gi, 'Monitored implementation of OHS standards and procedures.'],
+        [/المساهمة في تحديد المخاطر المهنية والحد منها\.?/gi, 'Contributed to identifying workplace hazards and mitigating risks.'],
+        [/مراقبة المداخل والمخارج وتنظيم الدخول والخروج\.?/gi, 'Monitored access points and managed visitor entries/exits.'],
+        [/متابعة أمن وسلامة المنشأة والممتلكات\.?/gi, 'Maintained facility security and safeguarded organizational assets.']
     ];
     for (const [regex, replacement] of bulletPatterns) {
         if (regex.test(clean)) {
             return clean.replace(regex, replacement).trim();
         }
     }
-    // -------------------------------------------------------------------------
-    // 3. MULTI-PHRASE OR COMPOSITE LINE TRANSLATION
-    // -------------------------------------------------------------------------
+
+    // =========================================================================
+    // 3. DICTIONARY-BASED PHRASE REPLACEMENT
+    // =========================================================================
     let s = ' ' + clean + ' ';
-    // Dynamic School & Academic Institution Patterns
+
+    // Dynamic School patterns
     s = s.replace(/(?:الثانوية|ثانوية)\s*(الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة|\d+)?\s*(?:بـ?|في\s+)?([^\s\d\-\|،,]+)?/g, (match, numAr, cityAr) => {
-        const numMap = {
-            'الأولى': 'First', 'الثانية': 'Second', 'الثالثة': 'Third', 'الرابعة': 'Fourth', 'الخامسة': 'Fifth',
-            'السادسة': 'Sixth', 'السابعة': 'Seventh', 'الثامنة': 'Eighth', 'التاسعة': 'Ninth', 'العاشرة': 'Tenth'
-        };
-        const cityMap = {
-            'خيبر': 'Khaybar', 'الخرج': 'Al-Kharj', 'الرياض': 'Riyadh', 'جدة': 'Jeddah', 'مكة': 'Makkah',
-            'المدينة': 'Madinah', 'الدمام': 'Dammam', 'الخبر': 'Khobar', 'الطائف': 'Taif', 'بريدة': 'Buraidah',
-            'عنيزة': 'Unaizah', 'حائل': 'Hail', 'تبوك': 'Tabuk', 'جازان': 'Jazan', 'صبيا': 'Sabya', 'أبها': 'Abha'
-        };
+        const numMap = { 'الأولى': 'First', 'الثانية': 'Second', 'الثالثة': 'Third', 'الرابعة': 'Fourth', 'الخامسة': 'Fifth', 'السادسة': 'Sixth', 'السابعة': 'Seventh', 'الثامنة': 'Eighth', 'التاسعة': 'Ninth', 'العاشرة': 'Tenth' };
+        const cityMap = { 'خيبر': 'Khaybar', 'الخرج': 'Al-Kharj', 'الرياض': 'Riyadh', 'جدة': 'Jeddah', 'مكة': 'Makkah', 'المدينة': 'Madinah', 'الدمام': 'Dammam', 'الخبر': 'Khobar', 'الطائف': 'Taif', 'بريدة': 'Buraidah', 'عنيزة': 'Unaizah', 'حائل': 'Hail', 'تبوك': 'Tabuk', 'جازان': 'Jazan', 'صبيا': 'Sabya', 'أبها': 'Abha' };
         const rank = (numAr && numMap[numAr]) || (numAr ? `${numAr}th` : '');
         const cleanCity = (cityAr || '').replace(/^بـ?/, '');
         const cityName = (cleanCity && cityMap[cleanCity]) || (cleanCity ? translateArabicNameToEnglish(cleanCity) : '');
         return `${rank ? rank + ' ' : ''}High School${cityName ? ' in ' + cityName : ''}`;
     });
-    s = s.replace(/(?:المتوسطة|متوسطة)\s*(الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة|\d+)?\s*(?:بـ?|في\s+)?([^\s\d\-\|،,]+)?/g, (match, numAr, cityAr) => {
-        const numMap = {
-            'الأولى': 'First', 'الثانية': 'Second', 'الثالثة': 'Third', 'الرابعة': 'Fourth', 'الخامسة': 'Fifth',
-            'السادسة': 'Sixth', 'السابعة': 'Seventh', 'الثامنة': 'Eighth', 'التاسعة': 'Ninth', 'العاشرة': 'Tenth'
-        };
-        const cityMap = {
-            'خيبر': 'Khaybar', 'الخرج': 'Al-Kharj', 'الرياض': 'Riyadh', 'جدة': 'Jeddah', 'مكة': 'Makkah',
-            'المدينة': 'Madinah', 'الدمام': 'Dammam', 'الخبر': 'Khobar', 'الطائف': 'Taif', 'بريدة': 'Buraidah',
-            'عنيزة': 'Unaizah', 'حائل': 'Hail', 'تبوك': 'Tabuk', 'جازان': 'Jazan', 'صبيا': 'Sabya', 'أبها': 'Abha'
-        };
-        const rank = (numAr && numMap[numAr]) || (numAr ? `${numAr}th` : '');
-        const cleanCity = (cityAr || '').replace(/^بـ?/, '');
-        const cityName = (cleanCity && cityMap[cleanCity]) || (cleanCity ? translateArabicNameToEnglish(cleanCity) : '');
-        return `${rank ? rank + ' ' : ''}Intermediate School${cityName ? ' in ' + cityName : ''}`;
-    });
-    // Check institution suffixes
+
+    // Institutions
     s = s.replace(/مجمع الصليبي التعليمي/g, 'Al-Sulaibi Educational Complex');
     s = s.replace(/المملكة العربية السعودية/g, 'Saudi Arabia');
-    s = s.replace(/الثانوية الأولى بالخرج/g, 'First High School in Al-Kharj');
     s = s.replace(/جامعة الإمام محمد بن سعود الإسلامية/g, 'Imam Mohammad Ibn Saud Islamic University');
     s = s.replace(/جامعة القصيم/g, 'Qassim University');
     s = s.replace(/جامعة الملك سعود/g, 'King Saud University');
     s = s.replace(/جامعة الملك عبدالعزيز/g, 'King Abdulaziz University');
     s = s.replace(/جامعة حائل/g, 'University of Hail');
-    // Replace all glossary entries in descending length order
-    const glossaryKeys = Object.keys(PROFESSIONAL_GLOSSARY).sort((a, b) => b.length - a.length);
-    for (const arKey of glossaryKeys) {
-        if (s.includes(arKey)) {
-            const reg = new RegExp(arKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
-            s = s.replace(reg, PROFESSIONAL_GLOSSARY[arKey]);
-        }
-    }
-    // General Action verbs & Connectors for clean translation
-    
-    const semanticVocab = {
-        'المساعدة في': 'Assisting with',
-        'المساهمة في': 'Contributing to',
-        'التعامل مع': 'Handling and liaising with',
-        'تنظيم': 'Organizing',
-        'إدارة': 'Managing',
-        'متابعة': 'Following up on',
-        'تنفيذ': 'Executing',
-        'إعداد': 'Preparing',
-        'تقديم': 'Providing',
-        'تطوير': 'Developing',
-        'استقبال': 'Welcoming and assisting',
-        'تنسيق': 'Coordinating',
-        'إنجاز': 'Completing',
-        'دعم': 'Supporting',
-        'أرشفة': 'Archiving',
-        'تحديث': 'Updating',
-        'سجلات': 'Records',
-        'ملفات': 'Files',
-        'الملفات': 'Files',
-        'وثائق': 'Documents',
-        'بيانات': 'Data',
-        'تقارير': 'Reports',
-        'عملاء': 'Clients',
-        'العملاء': 'Customers',
-        'المراجعين': 'Visitors',
-        'المرضى': 'Patients',
-        'مهام': 'Tasks',
-        'المهام': 'Tasks',
-        'الأعمال': 'Work operations',
-        'أعمال': 'Work operations',
-        'اليومية': 'Daily',
-        'الإدارية': 'Administrative',
-        'المهنية': 'Professional',
-        'العملية': 'Practical',
-        'الأساسية': 'Foundational',
-        'المتميزة': 'Distinguished',
-        'الفعالة': 'Effective',
-        'الفعال': 'Effective',
-        'المناسب': 'Appropriate',
-        'المناسبة': 'Appropriate',
-        'مدة الخبرة': 'Experience Duration',
-        'سنة': 'Year',
-        'سنوات': 'Years',
-        'أشهر': 'Months',
-        'شهر': 'Month',
-        'عام': 'Year',
-        'حتى الآن': 'Present',
-        'الحالي': 'Present',
-        'بمعدل': 'with GPA',
-        'معدل': 'GPA',
-        'تقدير': 'Grade',
-        'ممتاز مع مرتبة الشرف': 'Excellent with Honors',
-        'ممتاز': 'Excellent',
-        'ساعة': 'Hours',
-        'تدريبية': 'Training',
-        'عملية': 'Practical',
-        'خدمة': 'Service',
-        'مساعدة': 'Assistant',
-        'التواصل': 'Communication',
-        'الوقت': 'Time',
-        'الأولويات': 'Priorities',
-        'سرعة': 'Fast',
-        'التعلم': 'Learning',
-        'التكيف': 'Adaptability',
-        'العمل': 'Work',
-        'الجماعي': 'Teamwork',
-        'الفريق': 'Team',
-        'تحمل': 'Bearing',
-        'المسؤولية': 'Responsibility',
-        'الانضباط': 'Discipline',
-        'الالتزام': 'Commitment',
-        'تطبيقات': 'Applications',
-        'الحاسب': 'Computer',
-        'الآلي': '',
-        'مايكروسوفت': 'Microsoft',
-        'أوفيس': 'Office',
-        'دورة': 'Course',
-        'أساسيات': 'Basics',
-        'اللغة': 'Language',
-        'العربية': 'Arabic',
-        'الإنجليزية': 'English',
-        'متوسط': 'Intermediate',
-        'مبتدئ': 'Beginner',
-        'متقدم': 'Advanced',
-        'الأم': 'Native',
-        'باريستا': 'Barista',
-        'حلويات': 'Pastries',
-        'الحلويات': 'Pastries',
-        'كيك': 'Cakes',
-        'الكيك': 'Cakes',
-        'قهوة': 'Coffee',
-        'القهوة': 'Coffee',
-        'مشروبات': 'Beverages',
-        'المشروبات': 'Beverages',
-        'صناعة': 'Preparation & Making',
-        'تزيين': 'Decorating',
-        'طلبات': 'Orders',
-        'الطلبات': 'Orders',
-        'باحترافية': 'Professionally',
-        'احترافية': 'Professional',
-        'جودة': 'Quality',
-        'الجودة': 'Quality',
-        'معايير': 'Standards',
-        'وفق': 'According to',
-        'مبيعات': 'Sales',
-        'المبيعات': 'Sales',
-        'تسويق': 'Marketing',
-        'التسويق': 'Marketing',
-        'كاشير': 'Cashier',
-        'الكاشير': 'Cashier'
-    };
-    // Combine all phrases in descending length order
-    const allReplacements = { ...PROFESSIONAL_GLOSSARY, ...semanticVocab };
+
+    // Combine ALL glossaries + semantic dict
+    const allReplacements = { ...PROFESSIONAL_GLOSSARY, ...SEMANTIC_DICT };
     const sortedKeys = Object.keys(allReplacements).sort((a, b) => b.length - a.length);
     for (const arKey of sortedKeys) {
         if (s.includes(arKey)) {
@@ -905,35 +1077,46 @@ function translateSemanticSentenceToEnglish(text) {
             s = s.replace(new RegExp(escaped, 'g'), allReplacements[arKey]);
         }
     }
-    // Final cleanup of punctuation and spacing
+
+    // Final cleanup
     let result = s
         .replace(/،/g, ', ')
         .replace(/\s+([.,;:!?])/g, '$1')
-        .replace(/\s*([–\-\|])\s*/g, ' $1 ')
+        .replace(/\s*([\–\-\|])\s*/g, ' $1 ')
         .replace(/\s+/g, ' ')
         .trim();
-    // If any Arabic remains, translate token-by-token with root vocabulary (NO character transliteration!)
+
+    // =========================================================================
+    // 4. HANDLE REMAINING ARABIC WORDS - DROP them, NEVER transliterate
+    // =========================================================================
     if (/[\u0600-\u06FF]/.test(result)) {
         result = result.split(/\s+/).map(w => {
             if (!/[\u0600-\u06FF]/.test(w)) return w;
+            // Try dictionary lookup
             if (allReplacements[w]) return allReplacements[w];
-            // Strip prefixes
+            // Strip common prefixes and try again
             let cleanW = w;
             let pfx = '';
-            if (cleanW.startsWith('و')) { pfx += 'and '; cleanW = cleanW.slice(1); }
+            if (cleanW.startsWith('و')) { pfx = 'and '; cleanW = cleanW.slice(1); }
             if (cleanW.startsWith('ال')) { cleanW = cleanW.slice(2); }
             if (cleanW.startsWith('بـ') || cleanW.startsWith('ب')) { pfx += 'in '; cleanW = cleanW.slice(cleanW.startsWith('بـ') ? 2 : 1); }
+            if (cleanW.startsWith('ل')) { pfx += 'for '; cleanW = cleanW.slice(1); }
             if (allReplacements[cleanW]) return pfx + allReplacements[cleanW];
             if (allReplacements['ال' + cleanW]) return pfx + allReplacements['ال' + cleanW];
+            // *** CRITICAL: DROP the word instead of transliterating ***
+            // Return empty string - NEVER do character-by-character transliteration
             return '';
         }).filter(Boolean).join(' ');
+        // Clean up any remaining Arabic characters
         result = result
             .replace(/[\u0600-\u06FF]+/g, '')
             .replace(/\s+/g, ' ')
-            .replace(/^[–\-\|, \s]+|[–\-\|, \s]+$/g, '')
+            .replace(/^[\–\-\|, \s]+|[\–\-\|, \s]+$/g, '')
             .trim();
     }
-    return result || 'Professional Specialist';
+    return result || '';
+
+
 
 }
 function translateTextToEnglish(text) {
