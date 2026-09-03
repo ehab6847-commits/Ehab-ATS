@@ -332,3 +332,66 @@ test('Regression Test 15: No "Al - ", transliteration words, empty items, or mar
   assert.equal(cleanGeneratedText('• Administrative Assistant'), 'Administrative Assistant');
   assert.equal(cleanGeneratedText('Education.'), 'Education.');
 });
+
+test('Regression Test 16: Abdulmajid CV Semantic Translation and Multi-Field Parsing', () => {
+  const abdulmajidCV = `عبدالمجيد مفرح قرادي جازان، المملكة العربية السعودية 📞 0535794114 ✉️ wzzgsyy1584@gmail.com
+الهدف المهني
+خريج ثانوية عامة طموح وأسعى إلى الحصول على فرصة وظيفية تمكنني من تطوير مهاراتي العملية والإدارية، والاستفادة من مهارات الحاسب الآلي وخدمة العملاء والاتصال الإداري، مع الالتزام بالعمل وتحمل المسؤولية والمساهمة بفاعلية في تحقيق أهداف جهة العمل.
+التعليم
+شهادة الثانوية العامة مجمع منجد التعليمي بنين – جازان 1445هـ
+الخبرات العملية
+مساعد إداري – تدريب تطبيقي 2024
+تنظيم الملفات وإدخال البيانات ومتابعة الأعمال المكتبية.
+دعم الموظفين في تنفيذ المهام اليومية والالتزام بالإجراءات.
+ممثل خدمة عملاء – خبرة عملية 2024
+استقبال العملاء والرد على الاستفسارات بطريقة مهنية.
+معالجة الطلبات والمساعدة في حل المشكلات وتحسين تجربة العملاء.
+الدورات التدريبية
+دورة مهارات الحاسب الآلي
+دورة خدمة العملاء
+دورة مهارات الاتصال الإداري
+المهارات
+استخدام الحاسب الآلي وتطبيقاته
+خدمة العملاء والتعامل مع المستفيدين
+مهارات الاتصال والتواصل
+تنظيم الملفات والبيانات
+العمل ضمن فريق
+إدارة الوقت وترتيب الأولويات
+تحمل المسؤولية والانضباط
+سرعة التعلم والتكيف مع بيئة العمل
+اللغات
+العربية: اللغة الأم الإنجليزية: متوسط`;
+
+  const resume = buildBilingualResume(abdulmajidCV, 'gen-abdulmajid', { targetLanguage: 'bilingual' });
+
+  assert.equal(resume.personal.nameAr, 'عبدالمجيد مفرح قرادي');
+  assert.equal(resume.personal.nameEn, 'Abdulmajid Mufarah Qaradi');
+  assert.equal(resume.personal.email, 'wzzgsyy1584@gmail.com');
+  assert.equal(resume.personal.phone, '0535794114');
+  assert.ok(resume.personal.cityEn.includes('Jazan'));
+
+  const sumSec = resume.sections.find(s => s.type === 'summary');
+  assert.ok(sumSec && sumSec.textEn.includes('Motivated high school graduate seeking an entry-level opportunity'));
+  assert.ok(!sumSec.textEn.includes('Aamt') && !sumSec.textEn.includes('Wasay') && !sumSec.textEn.includes('Tmwh'));
+
+  const eduSec = resume.sections.find(s => s.type === 'education');
+  assert.ok(eduSec && eduSec.items[0].degreeEn.includes('General Secondary School Certificate') || eduSec.items[0].degreeEn.includes('High School'));
+  assert.ok(eduSec.items[0].schoolEn.includes('Manjad Educational Complex for Boys – Jazan'));
+
+  const expSec = resume.sections.find(s => s.type === 'experience');
+  assert.equal(expSec.items.length, 2);
+  assert.equal(expSec.items[0].roleEn, 'Administrative Assistant');
+  assert.ok(expSec.items[0].descEn.includes('Organized files, entered data, and supported office tasks.'));
+  assert.equal(expSec.items[1].roleEn, 'Customer Service Representative');
+  assert.ok(expSec.items[1].descEn.includes('Assisted customers and responded to inquiries professionally.'));
+
+  const langSec = resume.sections.find(s => s.type === 'languages');
+  assert.equal(langSec.items.length, 2);
+  assert.equal(langSec.items[0].nameEn, 'Arabic');
+  assert.equal(langSec.items[0].levelEn, 'Native');
+  assert.equal(langSec.items[1].nameEn, 'English');
+  assert.equal(langSec.items[1].levelEn, 'Intermediate');
+
+  const validation = assertCompleteBilingual(resume);
+  assert.equal(validation.valid, true, `Validation failed: ${validation.errors.join('; ')}`);
+});
