@@ -251,6 +251,92 @@ export function restoreProtectedFields(text: string, map: ProtectedFieldMap): st
 // 4. PROFESSIONAL GLOSSARIES (Terms, Sections, Degrees, Locations, Courses)
 // ============================================================================
 export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
+  // Standard Resume Section Headings
+  'الخبرات العملية': 'Work Experience',
+  'الخبرة العملية': 'Work Experience',
+  'الخبرات المهنية': 'Work Experience',
+  'الخبرة المهنية': 'Work Experience',
+  'الخبرات الوظيفية': 'Work Experience',
+  'الخبرة الوظيفية': 'Work Experience',
+  'الخبرات السابقة': 'Work Experience',
+  'سجل الخبرات': 'Work Experience',
+  'التاريخ الوظيفي': 'Work Experience',
+  'الخبرات': 'Work Experience',
+  'الخبرة': 'Work Experience',
+  'خبراتي': 'Work Experience',
+  'التعليم': 'Education',
+  'المؤهلات العلمية': 'Education',
+  'المؤهلات الأكاديمية': 'Education',
+  'المؤهل العلمي': 'Education',
+  'المؤهل الأكاديمي': 'Education',
+  'التحصيل العلمي': 'Education',
+  'الهدف المهني': 'Career Objective',
+  'الهدف الوظيفي': 'Career Objective',
+  'الملخص المهني': 'Professional Summary',
+  'الملخص التنفيذي': 'Executive Summary',
+  'نبذة عني': 'About Me',
+  'الدورات التدريبية': 'Training Courses',
+  'الدورات والشهادات': 'Training & Courses',
+  'الشهادات والدورات': 'Training & Courses',
+  'الشهادات الاحترافية': 'Certifications',
+  'المهارات': 'Skills',
+  'المهارات الشخصية': 'Soft Skills',
+  'المهارات التقنية': 'Technical Skills',
+  'المهارات المهنية': 'Professional Skills',
+  'اللغات': 'Languages',
+  'المشاريع': 'Projects',
+  'الإنجازات': 'Achievements',
+  'العمل التطوعي': 'Volunteering',
+  'المعرفون': 'References',
+  'المعرّفون': 'References',
+
+  // GPA & Grades
+  'المعدل: ممتاز مع مرتبة الشرف': 'GPA: Excellent with Honors',
+  'المعدل: ممتاز': 'GPA: Excellent',
+  'المعدل: جيد جداً': 'GPA: Very Good',
+  'المعدل: جيد جدًا': 'GPA: Very Good',
+  'المعدل: جيد جدا': 'GPA: Very Good',
+  'المعدل: جيد': 'GPA: Good',
+  'المعدل: مقبول': 'GPA: Pass',
+  'المعدل : ممتاز مع مرتبة الشرف': 'GPA: Excellent with Honors',
+  'المعدل : ممتاز': 'GPA: Excellent',
+  'المعدل : جيد جداً': 'GPA: Very Good',
+  'المعدل : جيد جدًا': 'GPA: Very Good',
+  'المعدل : جيد جدا': 'GPA: Very Good',
+  'المعدل : جيد': 'GPA: Good',
+  'المعدل : مقبول': 'GPA: Pass',
+  'معدل: ممتاز': 'GPA: Excellent',
+  'معدل: جيد جداً': 'GPA: Very Good',
+  'معدل: جيد جدًا': 'GPA: Very Good',
+  'معدل: جيد جدا': 'GPA: Very Good',
+  'معدل: جيد': 'GPA: Good',
+  'معدل: مقبول': 'GPA: Pass',
+  'معدل : ممتاز': 'GPA: Excellent',
+  'معدل : جيد جداً': 'GPA: Very Good',
+  'معدل : جيد جدًا': 'GPA: Very Good',
+  'معدل : جيد جدا': 'GPA: Very Good',
+  'معدل : جيد': 'GPA: Good',
+  'معدل : مقبول': 'GPA: Pass',
+  'التقدير: ممتاز': 'Grade: Excellent',
+  'التقدير: جيد جداً': 'Grade: Very Good',
+  'التقدير: جيد جدًا': 'Grade: Very Good',
+  'التقدير: جيد جدا': 'Grade: Very Good',
+  'التقدير: جيد': 'Grade: Good',
+  'التقدير: مقبول': 'Grade: Pass',
+  'تقدير: ممتاز': 'Grade: Excellent',
+  'تقدير: جيد جداً': 'Grade: Very Good',
+  'تقدير: جيد جدًا': 'Grade: Very Good',
+  'تقدير: جيد جدا': 'Grade: Very Good',
+  'تقدير: جيد': 'Grade: Good',
+  'تقدير: مقبول': 'Grade: Pass',
+  'جيد جدًا': 'Very Good',
+  'جيد جداً': 'Very Good',
+  'جيد جدا': 'Very Good',
+  'ممتاز مع مرتبة الشرف': 'Excellent with Honors',
+  'ممتاز': 'Excellent',
+  'جيد': 'Good',
+  'مقبول': 'Pass',
+
   // Mechanical, Automotive, Engineering & Technical
   'فني ميكانيكا سيارات – متدرب': 'Automotive Mechanic Trainee',
   'فني ميكانيكا سيارات - متدرب': 'Automotive Mechanic Trainee',
@@ -796,7 +882,6 @@ export function translateSemanticSentenceToEnglish(text: string): string {
     'اليومية': 'Daily',
     'الإدارية': 'Administrative',
     'المهنية': 'Professional',
-    'العملية': 'Practical',
     'الأساسية': 'Foundational',
     'المتميزة': 'Distinguished',
     'الفعالة': 'Effective',
@@ -1093,6 +1178,8 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
       const gpaVal = pureGpaMatch[1].trim();
       if (eduItems.length > 0) {
         eduItems[eduItems.length - 1].gpa = gpaVal;
+        eduItems[eduItems.length - 1].gpaAr = gpaVal;
+        eduItems[eduItems.length - 1].gpaEn = translateTextToEnglish(gpaVal);
       }
       continue;
     }
@@ -1151,7 +1238,9 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
       schoolAr: sch,
       schoolEn: sch ? translateTextToEnglish(sch) : '',
       year: yr,
-      gpa: gpa
+      gpa: gpa,
+      gpaAr: gpa,
+      gpaEn: gpa ? translateTextToEnglish(gpa) : ''
     });
   }
 
@@ -1567,8 +1656,9 @@ export function buildArabicResume(canonical: BilingualResume): any {
       id: it.id || `edu-${idx + 1}`,
       degree: it.degreeAr || it.degree || '',
       institution: it.schoolAr || it.school || '',
-      details: it.descAr || it.gpa || '',
-      year: it.year || ''
+      details: it.descAr || it.gpaAr || it.gpa || '',
+      year: it.year || '',
+      gpa: it.gpaAr || it.gpa || ''
     })),
     experience: (expSec.items || []).map((it: any, idx: number) => ({
       id: it.id || `exp-${idx + 1}`,
@@ -1620,8 +1710,9 @@ export function translateCanonicalResumeToEnglish(canonical: BilingualResume): a
       id: it.id || `edu-${idx + 1}`,
       degree: it.degreeEn || (it.degreeAr ? translateTextToEnglish(it.degreeAr) : ''),
       institution: it.schoolEn || (it.schoolAr ? translateTextToEnglish(it.schoolAr) : ''),
-      details: it.descEn || (it.descAr ? translateTextToEnglish(it.descAr) : ''),
-      year: it.year || ''
+      details: it.gpaEn || (it.gpa ? translateTextToEnglish(it.gpa) : (it.descEn || (it.descAr ? translateTextToEnglish(it.descAr) : ''))),
+      year: it.year || '',
+      gpa: it.gpaEn || (it.gpa ? translateTextToEnglish(it.gpa) : '')
     })),
     experience: (expSec.items || []).map((it: any, idx: number) => {
       const roleAr = it.roleAr || it.role || '';

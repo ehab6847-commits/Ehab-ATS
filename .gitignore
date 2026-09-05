@@ -29,3 +29,6 @@ scratch/
 
 # TypeScript cache
 *.tsbuildinfo
+
+# Local database
+data/

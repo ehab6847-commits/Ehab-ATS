@@ -458,9 +458,11 @@ test('Regression Test 17: Tariq Saud Al-Mutairi Automotive CV Semantic Translati
   assert.equal(eduSec.items[0].degreeAr, 'دبلوم فني ميكانيكا سيارات – تخصص محركات ومركبات');
   assert.equal(eduSec.items[0].degreeEn, 'Technical Diploma in Automotive Mechanics – Engines and Vehicles');
   assert.equal(eduSec.items[0].gpa, 'جيد جدًا');
+  assert.equal(eduSec.items[0].gpaEn, 'Very Good');
 
   // 4. Experience (2 distinct items, not lumped)
   const expSec = resume.sections.find(s => s.type === 'experience');
+  assert.equal(expSec.titleEn, 'Work Experience');
   assert.equal(expSec.items.length, 2);
   assert.equal(expSec.items[0].roleEn, 'Automotive Mechanic');
   assert.equal(expSec.items[0].orgEn, 'Trainee');
@@ -485,4 +487,11 @@ test('Regression Test 17: Tariq Saud Al-Mutairi Automotive CV Semantic Translati
   // 7. Validation
   const val = assertCompleteBilingual(resume);
   assert.equal(val.valid, true, `Validation failed: ${val.errors.join('; ')}`);
+
+  // 8. Template Render Verification (English mode displays Work Experience and Very Good, no Arabic in English output)
+  const enRenderHtml = renderTemplate('ats1', resume, {}, 'en');
+  assert.ok(enRenderHtml.includes('Work Experience'), 'Rendered English template must contain Work Experience heading');
+  assert.ok(!enRenderHtml.includes('>Practical<'), 'Rendered English template must not use Practical as heading');
+  assert.ok(enRenderHtml.includes('Very Good'), 'Rendered English template must contain Very Good GPA');
+  assert.ok(!enRenderHtml.includes('جيد جد'), 'Rendered English template must not contain Arabic GPA');
 });

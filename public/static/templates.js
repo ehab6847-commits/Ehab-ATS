@@ -128,7 +128,10 @@ function secTitle(sec, lang, showIcons = true) {
   if (sec.type === 'custom') {
     t = lang === 'en' ? (sec.titleEn || (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(sec.titleAr) : '') || sec.titleAr || 'Custom Section') : (sec.titleAr || sec.titleEn || 'قسم');
   } else {
-    const enTitle = sec.titleEn || def.en;
+    let enTitle = sec.titleEn || def.en;
+    if (sec.type === 'experience' && (!enTitle || enTitle === 'Practical' || /[\u0600-\u06FF]/.test(enTitle))) {
+      enTitle = 'Work Experience';
+    }
     const arTitle = sec.titleAr || def.ar;
     t = lang === 'en' ? enTitle : (lang === 'bilingual' ? arTitle + ' | ' + enTitle : arTitle);
   }
@@ -142,7 +145,10 @@ function secTitleText(sec, lang) {
   if (sec.type === 'custom') {
     return lang === 'en' ? (sec.titleEn || sec.titleAr || 'Custom Section') : (sec.titleAr || sec.titleEn || 'قسم مخصص');
   }
-  const enTitle = sec.titleEn || def.en;
+  let enTitle = sec.titleEn || def.en;
+  if (sec.type === 'experience' && (!enTitle || enTitle === 'Practical' || /[\u0600-\u06FF]/.test(enTitle))) {
+    enTitle = 'Work Experience';
+  }
   const arTitle = sec.titleAr || def.ar;
   const t = lang === 'en' ? enTitle : (lang === 'bilingual' ? arTitle + ' | ' + enTitle : arTitle);
   return String(t).replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1').replace(/[#\*\_#~`─━]/g, '').trim();
@@ -205,7 +211,17 @@ function renderSectionBody(sec, lang, tpl, cust = {}) {
       const deg = v(it, 'degreeAr', 'degreeEn');
       const sch = v(it, 'schoolAr', 'schoolEn');
       const yr = it.year ? tplEsc(String(it.year)) : '';
-      const gpa = it.gpa ? tplEsc(String(it.gpa)) : '';
+      let rawGpa = '';
+      if (lang === 'en') {
+        rawGpa = it.gpaEn || (it.gpa && !/[\u0600-\u06FF]/.test(it.gpa) ? it.gpa : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(it.gpaAr || it.gpa || '') : (it.gpaEn || it.gpa || '')));
+      } else if (lang === 'bilingual') {
+        const arG = it.gpaAr || it.gpa || '';
+        const enG = it.gpaEn || (typeof translateTextToEnglish === 'function' && arG ? translateTextToEnglish(arG) : arG);
+        rawGpa = arG && enG && arG !== enG ? `${arG} | ${enG}` : (arG || enG);
+      } else {
+        rawGpa = it.gpaAr || it.gpa || '';
+      }
+      const gpa = rawGpa ? tplEsc(String(rawGpa)) : '';
       const hasHead = deg || yr;
       return `
       <div class="cv-item cv-edu-item" style="margin-bottom:10px;">
@@ -666,16 +682,20 @@ function ensureEnglishData(data) {
   }
 
   (data.sections || []).forEach(sec => {
-    const srcSecTitle = (sec.titleAr || sec.title || '').trim();
-    if (srcSecTitle && (!sec.titleEn || /[\u0600-\u06FF]/.test(sec.titleEn))) {
-      sec.titleEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcSecTitle) : srcSecTitle;
+    if (sec.type === 'experience') {
+      sec.titleEn = 'Work Experience';
+    } else {
+      const srcSecTitle = (sec.titleAr || sec.title || '').trim();
+      if (srcSecTitle && (!sec.titleEn || /[\u0600-\u06FF]/.test(sec.titleEn))) {
+        sec.titleEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcSecTitle) : srcSecTitle;
+      }
     }
     const srcSecText = (sec.textAr || sec.text || '').trim();
     if (srcSecText && (!sec.textEn || /[\u0600-\u06FF]/.test(sec.textEn))) {
       sec.textEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcSecText) : srcSecText;
     }
     (sec.items || []).forEach(it => {
-      ['role', 'org', 'company', 'degree', 'school', 'desc', 'name', 'level', 'issuer', 'text'].forEach(k => {
+      ['role', 'org', 'company', 'degree', 'school', 'desc', 'name', 'level', 'issuer', 'text', 'gpa'].forEach(k => {
         const ar = it[k + 'Ar'] || it[k];
         if (ar && (!it[k + 'En'] || /[\u0600-\u06FF]/.test(it[k + 'En']))) {
           it[k + 'En'] = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(String(ar)) : String(ar);
@@ -858,12 +878,15 @@ function renderTemplate(templateId, data, cust, language) {
       if (isText) {
         arContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.3);font-size:var(--cv-fs, 10.5px);color:#0f172a;margin:0;padding:0;">${tplEsc(s.textAr || (s.items?.[0]?.textAr) || '').replace(/\n/g, '<br>')}</div>`;
       } else if (isEdu) {
-        arContent = (s.items || []).filter(it => it.degreeAr || it.schoolAr).map(it => `
+        arContent = (s.items || []).filter(it => it.degreeAr || it.schoolAr).map(it => {
+          const gpaText = it.gpaAr || it.gpa || '';
+          return `
           <div style="border:1px solid #e2e8f0;border-right:3.5px solid #475569;padding:2.5px 6px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
             <div>${tplEsc(it.degreeAr || '')}</div>
-            ${it.schoolAr ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(it.schoolAr)}</div>` : ''}
+            ${(it.schoolAr || gpaText) ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(it.schoolAr || '')}${gpaText ? (it.schoolAr ? ' · ' : '') + tplEsc(gpaText) : ''}</div>` : ''}
           </div>
-        `).join('');
+        `;
+        }).join('');
       } else if (isSkills) {
         arContent = (s.items || []).filter(it => it.nameAr).map((it, idx) => `
           <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
@@ -907,12 +930,15 @@ function renderTemplate(templateId, data, cust, language) {
       if (isText) {
         enContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.3);font-size:var(--cv-fs, 10.5px);color:#0f172a;margin:0;padding:0;">${tplEsc(s.textEn || (s.items?.[0]?.textEn) || '').replace(/\n/g, '<br>')}</div>`;
       } else if (isEdu) {
-        enContent = (s.items || []).filter(it => it.degreeEn || it.schoolEn).map(it => `
+        enContent = (s.items || []).filter(it => it.degreeEn || it.schoolEn).map(it => {
+          const gpaText = it.gpaEn || (it.gpa && !/[\u0600-\u06FF]/.test(it.gpa) ? it.gpa : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(it.gpaAr || it.gpa || '') : (it.gpaEn || it.gpa || '')));
+          return `
           <div style="border:1px solid #e2e8f0;border-left:3.5px solid #475569;padding:2.5px 6px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
             <div>${tplEsc(it.degreeEn || '')}</div>
-            ${it.schoolEn ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(it.schoolEn)}</div>` : ''}
+            ${(it.schoolEn || gpaText) ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(it.schoolEn || '')}${gpaText ? (it.schoolEn ? ' · ' : '') + tplEsc(gpaText) : ''}</div>` : ''}
           </div>
-        `).join('');
+        `;
+        }).join('');
       } else if (isSkills) {
         enContent = (s.items || []).filter(it => it.nameEn).map((it, idx) => `
           <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
@@ -1101,14 +1127,26 @@ function renderTemplate(templateId, data, cust, language) {
           <div style="border-bottom:1.5px solid var(--cv-color);margin-bottom:8px;"></div>
           ${items.map(it => {
             const role = v(it, 'roleAr', 'roleEn') || v(it, 'degreeAr', 'degreeEn') || v(it, 'nameAr', 'nameEn') || '';
-            const org = v(it, 'orgAr', 'orgEn') || v(it, 'schoolAr', 'schoolEn') || '';
+            let org = v(it, 'orgAr', 'orgEn') || v(it, 'schoolAr', 'schoolEn') || '';
             const dRange = dateRange(it, lang) || (it.year ? String(it.year) : '');
             const desc = v(it, 'descAr', 'descEn');
+            let eduGpa = '';
+            if (s.type === 'education') {
+              if (lang === 'en') {
+                eduGpa = it.gpaEn || (it.gpa && !/[\u0600-\u06FF]/.test(it.gpa) ? it.gpa : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(it.gpaAr || it.gpa || '') : (it.gpaEn || it.gpa || '')));
+              } else if (lang === 'bilingual') {
+                const arG = it.gpaAr || it.gpa || '';
+                const enG = it.gpaEn || (typeof translateTextToEnglish === 'function' && arG ? translateTextToEnglish(arG) : arG);
+                eduGpa = arG && enG && arG !== enG ? `${arG} | ${enG}` : (arG || enG);
+              } else {
+                eduGpa = it.gpaAr || it.gpa || '';
+              }
+            }
             return `
               <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;">
                 <div style="width:78%;text-align:${dir === 'rtl' ? 'right' : 'left'};">
                   <div style="font-weight:800;font-size:12.5px;color:var(--cv-color);">${tplEsc(role)}</div>
-                  ${org ? `<div style="font-weight:700;font-size:11.5px;color:#334155;margin-top:1px;">${tplEsc(org)}</div>` : ''}
+                  ${(org || eduGpa) ? `<div style="font-weight:700;font-size:11.5px;color:#334155;margin-top:1px;">${tplEsc(org)}${eduGpa ? (org ? ' · ' : '') + tplEsc(eduGpa) : ''}</div>` : ''}
                   ${desc ? `<div style="margin-top:3px;font-size:11px;color:#1e293b;">${renderBulletList(desc)}</div>` : ''}
                 </div>
                 ${dRange ? `<div style="width:20%;text-align:${dir === 'rtl' ? 'left' : 'right'};font-weight:800;font-size:11.5px;color:var(--cv-color);direction:ltr;flex-shrink:0;">${dRange}</div>` : ''}
@@ -1341,12 +1379,22 @@ function renderTemplate(templateId, data, cust, language) {
           const deg = v(it, 'degreeAr', 'degreeEn') || '';
           const sch = v(it, 'schoolAr', 'schoolEn') || '';
           const yr = it.year ? tplEsc(String(it.year)) : '';
+          let eduGpa = '';
+          if (lang === 'en') {
+            eduGpa = it.gpaEn || (it.gpa && !/[\u0600-\u06FF]/.test(it.gpa) ? it.gpa : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(it.gpaAr || it.gpa || '') : (it.gpaEn || it.gpa || '')));
+          } else if (lang === 'bilingual') {
+            const arG = it.gpaAr || it.gpa || '';
+            const enG = it.gpaEn || (typeof translateTextToEnglish === 'function' && arG ? translateTextToEnglish(arG) : arG);
+            eduGpa = arG && enG && arG !== enG ? `${arG} | ${enG}` : (arG || enG);
+          } else {
+            eduGpa = it.gpaAr || it.gpa || '';
+          }
           return `
             <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;">
               <div style="font-size:11px;font-weight:700;color:#334155;">${yr}</div>
               <div style="text-align:${dir === 'rtl' ? 'right' : 'left'};">
                 <div style="font-weight:900;font-size:13px;color:#000;">${tplEsc(deg)}</div>
-                ${sch ? `<div style="font-weight:700;font-size:11.5px;color:#1e293b;margin-top:1px;">${tplEsc(sch)}</div>` : ''}
+                ${(sch || eduGpa) ? `<div style="font-weight:700;font-size:11.5px;color:#1e293b;margin-top:1px;">${tplEsc(sch)}${eduGpa ? (sch ? ' · ' : '') + tplEsc(eduGpa) : ''}</div>` : ''}
               </div>
             </div>
           `;
@@ -1461,12 +1509,22 @@ function renderTemplate(templateId, data, cust, language) {
           const deg = v(it, 'degreeAr', 'degreeEn') || '';
           const sch = v(it, 'schoolAr', 'schoolEn') || '';
           const yr = it.year ? tplEsc(String(it.year)) : '';
+          let eduGpa = '';
+          if (lang === 'en') {
+            eduGpa = it.gpaEn || (it.gpa && !/[\u0600-\u06FF]/.test(it.gpa) ? it.gpa : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(it.gpaAr || it.gpa || '') : (it.gpaEn || it.gpa || '')));
+          } else if (lang === 'bilingual') {
+            const arG = it.gpaAr || it.gpa || '';
+            const enG = it.gpaEn || (typeof translateTextToEnglish === 'function' && arG ? translateTextToEnglish(arG) : arG);
+            eduGpa = arG && enG && arG !== enG ? `${arG} | ${enG}` : (arG || enG);
+          } else {
+            eduGpa = it.gpaAr || it.gpa || '';
+          }
           return `
             <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--cv-item-gap, 6px);padding:2px 4px;">
               <div style="font-size:calc(var(--cv-fs, 12px) * 0.95);font-weight:700;color:#64748b;">${yr}</div>
               <div style="text-align:${dir === 'rtl' ? 'right' : 'left'};">
                 <div style="font-weight:800;font-size:calc(var(--cv-fs, 12px) * 1.05);color:#1e293b;">${tplEsc(deg)}</div>
-                ${sch ? `<div style="font-weight:600;font-size:calc(var(--cv-fs, 12px) * 0.95);color:#475569;margin-top:1px;">${tplEsc(sch)}</div>` : ''}
+                ${(sch || eduGpa) ? `<div style="font-weight:600;font-size:calc(var(--cv-fs, 12px) * 0.95);color:#475569;margin-top:1px;">${tplEsc(sch)}${eduGpa ? (sch ? ' · ' : '') + tplEsc(eduGpa) : ''}</div>` : ''}
               </div>
             </div>
           `;
