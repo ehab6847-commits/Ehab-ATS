@@ -17,7 +17,6 @@ export const TEMPLATES: TemplateInfo[] = [
   { id: 'corporate', nameAr: 'الشركات القيادية', nameEn: 'Corporate Executive', category: 'executive', badge: 'تنفيذي' },
   { id: 'executive', nameAr: 'المدراء والتنفيذيين', nameEn: 'Executive Board', category: 'executive', badge: 'VIP' },
   { id: 'modern', nameAr: 'عصري ملون أنيق', nameEn: 'Modern Indigo Accent', category: 'modern', badge: 'شائع' },
-  { id: 'creative', nameAr: 'إبداعي للمصممين والتقنيين', nameEn: 'Creative Emerald Portfolio', category: 'creative', badge: 'إبداعي' },
   { id: 'elegant', nameAr: 'أنيق بلمسات داكنة', nameEn: 'Elegant Slate Minimal', category: 'modern' },
   { id: 'blue', nameAr: 'أزرق احترافي رسمي', nameEn: 'Professional Sapphire', category: 'modern' },
   { id: 'green', nameAr: 'أخضر زمردي راقي', nameEn: 'Emerald Horizon', category: 'modern' },
