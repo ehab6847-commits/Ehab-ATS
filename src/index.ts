@@ -2,7 +2,8 @@ import { Hono } from 'hono'
 import {
   generateResumeFromSmartEngine,
   handleSmartAssist,
-  generateCoverLetterFromSmartEngine
+  generateCoverLetterFromSmartEngine,
+  buildBilingualResume
 } from './aiEngine.ts'
 
 type Bindings = {
@@ -1503,6 +1504,20 @@ CRITICAL RULES:
         used = 'المحرك الذكي الداخلي ⚡'
       }
     }
+  }
+
+  // Enforce semantic purity: Sanitize any generated JSON through buildBilingualResume
+  if (text && (task === 'full_resume' || task === 'literal_parse' || task === 'exact_literal')) {
+    try {
+      const m = text.match(/\{[\s\S]*\}/);
+      if (m) {
+        const parsed = JSON.parse(m[0]);
+        if (parsed && (parsed.sections || parsed.personal)) {
+          const sanitized = buildBilingualResume(parsed, undefined, { targetLanguage: lang as any });
+          text = JSON.stringify(sanitized);
+        }
+      }
+    } catch {}
   }
 
   try {

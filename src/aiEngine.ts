@@ -1677,6 +1677,22 @@ export function buildArabicResume(canonical: BilingualResume): any {
   };
 }
 
+export function isBadOrPhoneticEnglish(text?: string): boolean {
+  if (!text || typeof text !== 'string') return true;
+  const t = text.trim();
+  if (!t) return true;
+  // Contains Arabic characters
+  if (/[\u0600-\u06FF]/.test(t)) return true;
+  // Lowercase hyphen or spaced hyphen in names/titles like "Al - "
+  if (/\bAl\s+-\s+/.test(t) || /\bAl-[a-z]{2,}\b/.test(t)) return true;
+  // Known transliteration/phonetic patterns
+  const phoneticRegex = /\b(?:Asay|Lhwl|Frst|Wzyfyt|Atmkn|Khlalha|Twyr|Mharaty|Mjm|Astqbal|Amla|Wald|Atsfsarat|Msaadt|Tnzym|Mlfat|Mham|Ywmyt|Taaml|Mrajayn|Tqdym|Dam|Adary|Asasy|Ahtyajat|Astkhdam|Andbat|Bfaalyt|Thqyq|Khurij|Thanawiya|Tumouh|Aammah|Khadamat|Etisal|Masooliya|Moazzf|Modir|Khibrah|Mutadareb|Jeed|Jiddan|Aml)\b/i;
+  if (phoneticRegex.test(t)) return true;
+  // Bad translations
+  if (t.toLowerCase() === 'practical' || t.toLowerCase() === 'practical experience') return true;
+  return false;
+}
+
 export function translateCanonicalResumeToEnglish(canonical: BilingualResume): any {
   const p = canonical.personal || {};
   const getSec = (type: string) => (canonical.sections || []).find(s => s.type === type) || {} as any;
@@ -1688,14 +1704,14 @@ export function translateCanonicalResumeToEnglish(canonical: BilingualResume): a
   const langSec = getSec('languages');
 
   const nameAr = p.nameAr || (p as any).name || '';
-  const nameEn = p.nameEn || (nameAr ? translateArabicNameToEnglish(nameAr) : '');
+  const nameEn = (!isBadOrPhoneticEnglish(p.nameEn) ? p.nameEn : '') || (nameAr ? translateArabicNameToEnglish(nameAr) : '');
   const titleAr = p.titleAr || (p as any).title || '';
-  const titleEn = p.titleEn || (titleAr ? translateTextToEnglish(titleAr) : '');
+  const titleEn = (!isBadOrPhoneticEnglish(p.titleEn) ? p.titleEn : '') || (titleAr ? translateTextToEnglish(titleAr) : '');
   const cityAr = p.cityAr || (p as any).city || '';
-  const cityEn = p.cityEn || (cityAr ? translateTextToEnglish(cityAr) : 'Saudi Arabia');
+  const cityEn = (!isBadOrPhoneticEnglish(p.cityEn) ? p.cityEn : '') || (cityAr ? translateTextToEnglish(cityAr) : 'Saudi Arabia');
 
   const objAr = sumSec.textAr || (sumSec.items?.[0]?.textAr) || '';
-  const objEn = sumSec.textEn || (objAr ? translateTextToEnglish(objAr) : '');
+  const objEn = (!isBadOrPhoneticEnglish(sumSec.textEn) ? sumSec.textEn : '') || (objAr ? translateTextToEnglish(objAr) : '');
 
   return {
     personal: {
@@ -1706,21 +1722,29 @@ export function translateCanonicalResumeToEnglish(canonical: BilingualResume): a
       location: cityEn
     },
     objective: objEn,
-    education: (eduSec.items || []).map((it: any, idx: number) => ({
-      id: it.id || `edu-${idx + 1}`,
-      degree: it.degreeEn || (it.degreeAr ? translateTextToEnglish(it.degreeAr) : ''),
-      institution: it.schoolEn || (it.schoolAr ? translateTextToEnglish(it.schoolAr) : ''),
-      details: it.gpaEn || (it.gpa ? translateTextToEnglish(it.gpa) : (it.descEn || (it.descAr ? translateTextToEnglish(it.descAr) : ''))),
-      year: it.year || '',
-      gpa: it.gpaEn || (it.gpa ? translateTextToEnglish(it.gpa) : '')
-    })),
+    education: (eduSec.items || []).map((it: any, idx: number) => {
+      const degAr = it.degreeAr || it.degree || '';
+      const schAr = it.schoolAr || it.school || '';
+      const gpaAr = it.gpaAr || it.gpa || '';
+      const degEn = (!isBadOrPhoneticEnglish(it.degreeEn) ? it.degreeEn : '') || (degAr ? translateTextToEnglish(degAr) : '');
+      const schEn = (!isBadOrPhoneticEnglish(it.schoolEn) ? it.schoolEn : '') || (schAr ? translateTextToEnglish(schAr) : '');
+      const gpaEn = (!isBadOrPhoneticEnglish(it.gpaEn) ? it.gpaEn : '') || (gpaAr ? translateTextToEnglish(gpaAr) : '');
+      return {
+        id: it.id || `edu-${idx + 1}`,
+        degree: degEn,
+        institution: schEn,
+        details: gpaEn || (it.descEn && !isBadOrPhoneticEnglish(it.descEn) ? it.descEn : (it.descAr ? translateTextToEnglish(it.descAr) : '')),
+        year: it.year || '',
+        gpa: gpaEn
+      };
+    }),
     experience: (expSec.items || []).map((it: any, idx: number) => {
       const roleAr = it.roleAr || it.role || '';
       const orgAr = it.orgAr || it.org || '';
       const descAr = it.descAr || '';
-      const roleEn = it.roleEn || (roleAr ? translateTextToEnglish(roleAr) : '');
-      const orgEn = it.orgEn || (orgAr ? translateTextToEnglish(orgAr) : '');
-      const descEn = it.descEn || (descAr ? translateTextToEnglish(descAr) : '');
+      const roleEn = (!isBadOrPhoneticEnglish(it.roleEn) ? it.roleEn : '') || (roleAr ? translateTextToEnglish(roleAr) : '');
+      const orgEn = (!isBadOrPhoneticEnglish(it.orgEn) ? it.orgEn : '') || (orgAr ? translateTextToEnglish(orgAr) : '');
+      const descEn = (!isBadOrPhoneticEnglish(it.descEn) ? it.descEn : '') || (descAr ? translateTextToEnglish(descAr) : '');
       return {
         id: it.id || `exp-${idx + 1}`,
         title: roleEn,
@@ -1732,18 +1756,18 @@ export function translateCanonicalResumeToEnglish(canonical: BilingualResume): a
     courses: (trainSec.items || []).map((it: any) => {
       const nAr = it.nameAr || it.name || '';
       const iAr = it.issuerAr || it.issuer || '';
-      const nEn = it.nameEn || (nAr ? translateTextToEnglish(nAr) : '');
-      const iEn = it.issuerEn || (iAr ? translateTextToEnglish(iAr) : '');
+      const nEn = (!isBadOrPhoneticEnglish(it.nameEn) ? it.nameEn : '') || (nAr ? translateTextToEnglish(nAr) : '');
+      const iEn = (!isBadOrPhoneticEnglish(it.issuerEn) ? it.issuerEn : '') || (iAr ? translateTextToEnglish(iAr) : '');
       return (nEn || '') + (iEn ? ` (${iEn})` : '');
     }).filter(Boolean),
     skills: (skillSec.items || []).map((it: any) => {
       const sAr = it.nameAr || it.name || '';
-      return it.nameEn || (sAr ? translateTextToEnglish(sAr) : '');
+      return (!isBadOrPhoneticEnglish(it.nameEn) ? it.nameEn : '') || (sAr ? translateTextToEnglish(sAr) : '');
     }).filter(Boolean),
     languages: (langSec.items || []).map((it: any, idx: number) => ({
       id: it.id || `lang-${idx + 1}`,
-      name: it.nameEn || (it.nameAr ? translateTextToEnglish(it.nameAr) : 'Arabic'),
-      level: it.levelEn || (it.levelAr ? translateTextToEnglish(it.levelAr) : 'Native')
+      name: (!isBadOrPhoneticEnglish(it.nameEn) ? it.nameEn : '') || (it.nameAr ? translateTextToEnglish(it.nameAr) : 'Arabic'),
+      level: (!isBadOrPhoneticEnglish(it.levelEn) ? it.levelEn : '') || (it.levelAr ? translateTextToEnglish(it.levelAr) : 'Native')
     }))
   };
 }
@@ -1920,6 +1944,7 @@ if (typeof window !== 'undefined') {
   (window as any).classifySectionHeading = classifySectionHeading;
   (window as any).translateArabicNameToEnglish = translateArabicNameToEnglish;
   (window as any).translateTextToEnglish = translateTextToEnglish;
+  (window as any).isBadOrPhoneticEnglish = isBadOrPhoneticEnglish;
   (window as any).translateResume = translateResume;
   (window as any).buildBilingualResume = buildBilingualResume;
   (window as any).validateEnglishResume = validateEnglishResume;
@@ -1932,6 +1957,7 @@ if (typeof window !== 'undefined') {
     generateCoverLetterFromSmartEngine,
     translateResume,
     buildBilingualResume,
+    isBadOrPhoneticEnglish,
     cleanGeneratedText
   };
 }

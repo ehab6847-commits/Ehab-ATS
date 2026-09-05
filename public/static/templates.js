@@ -707,6 +707,18 @@ function renderHeader(tpl, data, cust, lang) {
 
 const SIDE_SECTION_KINDS = ['languages', 'certs', 'list'];
 
+function isBadOrPhoneticEnglish(text) {
+  if (!text || typeof text !== 'string') return true;
+  const t = text.trim();
+  if (!t) return true;
+  if (/[\u0600-\u06FF]/.test(t)) return true;
+  if (/\bAl\s+-\s+/.test(t) || /\bAl-[a-z]{2,}\b/.test(t)) return true;
+  const phoneticRegex = /\b(?:Asay|Lhwl|Frst|Wzyfyt|Atmkn|Khlalha|Twyr|Mharaty|Mjm|Astqbal|Amla|Wald|Atsfsarat|Msaadt|Tnzym|Mlfat|Mham|Ywmyt|Taaml|Mrajayn|Tqdym|Dam|Adary|Asasy|Ahtyajat|Astkhdam|Andbat|Bfaalyt|Thqyq|Khurij|Thanawiya|Tumouh|Aammah|Khadamat|Etisal|Masooliya|Moazzf|Modir|Khibrah|Mutadareb|Jeed|Jiddan|Aml)\b/i;
+  if (phoneticRegex.test(t)) return true;
+  if (t.toLowerCase() === 'practical' || t.toLowerCase() === 'practical experience') return true;
+  return false;
+}
+
 function ensureEnglishData(data) {
   if (!data) return;
   if (data.mode === 'exact_data') return;
@@ -717,21 +729,21 @@ function ensureEnglishData(data) {
   }
   const p = data.personal || {};
   const srcName = (p.nameAr || p.fullNameAr || p.fullName || p.name || '').trim();
-  if (srcName && (!p.nameEn || /[\u0600-\u06FF]/.test(p.nameEn))) {
+  if (srcName && (!p.nameEn || /[\u0600-\u06FF]/.test(p.nameEn) || isBadOrPhoneticEnglish(p.nameEn))) {
     p.nameEn = typeof translateArabicNameToEnglish === 'function'
       ? translateArabicNameToEnglish(srcName)
       : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcName) : srcName);
   }
   const srcTitle = (p.titleAr || p.jobTitleAr || p.title || p.jobTitle || '').trim();
-  if (srcTitle && (!p.titleEn || /[\u0600-\u06FF]/.test(p.titleEn))) {
+  if (srcTitle && (!p.titleEn || /[\u0600-\u06FF]/.test(p.titleEn) || isBadOrPhoneticEnglish(p.titleEn))) {
     p.titleEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcTitle) : srcTitle;
   }
   const srcCity = (p.cityAr || p.city || '').trim();
-  if (srcCity && (!p.cityEn || /[\u0600-\u06FF]/.test(p.cityEn))) {
+  if (srcCity && (!p.cityEn || /[\u0600-\u06FF]/.test(p.cityEn) || isBadOrPhoneticEnglish(p.cityEn))) {
     p.cityEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcCity) : srcCity;
   }
   const srcNat = (p.nationalityAr || p.nationality || '').trim();
-  if (srcNat && (!p.nationalityEn || /[\u0600-\u06FF]/.test(p.nationalityEn))) {
+  if (srcNat && (!p.nationalityEn || /[\u0600-\u06FF]/.test(p.nationalityEn) || isBadOrPhoneticEnglish(p.nationalityEn))) {
     p.nationalityEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcNat) : srcNat;
   }
 
@@ -740,18 +752,18 @@ function ensureEnglishData(data) {
       sec.titleEn = 'Work Experience';
     } else {
       const srcSecTitle = (sec.titleAr || sec.title || '').trim();
-      if (srcSecTitle && (!sec.titleEn || /[\u0600-\u06FF]/.test(sec.titleEn))) {
+      if (srcSecTitle && (!sec.titleEn || /[\u0600-\u06FF]/.test(sec.titleEn) || isBadOrPhoneticEnglish(sec.titleEn))) {
         sec.titleEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcSecTitle) : srcSecTitle;
       }
     }
     const srcSecText = (sec.textAr || sec.text || '').trim();
-    if (srcSecText && (!sec.textEn || /[\u0600-\u06FF]/.test(sec.textEn))) {
+    if (srcSecText && (!sec.textEn || /[\u0600-\u06FF]/.test(sec.textEn) || isBadOrPhoneticEnglish(sec.textEn))) {
       sec.textEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcSecText) : srcSecText;
     }
     (sec.items || []).forEach(it => {
       ['role', 'org', 'company', 'degree', 'school', 'desc', 'name', 'level', 'issuer', 'text', 'gpa'].forEach(k => {
         const ar = it[k + 'Ar'] || it[k];
-        if (ar && (!it[k + 'En'] || /[\u0600-\u06FF]/.test(it[k + 'En']))) {
+        if (ar && (!it[k + 'En'] || /[\u0600-\u06FF]/.test(it[k + 'En']) || isBadOrPhoneticEnglish(it[k + 'En']))) {
           it[k + 'En'] = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(String(ar)) : String(ar);
         }
       });
