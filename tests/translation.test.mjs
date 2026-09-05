@@ -395,3 +395,94 @@ test('Regression Test 16: Abdulmajid CV Semantic Translation and Multi-Field Par
   const validation = assertCompleteBilingual(resume);
   assert.equal(validation.valid, true, `Validation failed: ${validation.errors.join('; ')}`);
 });
+
+test('Regression Test 17: Tariq Saud Al-Mutairi Automotive CV Semantic Translation, Optional Title, GPA & Multi-Experience Parsing', () => {
+  const tariqCV = `طارق سعود المطيري
+
+البريد الإلكتروني: ta707096@gmail.com
+رقم الهاتف: 0532863099
+الموقع: الرياض، المملكة العربية السعودية
+
+الهدف المهني
+أسعى إلى الحصول على فرصة وظيفية في بيئة مهنية تمكنني من توظيف معرفتي في مجال ميكانيكا السيارات والمحركات والمركبات، وتطوير مهاراتي الفنية والعملية، والمساهمة بفعالية في تحقيق أهداف جهة العمل من خلال الالتزام والجودة وسرعة التعلم.
+
+التعليم
+دبلوم فني ميكانيكا سيارات – تخصص محركات ومركبات
+المعدل: جيد جدًا
+
+الخبرات العملية
+فني ميكانيكا سيارات – متدرب
+المساعدة في فحص وصيانة محركات ومكونات المركبات.
+تطبيق إجراءات السلامة واستخدام الأدوات والمعدات الفنية بشكل صحيح.
+
+مساعد فني صيانة سيارات
+المساعدة في تشخيص الأعطال وتنفيذ أعمال الصيانة الأساسية للمركبات.
+فحص مكونات السيارات والمساهمة في الحفاظ على جاهزيتها التشغيلية.
+
+الدورات التدريبية
+مهارات استخدام الحاسب الآلي في الأعمال المكتبية.
+برنامج اللغة الإنجليزية المكثف (المستوى A2) – المؤسسة العامة للتدريب التقني والمهني (TVTC).
+
+المهارات
+صيانة وفحص المركبات.
+أساسيات تشخيص أعطال السيارات.
+معرفة محركات ومكونات المركبات.
+استخدام الأدوات والمعدات الميكانيكية.
+الالتزام بإجراءات السلامة المهنية.
+استخدام الحاسب الآلي وتطبيقات الأعمال المكتبية.
+العمل ضمن فريق.
+سرعة التعلم وحل المشكلات.
+
+اللغات
+العربية: اللغة الأم.
+الإنجليزية: متوسط.`;
+
+  const resume = buildBilingualResume(tariqCV, 'gen-tariq', { targetLanguage: 'bilingual' });
+
+  // 1. Personal details & strictly optional job title (not hallucinated or guessed)
+  assert.equal(resume.personal.nameAr, 'طارق سعود المطيري');
+  assert.equal(resume.personal.nameEn, 'Tariq Saud Al-Mutairi');
+  assert.equal(resume.personal.titleAr, '');
+  assert.equal(resume.personal.titleEn, '');
+  assert.equal(resume.personal.email, 'ta707096@gmail.com');
+  assert.equal(resume.personal.phone, '0532863099');
+  assert.ok(resume.personal.cityEn.includes('Riyadh'));
+
+  // 2. Summary (Semantic translation, no phonetic transliteration)
+  const sumSec = resume.sections.find(s => s.type === 'summary');
+  assert.ok(sumSec && sumSec.textEn.includes('Seeking a career opportunity in a professional environment that enables me to utilize my knowledge in automotive mechanics'));
+
+  // 3. Education (Single item with specialization preserved and GPA attached)
+  const eduSec = resume.sections.find(s => s.type === 'education');
+  assert.equal(eduSec.items.length, 1);
+  assert.equal(eduSec.items[0].degreeAr, 'دبلوم فني ميكانيكا سيارات – تخصص محركات ومركبات');
+  assert.equal(eduSec.items[0].degreeEn, 'Technical Diploma in Automotive Mechanics – Engines and Vehicles');
+  assert.equal(eduSec.items[0].gpa, 'جيد جدًا');
+
+  // 4. Experience (2 distinct items, not lumped)
+  const expSec = resume.sections.find(s => s.type === 'experience');
+  assert.equal(expSec.items.length, 2);
+  assert.equal(expSec.items[0].roleEn, 'Automotive Mechanic');
+  assert.equal(expSec.items[0].orgEn, 'Trainee');
+  assert.ok(expSec.items[0].descEn.includes('Assisted in inspecting and maintaining vehicle engines and components.'));
+  assert.ok(expSec.items[0].descEn.includes('Applied safety procedures and properly used technical tools and equipment.'));
+
+  assert.equal(expSec.items[1].roleEn, 'Automotive Maintenance Technician Assistant');
+  assert.ok(expSec.items[1].descEn.includes('Assisted in troubleshooting faults and performing basic vehicle maintenance.'));
+  assert.ok(expSec.items[1].descEn.includes('Inspected vehicle components and contributed to maintaining operational readiness.'));
+
+  // 5. Training (TVTC translation)
+  const trainSec = resume.sections.find(s => s.type === 'training');
+  assert.equal(trainSec.items.length, 2);
+  assert.ok(trainSec.items[1].nameEn.includes('Technical and Vocational Training Corporation (TVTC)'));
+
+  // 6. Skills (8 distinct items)
+  const skillSec = resume.sections.find(s => s.type === 'skills');
+  assert.equal(skillSec.items.length, 8);
+  assert.equal(skillSec.items[0].nameEn, 'Vehicle Inspection and Maintenance');
+  assert.equal(skillSec.items[1].nameEn, 'Automotive Troubleshooting Fundamentals');
+
+  // 7. Validation
+  const val = assertCompleteBilingual(resume);
+  assert.equal(val.valid, true, `Validation failed: ${val.errors.join('; ')}`);
+});

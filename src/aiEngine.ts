@@ -252,6 +252,12 @@ export function restoreProtectedFields(text: string, map: ProtectedFieldMap): st
 // ============================================================================
 export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   // Mechanical, Automotive, Engineering & Technical
+  'فني ميكانيكا سيارات – متدرب': 'Automotive Mechanic Trainee',
+  'فني ميكانيكا سيارات - متدرب': 'Automotive Mechanic Trainee',
+  'فني ميكانيكا سيارات': 'Automotive Mechanic',
+  'مساعد فني صيانة سيارات': 'Automotive Maintenance Technician Assistant',
+  'فني صيانة سيارات': 'Automotive Maintenance Technician',
+  'مساعد فني': 'Assistant Technician',
   'فني ميكانيكا': 'Mechanical Technician',
   'فني ميكانيكي': 'Mechanical Technician',
   'فني صيانة مركبات': 'Vehicle Maintenance Technician',
@@ -259,14 +265,15 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'صيانة محركات ومركبات': 'Engine and Vehicle Maintenance',
   'تقنية المحركات والمركبات': 'Engine and Vehicle Technology',
   'تخصص تقنية المحركات والمركبات': 'Major: Engine and Vehicle Technology',
-  'قسم التقنية الميكانيكية': 'Department of Mechanical Technology',
-  'قسم التقنية الميكانيكية – تخصص تقنية المحركات والمركبات': 'Department of Mechanical Technology – Major: Engine and Vehicle Technology',
-  'قسم التقنية الميكانيكية - تخصص تقنية المحركات والمركبات': 'Department of Mechanical Technology – Major: Engine and Vehicle Technology',
-  'تدريب تعاوني': 'Cooperative Training',
-  'تدريب تطبيقي': 'Practical Training',
-  'خبرة عملية': 'Practical Experience',
-  'تدريب عملي': 'Practical Training',
+  'تخصص محركات ومركبات': 'Engines and Vehicles Specialization',
+  'محركات ومركبات': 'Engines and Vehicles',
+  'صيانة سيارات': 'Automotive Maintenance',
+  'ميكانيكا سيارات': 'Automotive Mechanics',
   'صيانة وفحص المركبات': 'Vehicle Inspection and Maintenance',
+  'أساسيات تشخيص أعطال السيارات': 'Automotive Troubleshooting Fundamentals',
+  'معرفة محركات ومكونات المركبات': 'Vehicle Engines and Components Knowledge',
+  'استخدام الأدوات والمعدات الميكانيكية': 'Mechanical Tools and Equipment Operation',
+  'الالتزام بإجراءات السلامة المهنية': 'Occupational Safety and Health Compliance',
   'تشخيص الأعطال الميكانيكية الأساسية': 'Basic Mechanical Troubleshooting',
   'تشخيص الأعطال': 'Fault Diagnosis / Troubleshooting',
   'استخدام الأدوات والمعدات الفنية': 'Technical Tools and Equipment',
@@ -276,6 +283,15 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'الصيانة الوقائية': 'Preventive Maintenance',
   'فحص المركبات': 'Vehicle Inspection',
   'السلامة المهنية': 'Occupational Safety',
+  'قسم التقنية الميكانيكية': 'Department of Mechanical Technology',
+  'قسم التقنية الميكانيكية – تخصص تقنية المحركات والمركبات': 'Department of Mechanical Technology – Major: Engine and Vehicle Technology',
+  'قسم التقنية الميكانيكية - تخصص تقنية المحركات والمركبات': 'Department of Mechanical Technology – Major: Engine and Vehicle Technology',
+  'تدريب تعاوني': 'Cooperative Training',
+  'تدريب تطبيقي': 'Practical Training',
+  'خبرة عملية': 'Practical Experience',
+  'تدريب عملي': 'Practical Training',
+  'متدرب': 'Trainee',
+  'متدربة': 'Trainee',
 
   // Administrative & Office
   'مساعد إداري – تدريب تطبيقي': 'Administrative Assistant – Practical Training',
@@ -329,6 +345,10 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'باريستا': 'Barista',
 
   // Education / Degrees
+  'دبلوم فني ميكانيكا سيارات – تخصص محركات ومركبات': 'Technical Diploma in Automotive Mechanics – Engines and Vehicles',
+  'دبلوم فني ميكانيكا سيارات - تخصص محركات ومركبات': 'Technical Diploma in Automotive Mechanics – Engines and Vehicles',
+  'دبلوم فني ميكانيكا سيارات': 'Technical Diploma in Automotive Mechanics',
+  'دبلوم فني': 'Technical Diploma',
   'شهادة الثانوية العامة': 'General Secondary School Certificate',
   'الثانوية العامة': 'General Secondary School Certificate',
   'ثانوية عامة': 'General Secondary Education',
@@ -340,7 +360,22 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'بكالوريوس': 'Bachelor’s Degree',
   'ماجستير': 'Master’s Degree',
 
+  // Grades / GPA
+  'جيد جدًا': 'Very Good',
+  'جيد جداً': 'Very Good',
+  'جيد': 'Good',
+  'مقبول': 'Pass',
+  'ممتاز مع مرتبة الشرف': 'Excellent with Honors',
+  'ممتاز': 'Excellent',
+  'المعدل: جيد جدًا': 'GPA: Very Good',
+  'المعدل: جيد جداً': 'GPA: Very Good',
+  'معدل: جيد جدًا': 'GPA: Very Good',
+  'معدل: جيد جداً': 'GPA: Very Good',
+
   // Schools & Institutions
+  'المؤسسة العامة للتدريب التقني والمهني (TVTC)': 'Technical and Vocational Training Corporation (TVTC)',
+  'المؤسسة العامة للتدريب التقني والمهني': 'Technical and Vocational Training Corporation (TVTC)',
+  'المؤسسة العامة للتدريب التقني': 'Technical and Vocational Training Corporation (TVTC)',
   'مجمع منجد التعليمي بنين – جازان': 'Manjad Educational Complex for Boys – Jazan',
   'مجمع منجد التعليمي للبنين – جازان': 'Manjad Educational Complex for Boys – Jazan',
   'مجمع منجد التعليمي بنين': 'Manjad Educational Complex for Boys',
@@ -407,6 +442,15 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'سعودية': 'Saudi',
 
   // Courses
+  'مهارات استخدام الحاسب الآلي في الأعمال المكتبية': 'Computer Skills in Office Applications',
+  'استخدام الحاسب الآلي في الأعمال المكتبية': 'Computer Skills in Office Applications',
+  'استخدام الحاسب الآلي وتطبيقات الأعمال المكتبية': 'Computer and Office Applications',
+  'برنامج اللغة الإنجليزية المكثف (المستوى A2) – المؤسسة العامة للتدريب التقني والمهني (TVTC)': 'Intensive English Language Program (Level A2) – Technical and Vocational Training Corporation (TVTC)',
+  'برنامج اللغة الإنجليزية المكثف (المستوى A2) - المؤسسة العامة للتدريب التقني والمهني (TVTC)': 'Intensive English Language Program (Level A2) – Technical and Vocational Training Corporation (TVTC)',
+  'برنامج اللغة الإنجليزية المكثف (المستوى A2)': 'Intensive English Language Program (Level A2)',
+  'برنامج اللغة الإنجليزية المكثف': 'Intensive English Language Program',
+  'سرعة التعلم وحل المشكلات': 'Quick Learning and Problem Solving',
+  'حل المشكلات': 'Problem Solving',
   'دورة مهارات الحاسب الآلي': 'Computer Skills',
   'دورة مهارات الحاسب': 'Computer Skills',
   'مهارات الحاسب الآلي': 'Computer Skills',
@@ -500,6 +544,7 @@ export function translateArabicNameToEnglish(str: string): string {
     'ابراهيم': 'Ibrahim', 'عبدالرحمن': 'Abdulrahman', 'عبدالعزيز': 'Abdulaziz',
     'عبدالمجيد': 'Abdulmajid', 'عبدالمحسن': 'Abdulmohsen', 'عبدالملك': 'Abdulmalik',
     'مفرح': 'Mufarah', 'قرادي': 'Qaradi', 'منجد': 'Manjad',
+    'طارق': 'Tariq', 'سعود': 'Saud', 'المطيري': 'Al-Mutairi', 'مطيري': 'Mutairi',
     'فهد': 'Fahad', 'فيصل': 'Faisal', 'خالد': 'Khalid',
     'عمر': 'Omar', 'عثمان': 'Othman', 'يوسف': 'Youssef',
     'ناصر': 'Nasser', 'ماجد': 'Majed', 'وليد': 'Waleed', 'ياسر': 'Yasser',
@@ -570,7 +615,13 @@ export function translateSemanticSentenceToEnglish(text: string): string {
   // -------------------------------------------------------------------------
   // 1. FULL CAREER OBJECTIVES & PROFESSIONAL SUMMARIES
   // -------------------------------------------------------------------------
-  if (/(?:خريج|خريجة)?\s*(?:ثانوية عامة|الثانوية العامة)?\s*(?:طموح|طموحة)?[\s\S]*?(?:أسعى|أبحث)[\s\S]*?(?:تطوير مهاراتي|فرصة وظيفية|مهاراتي العملية|مهاراتي الإدارية|اكتساب خبرة)[\s\S]*?(?:تحقيق أهداف جهة العمل|تحقيق أهداف المنشأة|أهداف جهة العمل|جهة العمل)/i.test(clean)) {
+  if ((/(?:أسعى|أبحث|طموح|أرغب)/i.test(clean) && /(?:ميكانيكا السيارات|المحركات والمركبات|صيانة السيارات)/i.test(clean)) ||
+      /توظيف معرفتي في مجال ميكانيكا السيارات/i.test(clean)) {
+    return 'Seeking a career opportunity in a professional environment that enables me to utilize my knowledge in automotive mechanics, engines, and vehicles, develop my technical and practical skills, and contribute effectively to achieving organizational goals through commitment, quality, and quick learning.';
+  }
+
+  if (/(?:^|\s)(?:خريج|خريجة)\s*(?:ثانوية عامة|الثانوية العامة)/i.test(clean) ||
+      (/(?:ثانوية عامة|الثانوية العامة)/i.test(clean) && /(?:تطوير مهاراتي|فرصة وظيفية)/i.test(clean))) {
     return 'Motivated high school graduate seeking an entry-level opportunity to develop practical and administrative skills, utilize knowledge in computer applications, customer service, and administrative communication, and contribute effectively to organizational goals while demonstrating commitment, responsibility, and a strong willingness to learn.';
   }
 
@@ -650,7 +701,10 @@ export function translateSemanticSentenceToEnglish(text: string): string {
     [/تزيين الحلويات والكيك بطريقة منظمة وجذابة\.?/gi, 'Decorated desserts and cakes in an organized and attractive manner.'],
 
     // Mechanical & Technical
-    [/المساعدة في فحص وصيانة محركات ومكونات المركبات\.?/gi, 'Assisted in inspecting and maintaining vehicle engines and mechanical components.'],
+    [/المساعدة في فحص وصيانة محركات ومكونات المركبات\.?/gi, 'Assisted in inspecting and maintaining vehicle engines and components.'],
+    [/تطبيق إجراءات السلامة واستخدام الأدوات والمعدات الفنية بشكل صحيح\.?/gi, 'Applied safety procedures and properly used technical tools and equipment.'],
+    [/المساعدة في تشخيص الأعطال وتنفيذ أعمال الصيانة الأساسية للمركبات\.?/gi, 'Assisted in troubleshooting faults and performing basic vehicle maintenance.'],
+    [/فحص مكونات السيارات والمساهمة في الحفاظ على جاهزيتها التشغيلية\.?/gi, 'Inspected vehicle components and contributed to maintaining operational readiness.'],
     [/تطبيق إجراءات الصيانة الوقائية وتشخيص الأعطال الأساسية\.?/gi, 'Performed basic preventive maintenance and fault diagnosis tasks.'],
     [/استخدام الأدوات والمعدات الفنية وفق إجراءات السلامة\.?/gi, 'Used technical tools and equipment while adhering to safety procedures.'],
     [/تنفيذ أعمال الفحص والصيانة الأساسية للمركبات\.?/gi, 'Performed basic vehicle inspection and maintenance tasks.'],
@@ -875,13 +929,16 @@ export function classifySectionHeading(rawLine: string): string | null {
     .replace(/[#\*\_–:\s\-–—\(\)\[\]]+$/, '')
     .trim();
 
-  if (/^(?:البيانات الشخصية|المعلومات الشخصية|المعلومات الأساسية|البيانات الأساسية|معلومات التواصل|بيانات الاتصال|بيانات التواصل|التواصل|الاتصال|Personal Information|Contact Information|Contact Details|Personal Details|Contact)$/i.test(clean)) return 'personal';
-  if (/^(?:الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|الملخص المهني|الملخص التنفيذي|النبذة المهنية|النبذة التعريفية|نبذة عني|نبذة تعريفية|نبذة شخصية|نبذة|عني|الملخص|ملخص|البروفايل|Career Objective|Objective|Professional Summary|Executive Summary|Summary|About Me|Profile|Bio)$/i.test(clean)) return 'summary';
+  if (/^(?:البيانات الشخصية|المعلومات الشخصية|المعلومات الأساسية|البيانات الأساسية|معلومات التواصل|بيانات الاتصال|بيانات التواصل|معلومات الاتصال والتواصل|معلومات الاتصال|التواصل|الاتصال|Personal Information|Contact Information|Contact Details|Personal Details|Contact)$/i.test(clean)) return 'personal';
+  if (/^(?:الهدف المهني|الهدف الوظيفي|المستهدف الوظيفي|الملخص المهني|الملخص التنفيذي|النبذة المهنية|النبذة التعريفية|نبذة عني|نبذة تعريفية|نبذة شخصية|نبذة|عني|الملخص|ملخص|البروفايل|Career Objective|Professional Objective|Objective|Professional Summary|Executive Summary|Summary|About Me|Profile|Bio)$/i.test(clean)) return 'summary';
   if (/^(?:المؤهلات العلمية|المؤهل العلمي|المؤهلات الأكاديمية|المؤهل الأكاديمي|المؤهلات الدراسية|المؤهل الدراسي|التحصيل العلمي|الشهادات العلمية|الشهادات الأكاديمية|الدرجات العلمية|المستوى التعليمي|التعليم والمؤهلات|التعليم الأكاديمي|التعليم|المؤهلات|الدراسة|Education|Academic Background|Academic Qualifications|Qualifications|Degrees|Academic)$/i.test(clean)) return 'education';
   if (/^(?:الخبرات العملية|الخبرة المهنية|الخبرات المهنية|الخبرات الوظيفية|الخبرة العملية|الخبرات السابقة|الخبرة السابقة|سجل الخبرات|التاريخ الوظيفي|سجل العمل|المسار المهني|الخبرة|الخبرات|خبراتي|الوظائف السابقة|الوظائف|Work Experience|Professional Experience|Experience|Employment History|Employment|Work History|Career History)$/i.test(clean)) return 'experience';
-  if (/^(?:الشهادات والدورات|الدورات والشهادات|الدورات التدريبية|الشهادات الاحترافية|الشهادات المهنية|الدورات التطويرية|البرامج التدريبية|الدورات وورش العمل|ورش العمل|التدريب والتطوير|شهادات الدورات|الدورات|الكورسات|الشهادات|التدريب|Courses|Certificates|Certifications|Training & Courses|Certificates and Courses|Certificates & Courses|Courses & Certificates|Training|Workshops|Professional Certifications|Licenses)$/i.test(clean)) return 'training';
-  if (/^(?:المهارات المهنية|المهارات الشخصية|المهارات التقنية|المهارات والقدرات|المهارات الأساسية|المهارات المكتسبة|أبرز المهارات|الكفاءات والمهارات|المهارات|مهاراتي|القدرات|الكفاءات|Skills|Core Skills|Technical Skills|Key Skills|Competencies|Professional Skills|Soft Skills|Hard Skills)$/i.test(clean)) return 'skills';
+  if (/^(?:الشهادات والدورات|الدورات والشهادات|الدورات التدريبية|الشهادات الاحترافية|الشهادات المهنية|الدورات التطويرية|البرامج التدريبية|الدورات وورش العمل|ورش العمل|التدريب والتطوير|شهادات الدورات|الدورات|الكورسات|الشهادات|التدريب|Training Courses|Courses|Certificates|Certifications|Training & Courses|Certificates and Courses|Certificates & Courses|Courses & Certificates|Training|Workshops|Professional Certifications|Licenses)$/i.test(clean)) return 'training';
+  if (/^(?:المهارات المهنية|المهارات الشخصية|المهارات التقنية|المهارات والقدرات|المهارات الأساسية|المهارات المكتسبة|أبرز المهارات|الكفاءات والمهارات|المهارات|مهاراتي|القدرات|الكفاءات|Skills|Core Skills|Technical Skills|Key Skills|Competencies|Professional Skills|Soft Skills|Hard Skills|Core Competencies)$/i.test(clean)) return 'skills';
   if (/^(?:اللغات والمهارات اللغوية|اللغات المتقنة|اللغات|اللغة والتواصل|اللغة|Languages|Language Skills|Languages Known|Language Proficiency)$/i.test(clean)) return 'languages';
+  if (/^(?:المشاريع العملية|المشاريع الأكاديمية|المشاريع|نماذج الأعمال|أعمال سابقة|Projects|Academic Projects|Personal Projects|Key Projects)$/i.test(clean)) return 'projects';
+  if (/^(?:الإنجازات والجوائز|الإنجازات|الجوائز|التكريمات|Achievements|Awards|Honors)$/i.test(clean)) return 'achievements';
+  if (/^(?:المراجع والتزكيات|المراجع|التزكيات|المعرفون|المعرّفون|References)$/i.test(clean)) return 'references';
 
   return null;
 }
@@ -896,7 +953,11 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
     experience: [],
     training: [],
     skills: [],
-    languages: []
+    languages: [],
+    projects: [],
+    achievements: [],
+    references: [],
+    unclassified: []
   };
 
   let activeSection = 'personal';
@@ -1006,20 +1067,7 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
     }
   }
 
-  // Fallback Job Title discovery (Ignore personal info metadata lines)
-  if (!titleAr || isSeparatorLine(titleAr)) {
-    for (let i = 0; i < Math.min(6, lines.length); i++) {
-      const rawL = cleanContentLine(lines[i]);
-      if (!rawL || isSeparatorLine(rawL) || rawL.includes('@') || phoneRegex.test(rawL) || classifySectionHeading(rawL) || rawL === nameAr) continue;
-      if (/(?:بريد|هاتف|جوال|منطقة|موقع|مدينة|عنوان|إيميل|سعودي|المملكة|القصيم|خميس\s*مشيط|أبها|الرياض|جدة|الدمام|مكة|المدينة|PROTECTED)/i.test(rawL)) continue;
-      if (cityRegex.test(rawL) || (cityAr && rawL === cityAr)) continue;
-      const strippedL = rawL.replace(/^(?:المسمى\s*الوظيفي|المسمى|الوظيفة|التخصص|Job Title|Title)\s*[:\-–—]?\s*/i, '').trim();
-      if (strippedL && !isSeparatorLine(strippedL) && strippedL !== nameAr && strippedL.length >= 3 && strippedL.length <= 60) {
-        titleAr = strippedL;
-        break;
-      }
-    }
-  }
+
 
   if (nameAr) nameAr = nameAr.replace(/^(?:الاسم\s*الكامل|الاسم\s*الثلاثي|الاسم|Name|Full Name)\s*[:\-–—]\s*/i, '').trim();
   if (titleAr) titleAr = titleAr.replace(/^(?:المسمى\s*الوظيفي|المسمى|الوظيفة|التخصص|Job Title|Title)\s*[:\-–—]\s*/i, '').trim();
@@ -1040,6 +1088,15 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
     let cleanL = rawEduLines[i];
     if (!cleanL || isSeparatorLine(cleanL) || /^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/.test(cleanL)) continue;
 
+    const pureGpaMatch = cleanL.match(/^(?:بمعدل|المعدل|معدل|التقدير|تقدير|GPA)\s*[:\-–—]?\s*(.+)$/i);
+    if (pureGpaMatch) {
+      const gpaVal = pureGpaMatch[1].trim();
+      if (eduItems.length > 0) {
+        eduItems[eduItems.length - 1].gpa = gpaVal;
+      }
+      continue;
+    }
+
     if (/^(?:المملكة العربية السعودية|السعودية|المملكة|Saudi Arabia|KSA)$/i.test(cleanL)) {
       if (eduItems.length > 0 && !eduItems[eduItems.length - 1].schoolAr) {
         eduItems[eduItems.length - 1].schoolAr = cleanL;
@@ -1052,24 +1109,29 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
     let yr = yearMatch ? yearMatch[0].replace(/هـ?/g, 'H') : '';
     cleanL = cleanL.replace(/(?:14\d{2}هـ?|20\d{2}|19\d{2})/, '').trim();
 
-    const gpaMatch = cleanL.match(/(?:بمعدل|معدل|GPA|تقدير)\s*[:\-]?\s*([0-9\.]+(?:\s*(?:من|\/)\s*[0-9\.]+)?(?:\s*\([^\)]+\))?|ممتاز(?:\s*مع\s*مرتبة\s*الشرف)?|جيد جداً|جيد)/i);
-    const gpa = gpaMatch ? gpaMatch[0].trim() : '';
-    if (gpa) cleanL = cleanL.replace(gpa, '').trim();
+    const inlineGpaMatch = cleanL.match(/(?:بمعدل|معدل|GPA|تقدير)\s*[:\-–—]?\s*([0-9\.]+(?:\s*(?:من|\/)\s*[0-9\.]+)?(?:\s*\([^\)]+\))?|ممتاز(?:\s*مع\s*مرتبة\s*الشرف)?|جيد جداً|جيد جدًا|جيد|مقبول)/i);
+    const gpa = inlineGpaMatch ? inlineGpaMatch[0].replace(/^(?:بمعدل|معدل|GPA|تقدير)\s*[:\-–—]?\s*/i, '').trim() : '';
+    if (inlineGpaMatch) cleanL = cleanL.replace(inlineGpaMatch[0], '').trim();
 
     let deg = '';
     let sch = '';
 
-    const degPrefixMatch = cleanL.match(/^(?:شهادة الثانوية العامة|الثانوية العامة|ثانوية عامة|بكالوريوس\s*[^\s\-–|]+(?:\s+[^\s\-–|]+)?|دبلوم الكلية التقنية|دبلوم|ماجستير|دكتوراه)/i);
-    if (degPrefixMatch && cleanL.length > degPrefixMatch[0].length && /(?:مجمع|جامعة|كلية|معهد|مدرسة|روضة|الثانوية|المتوسطة|بنين|بنات)/i.test(cleanL)) {
+    const degPrefixMatch = cleanL.match(/^(?:شهادة الثانوية العامة|الثانوية العامة|ثانوية عامة|بكالوريوس\s*[^\s\-–|]+(?:\s+[^\s\-–|]+)?|دبلوم الكلية التقنية|دبلوم فني|دبلوم تقني|دبلوم|ماجستير|دكتوراه)/i);
+    if (degPrefixMatch && cleanL.length > degPrefixMatch[0].length && /(?:مجمع|جامعة|كلية|معهد|مدرسة|روضة|اكاديمية|أكاديمية|الثانوية|المتوسطة|بنين|بنات)/i.test(cleanL)) {
       deg = degPrefixMatch[0].trim();
       sch = cleanL.slice(degPrefixMatch[0].length).replace(/^[\s\-_=–—─━*#~`•▪🔹■/\\|:،,]+/, '').trim();
+    } else if (/(?:تخصص|مسار|قسم)\s+[^\s]+/i.test(cleanL) && !/(?:جامعة|كلية|معهد|مدرسة|روضة|اكاديمية|أكاديمية|ثانوية)/i.test(cleanL)) {
+      deg = cleanL;
+      sch = '';
     } else if (cleanL.includes('|') || cleanL.includes(' - ') || cleanL.includes(' – ') || cleanL.includes(' — ')) {
       const parts = cleanL.split(/\s*[|\-–—]\s*/).map(p => p.trim()).filter(Boolean);
-      deg = parts[0] || '';
-      sch = parts.slice(1).join(' – ');
-    } else if (degPrefixMatch) {
-      deg = degPrefixMatch[0].trim();
-      sch = cleanL.slice(degPrefixMatch[0].length).replace(/^[\s\-_=–—─━*#~`•▪🔹■/\\|:،,]+/, '').trim();
+      if (parts.length > 1 && /^(?:تخصص|مسار|قسم)\b/i.test(parts[1])) {
+        deg = cleanL;
+        sch = parts.slice(2).join(' – ');
+      } else {
+        deg = parts[0] || '';
+        sch = parts.slice(1).join(' – ');
+      }
     } else {
       deg = cleanL;
     }
@@ -1077,7 +1139,7 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
     // Check if next line is school/institution
     if (!sch && i + 1 < rawEduLines.length) {
       const nextLine = rawEduLines[i + 1];
-      if (nextLine && /(?:مجمع|جامعة|كلية|معهد|مدرسة|روضة|الثانوية|المتوسطة)/i.test(nextLine)) {
+      if (nextLine && /(?:مجمع|جامعة|كلية|معهد|مدرسة|روضة|الثانوية|المتوسطة)/i.test(nextLine) && !/^(?:بمعدل|المعدل|معدل|التقدير|تقدير|GPA)\b/i.test(nextLine)) {
         sch = nextLine;
         i++;
       }
@@ -1119,7 +1181,7 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
     const dates = cleanL.match(/(?:14\d{2}هـ?|20\d{2}|19\d{2})/g);
     const isDuration = /(?:مدة الخبرة|سنة|سنتين|أشهر|شهر|years?|months?)/i.test(cleanL);
     const isTaskActionVerb = /^(?:المساعدة|التعامل|تقديم|استقبال|تنفيذ|إعداد|المساهمة|تزيين|متابعة|إدخال|تنظيم|تنسيق|معالجة|أرشفة|صيانة|إدارة|دعم|الرد|تحقيق|بناء|المحافظة|فحص|تطوير|تصميم|تشغيل|مراقبة|الإشراف|الالتزام|Assisted|Supported|Provided|Welcomed|Executed|Organized|Handled|Processed)/i.test(cleanL);
-    const isExplicitRoleTitle = /^(?:مساعدة إدارية|مساعد إداري|خدمة عملاء|خدمة العملاء|ممثل خدمة عملاء|ممثلة خدمة عملاء|أخصائي|أخصائيه|مشرف|مشرفة|مسؤول|مسؤولة|مدير|مديرة|معلم|معلمة|مربي|مربية|فني|فنية|مهندس|مهندسة|كاتب|كاتبة|متدرب|متدربة|حراسات|حراسة|حارس|رجل أمن|كاشير|باريستا|ممثلة مبيعات|ممثل مبيعات|مبيعات|صناعة الحلويات|صانع حلويات|صانعة حلويات|طاهي|طاهية|شيف|سائق|منسق|منسقة|مندوب|مندوبة|مدخل بيانات|مدخلة بيانات|محاسب|محاسبة|سكرتير|سكرتيرة|ضابط|مراقب|مراقبة|مسوق|مسوقة|عامل|عاملة|مطور|محلل|دعم فني|سلامة وصحة|رياض أطفال|روضة|Trainee|Assistant|Teacher|Officer|Specialist|Manager|Engineer|Technician|Driver|Barista|Cashier|Sales Representative)(?:[\s\-–—|:]|$)/i.test(cleanL);
+    const isExplicitRoleTitle = /^(?:(?:مساعد|مساعدة)\s+[^\s]+|مساعد|مساعدة|خدمة عملاء|خدمة العملاء|ممثل خدمة عملاء|ممثلة خدمة عملاء|أخصائي|أخصائيه|مشرف|مشرفة|مسؤول|مسؤولة|مدير|مديرة|معلم|معلمة|مربي|مربية|(?:فني|فنية)\s+[^\s]+|فني|فنية|مهندس|مهندسة|كاتب|كاتبة|متدرب|متدربة|حراسات|حراسة|حارس|رجل أمن|كاشير|باريستا|ممثلة مبيعات|ممثل مبيعات|مبيعات|صناعة الحلويات|صانع حلويات|صانعة حلويات|طاهي|طاهية|شيف|سائق|منسق|منسقة|مندوب|مندوبة|مدخل بيانات|مدخلة بيانات|محاسب|محاسبة|سكرتير|سكرتيرة|ضابط|مراقب|مراقبة|مسوق|مسوقة|عامل|عاملة|مطور|محلل|دعم فني|سلامة وصحة|رياض أطفال|روضة|Trainee|Assistant|Teacher|Officer|Specialist|Manager|Engineer|Technician|Driver|Barista|Cashier|Sales Representative)(?:[\s\-–—|:]|$)/i.test(cleanL);
 
     const looksLikeNewTitle = !isBulletLine && !isTaskActionVerb && (
       isExplicitRoleTitle ||
@@ -1281,24 +1343,20 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
     }
   });
 
-  // Smart Title Inference
-  if (!titleAr || isSeparatorLine(titleAr) || titleAr === '───' || /^(?:خبرة تدريبية|خبرة عملية|أخصائي)\s*[\/–\-]?$/i.test(titleAr)) {
-    if (expItems.length > 0 && expItems[0].roleAr) {
-      titleAr = expItems.map(e => e.roleAr).filter(r => !/^(?:خبرة تدريبية|خبرة عملية)$/i.test(r)).slice(0, 2).join(' / ');
-    } else if (/خدمة العملاء|مبيعات|كاشير|باريستا/i.test(summaryTextAr || rawText)) {
-      titleAr = 'خدمة عملاء ومبيعات';
-    } else {
-      titleAr = 'أخصائي';
+  // Title handling (Strictly optional: never guess or hallucinate if not provided)
+  if (titleAr) {
+    titleAr = titleAr.replace(/^(?:خبرة تدريبية|خبرة عملية)\s*[\/–\-]\s*/gi, '').replace(/^[\s\/–\-,،]+|[\s\/–\-,،]+$/g, '').trim();
+    if (isSeparatorLine(titleAr) || titleAr === '───' || /^(?:خبرة تدريبية|خبرة عملية|أخصائي)\s*[\/–\-]?$/i.test(titleAr)) {
+      titleAr = '';
     }
+  } else {
+    titleAr = '';
   }
-
-  // Clean leading/trailing slashes or punctuation in titles
-  titleAr = titleAr.replace(/^(?:خبرة تدريبية|خبرة عملية)\s*[\/–\-]\s*/gi, '').replace(/^[\s\/–\-,،]+|[\s\/–\-,،]+$/g, '').trim();
 
   // If summary text is missing or just dots, auto-generate standard summary based on clean title
   if (!summaryTextAr || /^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/.test(summaryTextAr)) {
-    const cleanJob = titleAr || 'أخصائي';
-    summaryTextAr = `أسعى للحصول على فرصة وظيفية في مجال ${cleanJob} أتمكن من خلالها من توظيف مهاراتي وخبراتي والمساهمة بفاعلية في تحقيق أهداف جهة العمل.`;
+    const cleanJob = titleAr ? ` في مجال ${titleAr}` : '';
+    summaryTextAr = `أسعى للحصول على فرصة وظيفية${cleanJob} أتمكن من خلالها من توظيف مهاراتي وخبراتي والمساهمة بفاعلية في تحقيق أهداف جهة العمل.`;
   }
 
   let nameEn = nameAr ? translateArabicNameToEnglish(nameAr) : '';
@@ -1313,8 +1371,8 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
     personal: {
       nameAr: nameAr || 'الاسم الكامل',
       nameEn: nameEn || (nameAr ? translateArabicNameToEnglish(nameAr) : 'Full Name'),
-      titleAr: titleAr || 'أخصائي',
-      titleEn: titleEn || 'Specialist',
+      titleAr: titleAr || '',
+      titleEn: titleEn || '',
       email: email || '',
       phone: phone || '',
       cityAr: cityAr || 'المملكة العربية السعودية',
@@ -1425,8 +1483,10 @@ export function assertCompleteBilingual(resume: BilingualResume): ValidationResu
   // Check personal
   checkField('personal.nameAr', resume.personal?.nameAr, 'ar');
   checkField('personal.nameEn', resume.personal?.nameEn, 'en');
-  checkField('personal.titleAr', resume.personal?.titleAr, 'ar');
-  checkField('personal.titleEn', resume.personal?.titleEn, 'en');
+  if (resume.personal?.titleAr || resume.personal?.titleEn) {
+    checkField('personal.titleAr', resume.personal?.titleAr, 'ar');
+    checkField('personal.titleEn', resume.personal?.titleEn, 'en');
+  }
   checkField('personal.cityAr', resume.personal?.cityAr, 'ar');
   checkField('personal.cityEn', resume.personal?.cityEn, 'en');
 

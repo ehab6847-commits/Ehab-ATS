@@ -737,27 +737,43 @@ function renderTemplate(templateId, data, cust, language) {
     const p = data.personal || {};
     const eduSection = (data.sections || []).find(s => s.type === 'education');
     const firstEdu = eduSection?.items?.[0] || {};
-    const gradYear = firstEdu.year || (lang === 'en' ? '2024' : '١٤٤٥هـ');
-    const degreeTitle = (lang === 'en' ? (firstEdu.degreeEn || firstEdu.degreeAr) : (firstEdu.degreeAr || firstEdu.degreeEn)) || (lang === 'en' ? "Bachelor's Degree" : 'درجة البكالوريوس');
-    const university = (lang === 'en' ? (firstEdu.schoolEn || firstEdu.schoolAr) : (firstEdu.schoolAr || firstEdu.schoolEn)) || (lang === 'en' ? 'University' : 'الجامعة');
-    const targetJob = (lang === 'en' ? (p.titleEn || p.titleAr) : (p.titleAr || p.titleEn)) || (lang === 'en' ? 'Professional Specialist' : 'التخصص المستهدف');
+    const gradYear = firstEdu.year || '';
+    const degreeTitle = (lang === 'en' ? (firstEdu.degreeEn || firstEdu.degreeAr) : (firstEdu.degreeAr || firstEdu.degreeEn)) || '';
+    const university = (lang === 'en' ? (firstEdu.schoolEn || firstEdu.schoolAr) : (firstEdu.schoolAr || firstEdu.schoolEn)) || '';
+    const targetJob = (lang === 'en' ? (p.titleEn || p.titleAr) : (p.titleAr || p.titleEn)) || '';
 
-    const topMetricsHtml = `
-      <div class="cv-top-metrics-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 18px;">
+    const metricBoxes = [];
+    if (gradYear) {
+      metricBoxes.push(`
         <div class="cv-metric-box" style="background:rgba(241,245,249,0.85);border:1.5px solid #cbd5e1;border-radius:8px;padding:8px 12px;border-top:3px solid var(--cv-accent,#0284c7);">
           <div class="cv-metric-title" style="font-size:0.75em;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;">${lang === 'en' ? 'GRADUATION YEAR' : 'سنة التخرج'}</div>
           <div class="cv-metric-val" style="font-size:0.95em;font-weight:700;color:#0f172a;margin-top:3px;">${tplEsc(gradYear)}</div>
         </div>
+      `);
+    }
+    if (degreeTitle || university) {
+      const combined = degreeTitle && university ? `${tplEsc(degreeTitle)} — ${tplEsc(university)}` : tplEsc(degreeTitle || university);
+      metricBoxes.push(`
         <div class="cv-metric-box" style="background:rgba(241,245,249,0.85);border:1.5px solid #cbd5e1;border-radius:8px;padding:8px 12px;border-top:3px solid var(--cv-accent,#0284c7);">
-          <div class="cv-metric-title" style="font-size:0.75em;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;">${lang === 'en' ? 'UNIVERSITY & DEGREE' : 'الجامعة والشهادة'}</div>
-          <div class="cv-metric-val" style="font-size:0.9em;font-weight:700;color:#0f172a;margin-top:3px;">${tplEsc(degreeTitle)}${university ? ' — ' + tplEsc(university) : ''}</div>
+          <div class="cv-metric-title" style="font-size:0.75em;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;">${lang === 'en' ? 'DEGREE & INSTITUTION' : 'المؤهل والجهة'}</div>
+          <div class="cv-metric-val" style="font-size:0.9em;font-weight:700;color:#0f172a;margin-top:3px;">${combined}</div>
         </div>
+      `);
+    }
+    if (targetJob) {
+      metricBoxes.push(`
         <div class="cv-metric-box" style="background:rgba(241,245,249,0.85);border:1.5px solid #cbd5e1;border-radius:8px;padding:8px 12px;border-top:3px solid var(--cv-accent,#0284c7);">
           <div class="cv-metric-title" style="font-size:0.75em;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;">${lang === 'en' ? 'TARGET SPECIALTY' : 'المسمى المستهدف'}</div>
           <div class="cv-metric-val" style="font-size:0.9em;font-weight:700;color:#0f172a;margin-top:3px;">${tplEsc(targetJob)}</div>
         </div>
+      `);
+    }
+
+    const topMetricsHtml = metricBoxes.length > 0 ? `
+      <div class="cv-top-metrics-grid" style="display:grid;grid-template-columns:repeat(${metricBoxes.length},1fr);gap:12px;margin:14px 0 18px;">
+        ${metricBoxes.join('')}
       </div>
-    `;
+    ` : '';
 
     const secCards = sections.map(s => `
       <section class="cv-section cv-section-tinted" style="background:rgba(248,250,252,0.8);border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;margin-bottom:14px;">
