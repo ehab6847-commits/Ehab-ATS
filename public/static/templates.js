@@ -1321,8 +1321,8 @@ function renderTemplate(templateId, data, cust, language) {
     const name = v(nr, 'ar', 'en') || 'الاسم الكامل';
     const jobTitle = v(tr, 'ar', 'en') || '';
     const phoneRaw = String(p.phone || '').replace(/\s+/g, '');
-    const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#000;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('phone', '#000', '11px')}<span>${tplEsc(p.phone)}</span></a>` : '';
-    const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#000;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('email', '#000', '11px')}<span>${tplEsc(p.email)}</span></a>` : '';
+    const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#000;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('phone', '#000', '11px')}<span dir="ltr" style="direction:ltr;unicode-bidi:embed;">${tplEsc(p.phone)}</span></a>` : '';
+    const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#000;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('email', '#000', '11px')}<span dir="ltr">${tplEsc(p.email)}</span></a>` : '';
     const city = v(p, 'cityAr', 'cityEn') || v(p, 'city', 'city') || '';
     const cityHtml = city ? `<span style="display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('location', '#000', '11px')}<span>${tplEsc(city)}</span></span>` : '';
     const websiteHtml = p.website ? `<span style="display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('website', '#000', '11px')}<span>${tplEsc(p.website)}</span></span>` : '';
@@ -1362,14 +1362,14 @@ function renderTemplate(templateId, data, cust, language) {
           const dRange = dateRange(it, lang);
           const desc = v(it, 'descAr', 'descEn');
           return `
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:16px;">
-              <div style="width:65%;font-size:11.5px;line-height:1.55;color:#111827;font-weight:600;">
-                ${desc ? renderBulletList(desc) : ''}
-              </div>
-              <div style="width:33%;text-align:${dir === 'rtl' ? 'right' : 'left'};">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:16px;direction:${dir};">
+              <div style="width:35%;text-align:${dir === 'rtl' ? 'right' : 'left'};flex-shrink:0;">
                 <div style="font-weight:900;font-size:13px;color:#000;">${tplEsc(role)}</div>
                 ${org ? `<div style="font-weight:700;font-size:11.5px;color:#1e293b;margin-top:1px;">${tplEsc(org)}</div>` : ''}
                 ${dRange ? `<div style="font-weight:700;font-size:11px;color:#334155;margin-top:2px;">${dRange}</div>` : ''}
+              </div>
+              <div style="width:63%;font-size:11.5px;line-height:1.55;color:#111827;font-weight:600;text-align:${dir === 'rtl' ? 'right' : 'left'};">
+                ${desc ? renderBulletList(desc) : ''}
               </div>
             </div>
           `;
@@ -1390,12 +1390,12 @@ function renderTemplate(templateId, data, cust, language) {
             eduGpa = it.gpaAr || it.gpa || '';
           }
           return `
-            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;">
-              <div style="font-size:11px;font-weight:700;color:#334155;">${yr}</div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;direction:${dir};">
               <div style="text-align:${dir === 'rtl' ? 'right' : 'left'};">
                 <div style="font-weight:900;font-size:13px;color:#000;">${tplEsc(deg)}</div>
                 ${(sch || eduGpa) ? `<div style="font-weight:700;font-size:11.5px;color:#1e293b;margin-top:1px;">${tplEsc(sch)}${eduGpa ? (sch ? ' · ' : '') + tplEsc(eduGpa) : ''}</div>` : ''}
               </div>
+              ${yr ? `<div style="font-size:11px;font-weight:700;color:#334155;flex-shrink:0;">${yr}</div>` : ''}
             </div>
           `;
         }).join('');
@@ -1419,9 +1419,9 @@ function renderTemplate(templateId, data, cust, language) {
 
       return `
         <div class="cv-framed-section-box" style="border:2px solid #000000;border-top:none;padding:12px 18px;background:transparent;box-sizing:border-box;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;direction:${dir};">
-            <i class="fas ${icon}" style="font-size:18px;color:#000;"></i>
-            <div style="font-weight:900;font-size:15px;color:#000;">${tplEsc(title)}</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;direction:${dir};text-align:${dir === 'rtl' ? 'right' : 'left'};">
+            <i class="fas ${icon}" style="font-size:16px;color:#000;flex-shrink:0;"></i>
+            <span style="font-weight:900;font-size:15px;color:#000;letter-spacing:normal;">${tplEsc(title)}</span>
           </div>
           ${bodyHtml}
         </div>
@@ -1431,18 +1431,19 @@ function renderTemplate(templateId, data, cust, language) {
     return `
       <div class="${cls} cv-canva-framed-beige-page" data-pdf-root="true" dir="${dir}" style="${vars.join(';')};background:#f6ede4!important;color:#000;padding:var(--cv-margin, 20px 24px);">
         <!-- Top Header Box -->
-        <div style="border:2px solid #000000;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;background:transparent;box-sizing:border-box;">
-          <!-- Left: 2x2 Contact Info Grid -->
-          <div style="display:grid;grid-template-columns:repeat(2,auto);gap:4px 16px;font-size:calc(var(--cv-fs, 12px) * 0.9);font-weight:700;color:#000;direction:ltr;text-align:left;">
+        <div style="border:2px solid #000000;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;background:transparent;box-sizing:border-box;direction:${dir};">
+          <!-- Candidate Name + Title (On the Right in RTL, Left in LTR) -->
+          <div style="text-align:${dir === 'rtl' ? 'right' : 'left'};">
+            <h1 class="cv-name" style="font-size:calc(var(--cv-fs, 12px) * 2.2);font-weight:900;color:#000;margin:0 0 2px;letter-spacing:normal;line-height:1.2;">${tplEsc(name)}</h1>
+            ${jobTitle ? `<div class="cv-jobtitle" style="font-size:calc(var(--cv-fs, 12px) * 1.15);font-weight:800;color:#000;margin-top:2px;">${tplEsc(jobTitle)}</div>` : ''}
+          </div>
+
+          <!-- Contact Information Grid (On the Left in RTL, Right in LTR) -->
+          <div style="display:grid;grid-template-columns:repeat(2,auto);gap:4px 16px;font-size:calc(var(--cv-fs, 12px) * 0.9);font-weight:700;color:#000;direction:${dir};text-align:${dir === 'rtl' ? 'right' : 'left'};">
             <div>${phoneLink}</div>
             <div>${emailLink}</div>
-            <div>${websiteHtml || (cityHtml ? cityHtml : '')}</div>
-            <div>${cityHtml && websiteHtml ? cityHtml : ''}</div>
-          </div>
-          <!-- Right: Candidate Name + Title -->
-          <div style="text-align:${dir === 'rtl' ? 'right' : 'left'};">
-            <h1 class="cv-name" style="font-size:calc(var(--cv-fs, 12px) * 2.2);font-weight:900;color:#000;margin:0 0 2px;letter-spacing:normal;">${tplEsc(name)}</h1>
-            ${jobTitle ? `<div class="cv-jobtitle" style="font-size:calc(var(--cv-fs, 12px) * 1.15);font-weight:800;color:#000;">${tplEsc(jobTitle)}</div>` : ''}
+            <div>${cityHtml || ''}</div>
+            <div>${websiteHtml || ''}</div>
           </div>
         </div>
 
