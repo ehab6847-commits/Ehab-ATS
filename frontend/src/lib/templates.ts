@@ -11,6 +11,7 @@ export interface TemplateInfo {
 }
 
 export const TEMPLATES: TemplateInfo[] = [
+  { id: 'classic_ruled', nameAr: 'مسطر كلاسيكي احترافي ⭐', nameEn: 'Classic Ruled ATS', category: 'ats', badge: 'ATS VIP' },
   { id: 'ats1', nameAr: 'ATS كلاسيكي قياسي', nameEn: 'ATS Classic Clean', category: 'ats', badge: 'ATS 100%' },
   { id: 'ats2', nameAr: 'ATS بخطوط أفقية ناعمة', nameEn: 'ATS Modern Minimal', category: 'ats', badge: 'ATS 99%' },
   { id: 'ats3', nameAr: 'ATS عمودين جانبي', nameEn: 'ATS Split Sidebar', category: 'ats', badge: 'ATS 98%' },

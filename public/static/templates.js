@@ -10,6 +10,7 @@ const TEMPLATE_DEFS = {
   canva_spine_navy:    { name: 'كانفا تايم لاين كحلي مع الشريط الجانبي ⭐', nameEn: 'Canva Timeline Navy Spine', group: 'canva', layout: 'canva_spine', header: 'spine_top', color: '#162c46', accent: '#0284c7', line: '2px solid #162c46' },
   canva_spine_emerald: { name: 'كانفا تايم لاين زمردي جانبي 💎', nameEn: 'Canva Timeline Emerald Spine', group: 'canva', layout: 'canva_spine', header: 'spine_top', color: '#064e3b', accent: '#10b981', line: '2px solid #064e3b' },
 
+  classic_ruled: { name: 'مسطر كلاسيكي احترافي ⭐ (ATS)', nameEn: 'Classic Ruled ATS', group: 'bw', layout: 'classic_ruled', header: 'ruled_split', color: '#000000', accent: '#000000', line: '2px solid #000000', ats: true },
   ats_merged_bilingual:{ name: 'سيرة مدمج وفق نظام ATS ⚡', nameEn: 'ATS Merged Bilingual Pro', group: 'ats', layout: 'ats_merged_bilingual', header: 'center', color: '#000000', accent: '#0f172a', line: '1.5px solid #000000', ats: true },
   ats_tinted_cards:{ name: 'البطاقات المظللة الحديث ⭐', nameEn: 'Modern Tinted Cards ATS', group: 'ats', layout: 'tinted_cards', header: 'tinted_top', color: '#0f172a', accent: '#0284c7', line: '2px solid #0284c7', ats: true },
   formal_pro:    { name: 'رسمي احترافي ⭐', nameEn: 'Professional Formal', group: 'bw', layout: 'formal_pro', header: 'formal_center', color: '#000000', accent: '#1e293b', line: '1.5px solid #000000', ats: true },
@@ -817,6 +818,230 @@ function renderTemplate(templateId, data, cust, language) {
 
   const cls = `cv-page cv-template-${templateId}${tpl.layout === 'formal_pro' ? ' cv-formal-pro' : ''}${tpl.layout === 'tinted_cards' ? ' cv-tinted-cards' : ''}${tpl.serif ? ' cv-serif' : ''}${tpl.ats ? ' cv-ats' : ''}`;
   const styleAttr = `style="${vars.join(';')}"`;
+
+  // Classic Ruled ATS Layout (Matching User Mockup with End-to-End Section Extension Rules & Contact Icons)
+  if (tpl.layout === 'classic_ruled' || templateId === 'classic_ruled') {
+    const p = data.personal || {};
+    const nr = resolveName(p);
+    const tr = resolveTitle(p);
+    const name = lang === 'en' ? (nr.en || nr.ar) : (nr.ar || nr.en);
+    const jt = lang === 'en' ? (tr.en || tr.ar) : (tr.ar || tr.en);
+    const jtHtml = jt ? `<div class="cv-jobtitle" style="font-size:1.1em;font-weight:700;color:#334155;margin-top:2px;">${tplEsc(jt)}</div>` : '';
+    const nameSub = (lang === 'bilingual' && nr.en && nr.ar && nr.ar !== nr.en)
+      ? `<div style="font-size:0.92em;font-weight:600;color:#475569;margin-top:2px;" dir="ltr">${tplEsc(nr.en)}</div>`
+      : '';
+
+    // Contact Items with SVG Icons and Active Clickable Links
+    const contactBits = [];
+    const cleanPhone = String(p.phone || '').replace(/\s+/g, '');
+    if (p.phone) {
+      contactBits.push(`
+        <div class="cv-ruled-contact-row" style="display:flex;align-items:center;gap:7px;justify-content:${dir === 'rtl' ? 'flex-start' : 'flex-end'};">
+          <span>${getSvgIcon('phone', '#000000', '12px')}</span>
+          <a href="tel:${tplEsc(cleanPhone)}" dir="ltr" class="cv-link" style="color:#000000;text-decoration:none;font-weight:700;">${tplEsc(p.phone)}</a>
+        </div>
+      `);
+    }
+    if (p.email) {
+      contactBits.push(`
+        <div class="cv-ruled-contact-row" style="display:flex;align-items:center;gap:7px;justify-content:${dir === 'rtl' ? 'flex-start' : 'flex-end'};">
+          <span>${getSvgIcon('email', '#2563eb', '12px')}</span>
+          <a href="mailto:${tplEsc(p.email)}" target="_blank" rel="noopener" class="cv-link" style="color:#2563eb;text-decoration:none;font-weight:700;">${tplEsc(p.email)}</a>
+        </div>
+      `);
+    }
+    const city = lang === 'en' ? (p.cityEn || (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(p.cityAr || p.city) : '') || p.city) : (p.cityAr || p.city || p.cityEn);
+    if (city) {
+      contactBits.push(`
+        <div class="cv-ruled-contact-row" style="display:flex;align-items:center;gap:7px;justify-content:${dir === 'rtl' ? 'flex-start' : 'flex-end'};">
+          <span>${getSvgIcon('location', '#000000', '12px')}</span>
+          <span>${tplEsc(city)}</span>
+        </div>
+      `);
+    }
+    if (p.linkedin) {
+      let lkUrl = p.linkedin.trim();
+      if (!lkUrl.startsWith('http://') && !lkUrl.startsWith('https://')) {
+        lkUrl = 'https://' + (lkUrl.startsWith('linkedin.com') ? '' : 'linkedin.com/in/') + lkUrl.replace(/^@/, '');
+      }
+      contactBits.push(`
+        <div class="cv-ruled-contact-row" style="display:flex;align-items:center;gap:7px;justify-content:${dir === 'rtl' ? 'flex-start' : 'flex-end'};">
+          <span>${getSvgIcon('linkedin', '#0a66c2', '12px')}</span>
+          <a href="${tplEsc(lkUrl)}" target="_blank" rel="noopener" dir="ltr" class="cv-link" style="color:#0a66c2;text-decoration:none;font-weight:700;">${tplEsc(p.linkedin)}</a>
+        </div>
+      `);
+    }
+    if (p.website) {
+      let webUrl = p.website.trim();
+      if (!webUrl.startsWith('http://') && !webUrl.startsWith('https://')) webUrl = 'https://' + webUrl;
+      contactBits.push(`
+        <div class="cv-ruled-contact-row" style="display:flex;align-items:center;gap:7px;justify-content:${dir === 'rtl' ? 'flex-start' : 'flex-end'};">
+          <span>${getSvgIcon('website', '#0284c7', '12px')}</span>
+          <a href="${tplEsc(webUrl)}" target="_blank" rel="noopener" dir="ltr" class="cv-link" style="color:#0284c7;text-decoration:none;font-weight:700;">${tplEsc(p.website)}</a>
+        </div>
+      `);
+    }
+
+    const headerHtml = `
+      <header class="cv-ruled-header" style="display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:12px;margin-bottom:16px;border-bottom:2px solid #000000;direction:${dir};">
+        <div class="cv-ruled-name-col" style="text-align:${dir === 'rtl' ? 'right' : 'left'};">
+          <h1 class="cv-name" style="font-size:2.2em;font-weight:900;color:#000000;margin:0;line-height:1.2;letter-spacing:0.3px;">${tplEsc(name)}</h1>
+          ${nameSub}
+          ${jtHtml}
+        </div>
+        <div class="cv-ruled-contact-col" style="text-align:${dir === 'rtl' ? 'left' : 'right'};direction:ltr;display:flex;flex-direction:column;gap:3px;font-size:0.88em;font-weight:600;color:#000000;flex-shrink:0;">
+          ${contactBits.join('')}
+        </div>
+      </header>
+    `;
+
+    const v = mkPick(lang);
+
+    const sectionsHtml = sections.map(s => {
+      const title = secTitleText(s, lang);
+      const isText = s.type === 'summary' || s.type === 'objective' || (SECTION_TYPES[s.type] || {}).kind === 'text';
+      const isEdu = s.type === 'education' || (SECTION_TYPES[s.type] || {}).kind === 'education';
+      const isExp = s.type === 'experience' || s.type === 'internship' || s.type === 'volunteer' || (SECTION_TYPES[s.type] || {}).kind === 'timeline';
+      const isCourses = s.type === 'training' || s.type === 'courses' || s.type === 'certifications' || (SECTION_TYPES[s.type] || {}).kind === 'certs';
+      const isSkills = s.type === 'skills' || s.type === 'techskills' || s.type === 'softskills' || (SECTION_TYPES[s.type] || {}).kind === 'skills';
+      const isLangs = s.type === 'languages' || (SECTION_TYPES[s.type] || {}).kind === 'languages';
+      const items = s.items || [];
+
+      // Section Head: Heading on start edge + line rule immediately continuing to opposite edge
+      const secHeadHtml = `
+        <div class="cv-ruled-sec-head" style="display:flex;align-items:center;gap:12px;margin:16px 0 8px;direction:${dir};">
+          <h2 class="cv-sec-title-text" style="margin:0;font-size:1.24em;font-weight:900;color:#000000;white-space:nowrap;line-height:1.2;">${tplEsc(title)}</h2>
+          <div class="cv-sec-line-rule" style="flex:1;height:2px;background:#000000;"></div>
+        </div>
+      `;
+
+      let bodyHtml = '';
+
+      if (isText) {
+        const txt = v(s, 'textAr', 'textEn') || (items[0] && v(items[0], 'textAr', 'textEn')) || '';
+        bodyHtml = `<div style="text-align:justify;line-height:1.65;font-size:0.92em;font-weight:500;color:#000000;">${tplEsc(txt).replace(/\n/g, '<br>')}</div>`;
+      } else if (isEdu) {
+        bodyHtml = items.map(it => {
+          const deg = v(it, 'degreeAr', 'degreeEn') || '';
+          const sch = v(it, 'schoolAr', 'schoolEn') || '';
+          const yr = it.year ? tplEsc(String(it.year)) : '';
+          let gpa = '';
+          if (lang === 'en') {
+            gpa = it.gpaEn || (it.gpa && !/[\u0600-\u06FF]/.test(it.gpa) ? it.gpa : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(it.gpaAr || it.gpa || '') : (it.gpaEn || it.gpa || '')));
+          } else if (lang === 'bilingual') {
+            const arG = it.gpaAr || it.gpa || '';
+            const enG = it.gpaEn || (typeof translateTextToEnglish === 'function' && arG ? translateTextToEnglish(arG) : arG);
+            gpa = arG && enG && arG !== enG ? `${arG} | ${enG}` : (arG || enG);
+          } else {
+            gpa = it.gpaAr || it.gpa || '';
+          }
+          const gpaLabel = lang === 'en' ? 'GPA' : 'المعدل';
+          return `
+            <div style="display:flex;align-items:baseline;gap:8px;font-size:0.92em;line-height:1.55;margin-bottom:5px;color:#000000;">
+              <span style="font-weight:900;font-size:1.15em;line-height:1;flex-shrink:0;">•</span>
+              <span><strong style="font-weight:700;">${tplEsc(deg)}</strong>${sch ? ' - ' + tplEsc(sch) : ''}${gpa ? ` (${gpaLabel}: ${tplEsc(gpa)})` : ''}${yr ? ' · ' + yr : ''}</span>
+            </div>
+          `;
+        }).join('');
+      } else if (isExp) {
+        bodyHtml = items.map(it => {
+          const role = v(it, 'roleAr', 'roleEn') || '';
+          const org = v(it, 'orgAr', 'orgEn') || '';
+          const dRange = dateRange(it, lang);
+          const desc = v(it, 'descAr', 'descEn');
+          const bulletLines = desc ? desc.split(/\r?\n/).map(l => l.replace(/^[•\-\*\d+\.]+\s*/, '').trim()).filter(Boolean) : [];
+          return `
+            <div style="margin-bottom:10px;font-size:0.92em;color:#000000;">
+              <div style="display:flex;align-items:baseline;gap:8px;line-height:1.55;">
+                <span style="font-weight:900;font-size:1.15em;line-height:1;flex-shrink:0;">•</span>
+                <span style="font-weight:700;">${tplEsc(role)}${org ? ' - ' + tplEsc(org) : ''}${dRange ? ` (${dRange})` : ''}</span>
+              </div>
+              ${bulletLines.length > 0 ? `
+                <div style="padding-inline-start:18px;margin-top:2px;">
+                  ${bulletLines.map(line => `
+                    <div style="display:flex;align-items:baseline;gap:8px;line-height:1.55;margin:2px 0;">
+                      <span style="font-weight:900;font-size:1em;line-height:1;flex-shrink:0;">•</span>
+                      <span>${tplEsc(line)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      } else if (isCourses) {
+        bodyHtml = `
+          <div style="display:flex;flex-direction:column;gap:5px;font-size:0.92em;color:#000000;">
+            ${items.map(it => {
+              const name = v(it, 'nameAr', 'nameEn') || '';
+              const issuer = v(it, 'issuerAr', 'issuerEn') || '';
+              const yr = it.year ? tplEsc(String(it.year)) : '';
+              return `
+                <div style="display:flex;align-items:baseline;gap:8px;line-height:1.55;">
+                  <span style="font-weight:900;font-size:1.15em;line-height:1;flex-shrink:0;">•</span>
+                  <span><strong style="font-weight:700;">${tplEsc(name)}</strong>${issuer ? ' - ' + tplEsc(issuer) : ''}${yr ? ' (' + yr + ')' : ''}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (isSkills) {
+        // 2-Column Numbered Skills Grid matching the mockup
+        bodyHtml = `
+          <div class="cv-ruled-skills-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;font-size:0.92em;color:#000000;">
+            ${items.map((it, idx) => {
+              const skillName = v(it, 'nameAr', 'nameEn') || '';
+              return `
+                <div style="display:flex;align-items:baseline;gap:6px;line-height:1.55;">
+                  <span style="font-weight:700;min-width:18px;flex-shrink:0;">${idx + 1}.</span>
+                  <span>${tplEsc(skillName)}.</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (isLangs) {
+        bodyHtml = `
+          <div style="display:flex;flex-direction:column;gap:5px;font-size:0.92em;color:#000000;">
+            ${items.map(it => {
+              const lName = v(it, 'nameAr', 'nameEn') || '';
+              const lLevel = v(it, 'levelAr', 'levelEn') || (lang === 'en' ? 'Good' : 'جيد');
+              return `
+                <div style="display:flex;align-items:baseline;gap:8px;line-height:1.55;">
+                  <span style="font-weight:900;font-size:1.15em;line-height:1;flex-shrink:0;">•</span>
+                  <span><strong style="font-weight:700;">${tplEsc(lName)}:</strong> ${tplEsc(lLevel)}.</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        bodyHtml = renderSectionBody(s, lang, tpl, cust);
+      }
+
+      return `
+        <section class="cv-section cv-ruled-section" style="margin-bottom:6px;">
+          ${secHeadHtml}
+          <div class="cv-ruled-sec-body" style="padding-inline-start:4px;">
+            ${bodyHtml}
+          </div>
+        </section>
+      `;
+    }).join('');
+
+    return `
+      <div class="${cls} cv-ruled-modern-page" data-pdf-root="true" dir="${dir}" ${styleAttr}>
+        <div class="cv-inner" style="padding:28px 36px;">
+          ${headerHtml}
+          <div class="cv-ruled-sections">
+            ${sectionsHtml}
+          </div>
+          ${sig}
+        </div>
+        ${qr}
+      </div>
+    `;
+  }
 
   // Modern Tinted Cards ATS Layout with Top 3 Info Metric Boxes
   if (tpl.layout === 'tinted_cards' || templateId === 'ats_tinted_cards') {

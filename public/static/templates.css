@@ -555,3 +555,42 @@
   background: #ffffff !important;
   color: #0f172a !important;
 }
+
+/* Classic Ruled ATS Template Styles */
+.cv-template-classic_ruled {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+.cv-ruled-modern-page {
+  background: #ffffff !important;
+  color: #000000 !important;
+  font-family: var(--cv-font, var(--cv-font-ar, 'Cairo')), sans-serif !important;
+}
+.cv-ruled-modern-page[dir="ltr"] {
+  font-family: var(--cv-font, var(--cv-font-en, 'Inter')), sans-serif !important;
+}
+.cv-ruled-modern-page .cv-inner {
+  padding: 28px 36px;
+}
+.cv-ruled-header {
+  border-bottom: 2px solid #000000;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+.cv-ruled-sec-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+.cv-sec-line-rule {
+  flex: 1;
+  height: 2px;
+  background: #000000;
+}
+.cv-ruled-skills-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 28px;
+}
+
