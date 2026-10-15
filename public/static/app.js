@@ -721,7 +721,7 @@ async function viewCreateCV() {
             <label class="fld font-bold text-white text-sm"><i class="fas fa-pen-nib text-sky-400 ml-1.5"></i>بيانات ومعلومات السيرة الذاتية</label>
             <div class="flex items-center gap-2">
               <span id="cv-lang-badge" class="text-[11px] font-bold py-0.5 px-2 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hidden"></span>
-              <button class="text-xs text-slate-400 hover:text-white" onclick="el('cv-raw-text').value='';el('cv-file-status').textContent='';updateLiveLangBadge();"><i class="fas fa-eraser ml-1"></i>مسح النص</button>
+              <button class="text-xs text-slate-400 hover:text-white" onclick="el('cv-raw-text').value='';el('cv-file-status').textContent='';if(el('cv-gen-lang'))el('cv-gen-lang').dataset.userLocked='';updateLiveLangBadge();"><i class="fas fa-eraser ml-1"></i>مسح النص</button>
             </div>
           </div>
           <textarea id="cv-raw-text" class="input-field !py-3 !px-4 text-sm leading-relaxed" rows="10" placeholder="الصق هنا معلومات السيرة المتاحة (الاسم، وسائل التواصل، المدينة، المؤهلات، الخبرات، المهارات، الدورات، اللغات)..." oninput="updateLiveLangBadge()">${esc(pre)}</textarea>
@@ -748,7 +748,7 @@ async function viewCreateCV() {
         <div class="grid sm:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80">
           <div>
             <label class="fld font-semibold text-slate-300">لغة السيرة</label>
-            <select id="cv-gen-lang" class="input-field !py-2 text-xs">
+            <select id="cv-gen-lang" class="input-field !py-2 text-xs" onchange="this.dataset.userLocked='true'">
               <option value="ar" ${selectedLang === 'ar' ? 'selected' : ''}>🇸🇦 عربي</option>
               <option value="en" ${selectedLang === 'en' ? 'selected' : ''}>🇬🇧 English</option>
               <option value="bilingual" ${selectedLang === 'bilingual' ? 'selected' : ''}>🌐 ثنائي اللغة (عربي + إنجليزي)</option>
@@ -799,6 +799,7 @@ async function viewCreateCV() {
 function updateLiveLangBadge() {
   const badge = el('cv-lang-badge');
   const text = el('cv-raw-text')?.value || '';
+  const langSelect = el('cv-gen-lang');
   if (!badge) return;
   if (!text.trim() || text.length < 15) {
     badge.className = 'hidden';
@@ -806,17 +807,31 @@ function updateLiveLangBadge() {
   }
   const langs = (typeof detectDocumentLanguages === 'function')
     ? detectDocumentLanguages(text)
-    : { hasArabic: /[\u0600-\u06FF]/.test(text), hasEnglish: /[a-zA-Z]/.test(text) };
+    : {
+        hasArabic: /[\u0600-\u06FF]/.test(text),
+        hasEnglish: (text.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '').match(/\b[a-zA-Z]{2,}\b/g) || []).length >= 8,
+        isBilingual: false,
+        primaryLanguage: 'ar'
+      };
 
-  if (langs.hasArabic && langs.hasEnglish) {
+  if (langs.isBilingual || (langs.hasArabic && langs.hasEnglish)) {
     badge.className = 'text-[11px] font-bold py-0.5 px-2 rounded-lg bg-indigo-950 text-indigo-300 border border-indigo-700 flex items-center gap-1.5';
-    badge.innerHTML = '<i class="fas fa-globe text-cyan-400"></i> تم اكتشاف نسختين (عربي 🇸🇦 + إنجليزي 🇬🇧)';
+    badge.innerHTML = '<i class="fas fa-globe text-cyan-400"></i> تم اكتشاف محتوى ثنائي (عربي 🇸🇦 + إنجليزي 🇬🇧)';
+    if (langSelect && !langSelect.dataset.userLocked) {
+      langSelect.value = 'bilingual';
+    }
   } else if (langs.hasArabic) {
     badge.className = 'text-[11px] font-bold py-0.5 px-2 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-700 flex items-center gap-1.5';
-    badge.innerHTML = '🇸🇦 نسخة عربية مكتشفة';
+    badge.innerHTML = '🇸🇦 تم اكتشاف محتوى عربي';
+    if (langSelect && !langSelect.dataset.userLocked) {
+      langSelect.value = 'ar';
+    }
   } else if (langs.hasEnglish) {
     badge.className = 'text-[11px] font-bold py-0.5 px-2 rounded-lg bg-sky-950 text-sky-300 border border-sky-700 flex items-center gap-1.5';
-    badge.innerHTML = '🇬🇧 English Detected';
+    badge.innerHTML = '🇬🇧 English Detected (تم اكتشاف محتوى إنجليزي)';
+    if (langSelect && !langSelect.dataset.userLocked) {
+      langSelect.value = 'en';
+    }
   } else {
     badge.className = 'hidden';
   }
@@ -918,6 +933,15 @@ async function executeHubGeneration(mode) {
       if (!s.id) s.id = 's' + (i + 1);
       if (s.visible === undefined) s.visible = true;
     });
+
+    // Ensure full bilingual translation if bilingual or English requested
+    if (typeof ensureBilingualResumeAsync === 'function' && (lang === 'bilingual' || lang === 'en') && mode !== 'exact_data') {
+      try {
+        resumeData = await ensureBilingualResumeAsync(resumeData, lang);
+      } catch (e) {
+        console.warn("Hub ensureBilingualResumeAsync warning:", e);
+      }
+    }
 
     const candName = resumeData.personal?.nameAr || resumeData.personal?.nameEn || 'سيرة ذاتية';
     const resumeTitle = candName + (jobTitle ? ' — ' + jobTitle : '');

@@ -343,6 +343,17 @@ function bSet(field, val) {
     }
     bTouched();
     renderBuilder();
+    bPreview();
+
+    // Async GTX / API translation enhancement when switching language
+    if (typeof ensureBilingualResumeAsync === 'function' && (val === 'bilingual' || val === 'en')) {
+      ensureBilingualResumeAsync(B.data, val).then(updated => {
+        B.data = updated;
+        bTouched();
+        renderBuilder();
+        bPreview();
+      }).catch(console.error);
+    }
     return;
   }
   bTouched();

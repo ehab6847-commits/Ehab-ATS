@@ -3,7 +3,9 @@ import {
   generateResumeFromSmartEngine,
   handleSmartAssist,
   generateCoverLetterFromSmartEngine,
-  buildBilingualResume
+  buildBilingualResume,
+  ensureBilingualResumeAsync,
+  translateWithGTX
 } from './aiEngine.ts'
 
 type Bindings = {
@@ -1513,7 +1515,10 @@ CRITICAL RULES:
       if (m) {
         const parsed = JSON.parse(m[0]);
         if (parsed && (parsed.sections || parsed.personal)) {
-          const sanitized = buildBilingualResume(parsed, undefined, { targetLanguage: lang as any });
+          let sanitized = buildBilingualResume(parsed, undefined, { targetLanguage: lang as any });
+          if (lang === 'bilingual' || lang === 'en') {
+            sanitized = await ensureBilingualResumeAsync(sanitized, lang as any);
+          }
           text = JSON.stringify(sanitized);
         }
       }
@@ -1530,6 +1535,29 @@ CRITICAL RULES:
   } catch {}
 
   return c.json({ text, provider: used })
+})
+
+app.post('/api/ai/translate', async (c) => {
+  const ip = getClientIP(c)
+  if (!checkRateLimit(aiRateLimits, ip, 60, 60 * 1000)) {
+    return c.json({ error: 'rate_limited', message: 'تجاوزت الحد المسموح. يرجى الانتظار دقيقة.' }, 429)
+  }
+
+  const b = await c.req.json().catch(() => ({}))
+  const { text, from = 'ar', to = 'en', resume, targetLanguage } = b
+
+  if (resume) {
+    const target = targetLanguage || (to === 'ar' ? 'ar' : (to === 'en' ? 'en' : 'bilingual'))
+    const updated = await ensureBilingualResumeAsync(resume, target)
+    return c.json({ resume: updated })
+  }
+
+  if (!text) {
+    return c.json({ error: 'text_required', message: 'النص المطلوب ترجمته فارغ' }, 400)
+  }
+
+  const translated = await translateWithGTX(String(text), from as any, to as any)
+  return c.json({ translated, from, to })
 })
 
 // ============================================================================
