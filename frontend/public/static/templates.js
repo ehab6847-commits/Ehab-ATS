@@ -779,12 +779,13 @@ function renderTemplate(templateId, data, cust, language) {
   const tpl = TEMPLATE_DEFS[templateId] || TEMPLATE_DEFS.ats1;
   cust = cust || {};
   data = data || {};
-  const lang = language || 'ar';
+  const isBilingualLayout = tpl.layout === 'ats_merged_bilingual' || tpl.layout === 'bilingual_split' || templateId === 'ats_merged_bilingual' || templateId === 'bilingual_2col';
+  const lang = isBilingualLayout ? 'bilingual' : (language || 'ar');
 
   if (data.mode !== 'exact_data') {
     if (typeof buildBilingualResume === 'function') {
       data = buildBilingualResume(data, data.generationId, { targetLanguage: lang });
-    } else if (lang === 'en' || lang === 'bilingual' || tpl.layout === 'ats_merged_bilingual' || tpl.layout === 'bilingual_split') {
+    } else if (lang === 'en' || lang === 'bilingual' || isBilingualLayout) {
       ensureEnglishData(data);
     }
   }

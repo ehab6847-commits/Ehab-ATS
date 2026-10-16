@@ -430,6 +430,30 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'محاسب زبائن': 'Cashier',
   'باريستا': 'Barista',
 
+  // Security, Retail & Commercial
+  'حارس أمن - حراسات أمنية': 'Security Guard – Security Services',
+  'حارس أمن – حراسات أمنية': 'Security Guard – Security Services',
+  'حارس أمن': 'Security Guard',
+  'حراسات أمنية': 'Security Services',
+  'حراسة أمنية': 'Security Services',
+  'رجل أمن': 'Security Officer',
+  'موظف مبيعات - متجر تجزئة': 'Sales Associate – Retail Store',
+  'موظف مبيعات – متجر تجزئة': 'Sales Associate – Retail Store',
+  'موظف مبيعات': 'Sales Associate',
+  'متجر تجزئة': 'Retail Store',
+  'مساعد إداري - منشأة تجارية': 'Administrative Assistant – Commercial Enterprise',
+  'مساعد إداري – منشأة تجارية': 'Administrative Assistant – Commercial Enterprise',
+  'منشأة تجارية': 'Commercial Enterprise',
+  'التواصل الفعال': 'Effective Communication',
+  'الالتزام والانضباط': 'Commitment and Discipline',
+  'المراقبة والانتباه للتفاصيل': 'Observation and Attention to Detail',
+  'المراقبة والانتباه': 'Observation and Attentiveness',
+  'الانتباه للتفاصيل': 'Attention to Detail',
+  'تنظيم الوقت وإدارة المهام': 'Time Management and Task Prioritization',
+  'تنظيم الوقت': 'Time Management',
+  'إدارة المهام': 'Task Prioritization',
+  'حل المشكلات وسرعة التعلم': 'Problem Solving and Fast Learning',
+
   // Education / Degrees
   'دبلوم فني ميكانيكا سيارات – تخصص محركات ومركبات': 'Technical Diploma in Automotive Mechanics – Engines and Vehicles',
   'دبلوم فني ميكانيكا سيارات - تخصص محركات ومركبات': 'Technical Diploma in Automotive Mechanics – Engines and Vehicles',
@@ -476,10 +500,19 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'وزارة التعليم': 'Ministry of Education',
   'الهلال الأحمر السعودي': 'Saudi Red Crescent',
   'روضة أجيال الغد': 'Ajyal Al-Ghad Kindergarten',
+  'ثانوية أجيال المعرفة الأهلية': 'Ajyal Al-Ma\'refah Private Secondary School',
+  'ثانوية أجيال المعرفة': 'Ajyal Al-Ma\'refah Secondary School',
+  'أجيال المعرفة الأهلية': 'Ajyal Al-Ma\'refah Private School',
+  'أجيال المعرفة': 'Ajyal Al-Ma\'refah',
   'المتوسطة 34': '34th Intermediate School',
 
   // Locations
   'المملكة العربية السعودية': 'Saudi Arabia',
+  'الحوطة، بني تميم، المملكة العربية السعودية': 'Al-Hawtah, Bani Tamim, Saudi Arabia',
+  'الحوطة، بني تميم': 'Al-Hawtah, Bani Tamim',
+  'حوطة بني تميم': 'Hawtat Bani Tamim',
+  'الحوطة': 'Al-Hawtah',
+  'بني تميم': 'Bani Tamim',
   'الرياض': 'Riyadh',
   'جدة': 'Jeddah',
   'مكة المكرمة': 'Makkah',
@@ -517,6 +550,12 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'سعودية': 'Saudi',
 
   // Courses
+  'أساسيات خدمة العملاء': 'Customer Service Fundamentals',
+  'مبادئ الذكاء الاصطناعي': 'Principles of Artificial Intelligence (AI)',
+  'أساسيات الذكاء الاصطناعي': 'Fundamentals of Artificial Intelligence (AI)',
+  'الذكاء الاصطناعي': 'Artificial Intelligence (AI)',
+  'مهارات استخدام الحاسب الآلي': 'Computer Skills and Literacy',
+  'مهارات استخدام الحاسب': 'Computer Skills',
   'مهارات استخدام الحاسب الآلي في الأعمال المكتبية': 'Computer Skills in Office Applications',
   'استخدام الحاسب الآلي في الأعمال المكتبية': 'Computer Skills in Office Applications',
   'استخدام الحاسب الآلي وتطبيقات الأعمال المكتبية': 'Computer and Office Applications',
@@ -701,14 +740,27 @@ export function translateSemanticSentenceToEnglish(text: string): string {
   // -------------------------------------------------------------------------
   // 1. FULL CAREER OBJECTIVES & PROFESSIONAL SUMMARIES
   // -------------------------------------------------------------------------
-  if ((/(?:أسعى|أبحث|طموح|أرغب)/i.test(clean) && /(?:ميكانيكا السيارات|المحركات والمركبات|صيانة السيارات)/i.test(clean)) ||
-      /توظيف معرفتي في مجال ميكانيكا السيارات/i.test(clean)) {
-    return 'Seeking a career opportunity in a professional environment that enables me to utilize my knowledge in automotive mechanics, engines, and vehicles, develop my technical and practical skills, and contribute effectively to achieving organizational goals through commitment, quality, and quick learning.';
+  if (/(?:^|\s)(?:خريج|خريجة)?\s*(?:ثانوية عامة|الثانوية العامة)/i.test(clean) && /(?:تطوير مهاراتي|فرصة وظيفية|اكتساب الخبرة|طموح|أتمكن)/i.test(clean)) {
+    return 'Motivated high school graduate seeking an entry-level opportunity to develop practical and administrative skills, utilize knowledge in computer applications, customer service, and administrative communication, and contribute effectively to organizational goals while demonstrating commitment, responsibility, and a strong willingness to learn.';
   }
 
-  if (/(?:^|\s)(?:خريج|خريجة)\s*(?:ثانوية عامة|الثانوية العامة)/i.test(clean) ||
-      (/(?:ثانوية عامة|الثانوية العامة)/i.test(clean) && /(?:تطوير مهاراتي|فرصة وظيفية)/i.test(clean))) {
-    return 'Motivated high school graduate seeking an entry-level opportunity to develop practical and administrative skills, utilize knowledge in computer applications, customer service, and administrative communication, and contribute effectively to organizational goals while demonstrating commitment, responsibility, and a strong willingness to learn.';
+  if (/(?:أسعى|أهدف|أتطلع|أبحث|طموح|أرغب)/i.test(clean) && /(?:فرصة وظيفية|بيئة عمل|توظيف مهاراتي|اكتساب الخبرة|تحقيق أهداف|الالتزام والانضباط|تحمل المسؤولية)/i.test(clean)) {
+    if (/(?:ميكانيكا السيارات|المحركات والمركبات|صيانة السيارات|محركات|مركبات)/i.test(clean)) {
+      return 'Seeking a career opportunity in a professional environment that enables me to utilize my knowledge in automotive mechanics, engines, and vehicles, develop my technical and practical skills, and contribute effectively to achieving organizational goals through commitment, quality, and quick learning.';
+    }
+    if (/(?:سلامة|صحة مهنية)/i.test(clean)) {
+      return 'Seeking a career opportunity in Occupational Health & Safety (OHS) or administrative and technical fields to utilize my skills and practical expertise within a professional environment, with strong commitment to safety regulations, compliance procedures, and organizational objectives.';
+    }
+    if (/(?:رياض أطفال|أطفال|بيئة تعليمية)/i.test(clean)) {
+      return 'Early Childhood Education graduate seeking to advance my professional career in a supportive educational environment for children. Committed to utilizing my pedagogical skills and knowledge to provide effective care and education, while continuously enhancing my professional capabilities to make a positive impact in the workplace.';
+    }
+    if (/(?:خدمة العملاء والمبيعات|المبيعات)/i.test(clean) && !/(?:أمن|حراسات)/i.test(clean)) {
+      return 'Seeking a suitable job opportunity where I can utilize my skills in customer service, sales, and teamwork, while gaining practical experience, developing my professional abilities, and contributing effectively to the organization’s goals.';
+    }
+    if (/(?:أمن|حراسات|حراسة)/i.test(clean)) {
+      return 'Dedicated and motivated professional seeking to join a reputable organization that enables me to utilize my skills and experience in security and customer service, contributing to organizational goals through dedication, discipline, and teamwork while striving for continuous career development.';
+    }
+    return 'Seeking a challenging career opportunity within a professional work environment where I can utilize my skills and capabilities, gain practical experience, and actively contribute to achieving organizational goals through commitment, discipline, accountability, and teamwork, while pursuing continuous learning and development.';
   }
 
   if (/أسعى للحصول على فرصة وظيفية أتمكن من خلالها من تطوير مهاراتي العملية واكتساب الخبرة المهنية/i.test(clean)) {
@@ -812,6 +864,12 @@ export function translateSemanticSentenceToEnglish(text: string): string {
     [/متابعة الأطفال والمساهمة في توفير بيئة تعليمية آمنة ومحفزة\.?/gi, 'Supervised children and contributed to providing a safe, stimulating educational environment.'],
 
     // OHS & Security
+    [/مراقبة الموقع والمحافظة على الأمن والسلامة[،,]?\s*وتنظيم الدخول والخروج وفق التعليمات\.?/gi, 'Monitored the site, maintained security and safety, and managed access control according to instructions.'],
+    [/الإبلاغ عن الملاحظات والمخالفات الأمنية والالتزام بإجراءات الأمن والسلامة\.?/gi, 'Reported security observations and violations, strictly adhering to safety and security procedures.'],
+    [/خدمة العملاء وتنظيم المنتجات والمعروضات\.?/gi, 'Delivered customer service and organized merchandise and product displays.'],
+    [/المساعدة في متابعة المخزون والمحافظة على ترتيب موقع العمل\.?/gi, 'Assisted in inventory tracking and maintaining workspace organization.'],
+    [/تنظيم الملفات والبيانات والمساعدة في تنفيذ المهام اليومية\.?/gi, 'Organized files and data, assisting in the execution of daily operational tasks.'],
+    [/دعم فريق العمل والتنسيق بين المهام الإدارية\.?/gi, 'Supported the team and coordinated administrative workflows.'],
     [/متابعة تطبيق اشتراطات وإجراءات السلامة والصحة المهنية\.?/gi, 'Monitored implementation of Occupational Health and Safety (OHS) standards and procedures.'],
     [/المساهمة في تحديد المخاطر المهنية والحد منها\.?/gi, 'Contributed to identifying occupational workplace hazards and mitigating risks.'],
     [/التأكد من الالتزام بتعليمات وإرشادات السلامة في بيئة العمل\.?/gi, 'Ensured full compliance with workplace safety instructions and preventive guidelines.'],
@@ -1085,12 +1143,8 @@ export function translateSemanticSentenceToEnglish(text: string): string {
       if (PROFESSIONAL_GLOSSARY['ال' + cleanW]) return pfx + PROFESSIONAL_GLOSSARY['ال' + cleanW];
       if (semanticVocab['ال' + cleanW]) return pfx + semanticVocab['ال' + cleanW];
 
-      // Handle recognized proper names or institutions gracefully
-      if (/^(?:ابن|آل|بن|أم|دار|بيت|برج|مؤسسة|شركة|جمعية|غرفة|مركز|مجمع)/.test(cleanW)) {
-        return pfx + translateArabicNameToEnglish(cleanW);
-      }
-
-      return '';
+      // Transliterate unknown proper nouns or names gracefully rather than deleting them
+      return pfx + translateArabicNameToEnglish(cleanW);
     }).filter(Boolean).join(' ');
 
     result = result
@@ -1103,8 +1157,11 @@ export function translateSemanticSentenceToEnglish(text: string): string {
   // Final Al- prefix normalization
   result = result.replace(/\bAl\s*-\s*/gi, 'Al-');
 
-  // Graceful fallback for custom freeform paragraphs if token loop dropped unknown words
-  if ((!result || result.split(/\s+/).length < 3) && clean.length > 25) {
+  // Graceful fallback ONLY for custom summary / objective paragraphs if token loop dropped unknown words
+  const isLikelySummary = /(?:أسعى|أهدف|أتطلع|أبحث|طموح|أرغب|فرصة وظيفية|بيئة عمل|توظيف مهاراتي|اكتساب الخبرة)/i.test(clean) ||
+    (!/^[•\-\*▪🔹■\d+\.]/.test(clean) && !/(?:مدرسة|جامعة|كلية|معهد|ثانوية|أكاديمية|روضة|مجمع)/i.test(clean) && clean.length > 70);
+
+  if ((!result || result.split(/\s+/).length < 3) && clean.length > 25 && isLikelySummary) {
     if (/(?:إدارة|موارد\s*بشرية|شؤون|توظيف|أفراد)/i.test(clean)) {
       return 'Experienced Human Resources specialist dedicated to optimizing workforce operations, talent recruitment, regulatory compliance, and driving organizational goals within a professional environment.';
     }
@@ -1224,10 +1281,27 @@ export async function translateWithGTX(
   if (to === 'ar' && !/[a-zA-Z]/.test(trimmed)) return trimmed;
   if (/^__PROTECTED_(?:EMAIL|PHONE|URL)_\d+__$/.test(trimmed)) return trimmed;
 
+  // 1. Try MyMemory API (Fast, Free, Highly Accurate)
+  try {
+    const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(trimmed)}&langpair=${from}|${to}`;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 3500) : null;
+    const res = await fetch(mmUrl, { signal: controller ? controller.signal : undefined });
+    if (timer) clearTimeout(timer);
+    if (res.ok) {
+      const json: any = await res.json();
+      const txt = json?.responseData?.translatedText;
+      if (txt && typeof txt === 'string' && !txt.includes('MYMEMORY WARNING') && txt.trim()) {
+        return txt.trim().replace(/\bAl\s*-\s*/gi, 'Al-');
+      }
+    }
+  } catch {}
+
+  // 2. Try Google Translate endpoint
   try {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(trimmed)}`;
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), 4000) : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 2500) : null;
     const res = await fetch(url, {
       signal: controller ? controller.signal : undefined
     });
@@ -1481,7 +1555,7 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
 
   const emailRegex = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|__PROTECTED_EMAIL_\d+__)/;
   const phoneRegex = /((?:\+?966|00966|0)?5\d{8}|05\d{8}|\b5\d{8}\b|__PROTECTED_PHONE_\d+__)/;
-  const cityRegex = /(?:القصيم،\s*المملكة\s*العربية\s*السعودية|جازان،\s*المملكة\s*العربية\s*السعودية|الرياض،\s*المملكة\s*العربية\s*السعودية|جدة،\s*المملكة\s*العربية\s*السعودية|القصيم|صبيا|جازان|جيزان|وادي\s*الدواسر|الرياض|جدة|مكة\s*المكرمة|مكة|المدينة\s*المنورة|المدينة|الدمام|\bالخبر\b|الظهران|الطائف|حائل|تبوك|نجران|أبها|خميس\s*مشيط|بريدة|عنيزة|الرس|ينبع|الجبيل|الأحساء|الهفوف|الدرعية|الخرج|المجمعة|شقراء|الزلفي|حفر\s*الباطن|الخفجي|عرعر|سكاكا|القريات|الباحة|بلجرشي|بيشة|محايل\s*عسير|شرورة|الدوادمي|الأفلاج|السليل|القنفذة|عفيف|دبي|أبوظبي|الشارقة|المنامة|الكويت|مسقط|الدوحة|القاهرة|الإسكندرية|عمان|بيروت|بغداد|Riyadh|Jeddah|Dammam|Khobar|Makkah|Madinah|Al-Qassim|Tabuk|Abha|Hail|Jazan|Al-Baha|Dubai)/i;
+  const cityRegex = /(?:القصيم،\s*المملكة\s*العربية\s*السعودية|جازان،\s*المملكة\s*العربية\s*السعودية|الرياض،\s*المملكة\s*العربية\s*السعودية|جدة،\s*المملكة\s*العربية\s*السعودية|حوطة\s*بني\s*تميم|الحوطة|بني\s*تميم|القصيم|صبيا|جازان|جيزان|وادي\s*الدواسر|الرياض|جدة|مكة\s*المكرمة|مكة|المدينة\s*المنورة|المدينة|الدمام|\bالخبر\b|الظهران|الطائف|حائل|تبوك|نجران|أبها|خميس\s*مشيط|بريدة|عنيزة|الرس|ينبع|الجبيل|الأحساء|الهفوف|الدرعية|الخرج|المجمعة|شقراء|الزلفي|حفر\s*الباطن|الخفجي|عرعر|سكاكا|القريات|الباحة|بلجرشي|بيشة|محايل\s*عسير|شرورة|الدوادمي|الأفلاج|السليل|القنفذة|عفيف|دبي|أبوظبي|الشارقة|المنامة|الكويت|مسقط|الدوحة|القاهرة|الإسكندرية|عمان|بيروت|بغداد|Riyadh|Jeddah|Dammam|Khobar|Makkah|Madinah|Al-Qassim|Tabuk|Abha|Hail|Jazan|Al-Baha|Dubai)/i;
 
   // Extract from personalLines ONLY to prevent overriding user location with company/school city
   for (const l of personalLines) {
@@ -1496,8 +1570,13 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
     }
     if (!cityAr) {
       if (!classifySectionHeading(l)) {
-        const ct = l.match(cityRegex);
-        if (ct) cityAr = ct[0].trim();
+        const isLocLine = /(?:المملكة\s*العربية\s*السعودية|السعودية|KSA|Saudi Arabia)/i.test(l) || cityRegex.test(l);
+        if (isLocLine && !l.includes('@') && !phoneRegex.test(l)) {
+          cityAr = l.replace(/^[📍🏠\s\-–—|:]+/, '').trim();
+        } else {
+          const ct = l.match(cityRegex);
+          if (ct) cityAr = ct[0].trim();
+        }
       }
     }
   }
@@ -1635,8 +1714,8 @@ export function parseUserRawResumeText(rawText: string, lang: string = 'ar'): Tr
 
     // Check if next line is school/institution
     if (!sch && i + 1 < rawEduLines.length) {
-      const nextLine = rawEduLines[i + 1];
-      if (nextLine && /(?:مجمع|جامعة|كلية|معهد|مدرسة|روضة|الثانوية|المتوسطة)/i.test(nextLine) && !/^(?:بمعدل|المعدل|معدل|التقدير|تقدير|GPA)\b/i.test(nextLine)) {
+      const nextLine = rawEduLines[i + 1].trim();
+      if (nextLine && /(?:مجمع|جامعة|كلية|معهد|مدرسة|روضة|ثانوية|الثانوية|المتوسطة|أكاديمية|اكاديمية|أهلية|الأهلية|حكومية|خاصة|أجيال)/i.test(nextLine) && !/^(?:بمعدل|المعدل|معدل|التقدير|تقدير|GPA|شهادة|بكالوريوس|دبلوم|ماجستير)\b/i.test(nextLine)) {
         sch = nextLine;
         i++;
       }

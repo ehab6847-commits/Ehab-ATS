@@ -934,10 +934,13 @@ async function executeHubGeneration(mode) {
       if (s.visible === undefined) s.visible = true;
     });
 
-    // Ensure full bilingual translation if bilingual or English requested
-    if (typeof ensureBilingualResumeAsync === 'function' && (lang === 'bilingual' || lang === 'en') && mode !== 'exact_data') {
+    // Ensure full bilingual translation if bilingual template or language requested
+    const isBilingualTpl = tpl === 'ats_merged_bilingual' || tpl === 'bilingual_2col' || (tpl && tpl.includes('bilingual'));
+    const effLang = (isBilingualTpl || lang === 'bilingual') ? 'bilingual' : lang;
+
+    if (typeof ensureBilingualResumeAsync === 'function' && (effLang === 'bilingual' || effLang === 'en') && mode !== 'exact_data') {
       try {
-        resumeData = await ensureBilingualResumeAsync(resumeData, lang);
+        resumeData = await ensureBilingualResumeAsync(resumeData, effLang);
       } catch (e) {
         console.warn("Hub ensureBilingualResumeAsync warning:", e);
       }
@@ -948,7 +951,7 @@ async function executeHubGeneration(mode) {
 
     const created = (await api.post('/resumes', {
       title: resumeTitle,
-      language: lang,
+      language: effLang,
       template: tpl,
       data: JSON.stringify(resumeData),
       customization: JSON.stringify({})

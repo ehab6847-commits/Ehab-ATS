@@ -252,3 +252,106 @@ test('Verification 6: Arabic input switched to Bilingual produces complete Engli
   const validation = assertCompleteBilingual(biBuilt);
   assert.equal(validation.valid, true, 'Switched bilingual resume must pass all purity and completeness checks');
 });
+
+test('Verification 7: Khalid Al-Dawsari Full Arabic CV translated to Bilingual ATS without data loss or fragment errors', () => {
+  const khalidCv = `خالد الدوسري
+kkaled9990@gmail.com
+0547432249
+الحوطة، بني تميم، المملكة العربية السعودية
+
+الهدف المهني
+أسعى إلى الحصول على فرصة وظيفية في بيئة عمل احترافية أتمكن من خلالها من توظيف مهاراتي وقدراتي، واكتساب الخبرة العملية، والمساهمة في تحقيق أهداف جهة العمل من خلال الالتزام والانضباط وتحمل المسؤولية والعمل بروح الفريق، مع الحرص على التطوير المستمر واكتساب المهارات الجديدة.
+
+المؤهلات العلمية
+شهادة الثانوية العامة
+ثانوية أجيال المعرفة الأهلية
+
+الخبرات العملية
+حارس أمن - حراسات أمنية
+• مراقبة الموقع والمحافظة على الأمن والسلامة، وتنظيم الدخول والخروج وفق التعليمات.
+• الإبلاغ عن الملاحظات والمخالفات الأمنية والالتزام بإجراءات الأمن والسلامة.
+
+موظف مبيعات - متجر تجزئة
+• خدمة العملاء وتنظيم المنتجات والمعروضات.
+• المساعدة في متابعة المخزون والمحافظة على ترتيب موقع العمل.
+
+مساعد إداري - منشأة تجارية
+• تنظيم الملفات والبيانات والمساعدة في تنفيذ المهام اليومية.
+• دعم فريق العمل والتنسيق بين المهام الإدارية.
+
+الشهادات والدورات
+• أساسيات خدمة العملاء
+• مهارات استخدام الحاسب الآلي
+• مبادئ الذكاء الاصطناعي
+
+المهارات المهنية
+01. التواصل الفعال
+02. الالتزام والانضباط
+03. المراقبة والانتباه للتفاصيل
+04. تحمل المسؤولية
+05. العمل ضمن فريق
+06. تنظيم الوقت وإدارة المهام
+07. استخدام الحاسب الآلي
+08. حل المشكلات وسرعة التعلم
+
+اللغات
+العربية: اللغة الأم
+الإنجليزية: متوسط`;
+
+  const parsed = parseUserRawResumeText(khalidCv, 'ar');
+  const biResume = buildBilingualResume(parsed, 'gen-khalid-verify', { targetLanguage: 'bilingual' });
+
+  // 1. Name & Location
+  assert.equal(biResume.personal.nameAr, 'خالد الدوسري');
+  assert.equal(biResume.personal.nameEn, 'Khalid Al-Dawsari');
+  assert.ok(biResume.personal.cityEn.includes('Al-Hawtah'));
+  assert.ok(!biResume.personal.cityEn.includes('Riyadh'));
+
+  // 2. Summary
+  const sum = biResume.sections.find(s => s.type === 'summary');
+  assert.ok(sum && sum.textEn, 'Summary textEn must exist');
+  assert.ok(!sum.textEn.includes('Work Work Experience'), 'Summary must NOT contain fragment errors');
+  assert.ok(sum.textEn.length > 80, 'Summary must be a full professional paragraph');
+
+  // 3. Education
+  const edu = biResume.sections.find(s => s.type === 'education');
+  assert.equal(edu.items.length, 1, 'Education should have exactly 1 item');
+  assert.ok(edu.items[0].degreeEn.includes('Secondary') || edu.items[0].degreeEn.includes('High School'));
+  assert.ok(edu.items[0].schoolEn.includes('Ajyal Al-Ma\'refah'), 'School should be Ajyal Al-Ma\'refah Private Secondary School');
+
+  // 4. Experience
+  const exp = biResume.sections.find(s => s.type === 'experience');
+  assert.equal(exp.items.length, 3, 'Must have 3 experience items');
+  assert.equal(exp.items[0].roleEn, 'Security Guard');
+  assert.equal(exp.items[0].orgEn, 'Security Services');
+  assert.ok(exp.items[0].descEn.includes('security and safety'));
+
+  assert.equal(exp.items[1].roleEn, 'Sales Associate');
+  assert.equal(exp.items[1].orgEn, 'Retail Store');
+  assert.ok(exp.items[1].descEn.includes('customer service'));
+
+  assert.equal(exp.items[2].roleEn, 'Administrative Assistant');
+  assert.equal(exp.items[2].orgEn, 'Commercial Enterprise');
+  assert.ok(exp.items[2].descEn.includes('Organized files and data'));
+
+  // 5. Courses
+  const crs = biResume.sections.find(s => s.type === 'training' || s.type === 'courses');
+  assert.equal(crs.items.length, 3, 'Must have 3 course items');
+  assert.equal(crs.items[0].nameEn, 'Customer Service Fundamentals');
+  assert.equal(crs.items[2].nameEn, 'Principles of Artificial Intelligence (AI)');
+
+  // 6. Skills
+  const skl = biResume.sections.find(s => s.type === 'skills');
+  assert.equal(skl.items.length, 8, 'Must have 8 skills items');
+  assert.equal(skl.items[0].nameEn, 'Effective Communication');
+  assert.equal(skl.items[1].nameEn, 'Commitment and Discipline');
+  assert.equal(skl.items[2].nameEn, 'Observation and Attention to Detail');
+  assert.equal(skl.items[3].nameEn, 'Responsibility');
+  assert.equal(skl.items[4].nameEn, 'Teamwork');
+  assert.equal(skl.items[5].nameEn, 'Time Management and Task Prioritization');
+  assert.equal(skl.items[6].nameEn, 'Computer Skills');
+  assert.equal(skl.items[7].nameEn, 'Problem Solving and Fast Learning');
+
+  const val = assertCompleteBilingual(biResume);
+  assert.equal(val.valid, true, 'Khalid resume must be 100% valid bilingual resume');
+});

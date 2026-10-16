@@ -357,7 +357,14 @@ function bSet(field, val) {
     return;
   }
   bTouched();
-  if (field === 'template') bPreview();
+  if (field === 'template') {
+    const isBilingualTpl = val === 'ats_merged_bilingual' || val === 'bilingual_2col' || (val && val.includes('bilingual'));
+    if (isBilingualTpl && B.resume.language !== 'bilingual') {
+      bSet('language', 'bilingual');
+      return;
+    }
+    bPreview();
+  }
 }
 function bTouched() {
   B.dirty = true;
@@ -1981,6 +1988,26 @@ function bSwitchTemplateFromDock(tplKey) {
   B.resume.template = tplKey;
   const sel = document.getElementById('b-tpl');
   if (sel) sel.value = tplKey;
+
+  const isBilingualTpl = tplKey === 'ats_merged_bilingual' || tplKey === 'bilingual_2col' || tplKey.includes('bilingual');
+  if (isBilingualTpl && B.resume.language !== 'bilingual') {
+    B.resume.language = 'bilingual';
+    const langSel = document.getElementById('b-lang');
+    if (langSel) langSel.value = 'bilingual';
+    if (typeof buildBilingualResume === 'function') {
+      B.data = buildBilingualResume(B.data, B.data.generationId, { targetLanguage: 'bilingual' });
+    }
+    toast('جاري تجهيز وترجمة محتوى القالب الثنائي... 🌐', 'info');
+    if (typeof ensureBilingualResumeAsync === 'function') {
+      ensureBilingualResumeAsync(B.data, 'bilingual').then(updated => {
+        B.data = updated;
+        bTouched();
+        renderBuilder();
+        bPreview();
+      }).catch(console.error);
+    }
+  }
+
   bTouched();
   bPreview();
   const row = document.getElementById('b-tpl-cards-row');
