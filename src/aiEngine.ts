@@ -437,31 +437,31 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'حراسات أمنية': 'Security Services',
   'حراسة أمنية': 'Security Services',
   'رجل أمن': 'Security Officer',
-  'موظف مبيعات - متجر تجزئة': 'Sales Associate – Retail Store',
-  'موظف مبيعات – متجر تجزئة': 'Sales Associate – Retail Store',
-  'موظف مبيعات': 'Sales Associate',
+  'موظف مبيعات - متجر تجزئة': 'Sales Assistant – Retail Store',
+  'موظف مبيعات – متجر تجزئة': 'Sales Assistant – Retail Store',
+  'موظف مبيعات': 'Sales Assistant',
   'متجر تجزئة': 'Retail Store',
-  'مساعد إداري - منشأة تجارية': 'Administrative Assistant – Commercial Enterprise',
-  'مساعد إداري – منشأة تجارية': 'Administrative Assistant – Commercial Enterprise',
-  'منشأة تجارية': 'Commercial Enterprise',
+  'مساعد إداري - منشأة تجارية': 'Administrative Assistant – Business Establishment',
+  'مساعد إداري – منشأة تجارية': 'Administrative Assistant – Business Establishment',
+  'منشأة تجارية': 'Business Establishment',
   'التواصل الفعال': 'Effective Communication',
   'الالتزام والانضباط': 'Commitment and Discipline',
   'المراقبة والانتباه للتفاصيل': 'Observation and Attention to Detail',
   'المراقبة والانتباه': 'Observation and Attentiveness',
   'الانتباه للتفاصيل': 'Attention to Detail',
-  'تنظيم الوقت وإدارة المهام': 'Time Management and Task Prioritization',
+  'تنظيم الوقت وإدارة المهام': 'Time Management',
   'تنظيم الوقت': 'Time Management',
   'إدارة المهام': 'Task Prioritization',
-  'حل المشكلات وسرعة التعلم': 'Problem Solving and Fast Learning',
+  'حل المشكلات وسرعة التعلم': 'Problem Solving and Quick Learning',
 
   // Education / Degrees
   'دبلوم فني ميكانيكا سيارات – تخصص محركات ومركبات': 'Technical Diploma in Automotive Mechanics – Engines and Vehicles',
   'دبلوم فني ميكانيكا سيارات - تخصص محركات ومركبات': 'Technical Diploma in Automotive Mechanics – Engines and Vehicles',
   'دبلوم فني ميكانيكا سيارات': 'Technical Diploma in Automotive Mechanics',
   'دبلوم فني': 'Technical Diploma',
-  'شهادة الثانوية العامة': 'General Secondary School Certificate',
-  'الثانوية العامة': 'General Secondary School Certificate',
-  'ثانوية عامة': 'General Secondary Education',
+  'شهادة الثانوية العامة': 'High School Diploma',
+  'الثانوية العامة': 'High School Diploma',
+  'ثانوية عامة': 'High School',
   'خريج ثانوية عامة': 'High School Graduate',
   'خريجة ثانوية عامة': 'High School Graduate',
   'دبلوم الكلية التقنية': 'Technical College Diploma',
@@ -500,18 +500,18 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
   'وزارة التعليم': 'Ministry of Education',
   'الهلال الأحمر السعودي': 'Saudi Red Crescent',
   'روضة أجيال الغد': 'Ajyal Al-Ghad Kindergarten',
-  'ثانوية أجيال المعرفة الأهلية': 'Ajyal Al-Ma\'refah Private Secondary School',
-  'ثانوية أجيال المعرفة': 'Ajyal Al-Ma\'refah Secondary School',
-  'أجيال المعرفة الأهلية': 'Ajyal Al-Ma\'refah Private School',
-  'أجيال المعرفة': 'Ajyal Al-Ma\'refah',
+  'ثانوية أجيال المعرفة الأهلية': 'Ajyal Al-Maarifa Private High School',
+  'ثانوية أجيال المعرفة': 'Ajyal Al-Maarifa High School',
+  'أجيال المعرفة الأهلية': 'Ajyal Al-Maarifa Private School',
+  'أجيال المعرفة': 'Ajyal Al-Maarifa',
   'المتوسطة 34': '34th Intermediate School',
 
   // Locations
   'المملكة العربية السعودية': 'Saudi Arabia',
-  'الحوطة، بني تميم، المملكة العربية السعودية': 'Al-Hawtah, Bani Tamim, Saudi Arabia',
-  'الحوطة، بني تميم': 'Al-Hawtah, Bani Tamim',
-  'حوطة بني تميم': 'Hawtat Bani Tamim',
-  'الحوطة': 'Al-Hawtah',
+  'الحوطة، بني تميم، المملكة العربية السعودية': 'Al-Houta, Bani Tamim, Saudi Arabia',
+  'الحوطة، بني تميم': 'Al-Houta, Bani Tamim',
+  'حوطة بني تميم': 'Houtat Bani Tamim',
+  'الحوطة': 'Al-Houta',
   'بني تميم': 'Bani Tamim',
   'الرياض': 'Riyadh',
   'جدة': 'Jeddah',
@@ -551,10 +551,10 @@ export const PROFESSIONAL_GLOSSARY: Record<string, string> = {
 
   // Courses
   'أساسيات خدمة العملاء': 'Customer Service Fundamentals',
-  'مبادئ الذكاء الاصطناعي': 'Principles of Artificial Intelligence (AI)',
-  'أساسيات الذكاء الاصطناعي': 'Fundamentals of Artificial Intelligence (AI)',
-  'الذكاء الاصطناعي': 'Artificial Intelligence (AI)',
-  'مهارات استخدام الحاسب الآلي': 'Computer Skills and Literacy',
+  'مبادئ الذكاء الاصطناعي': 'Introduction to Artificial Intelligence',
+  'أساسيات الذكاء الاصطناعي': 'Fundamentals of Artificial Intelligence',
+  'الذكاء الاصطناعي': 'Artificial Intelligence',
+  'مهارات استخدام الحاسب الآلي': 'Computer Skills Fundamentals',
   'مهارات استخدام الحاسب': 'Computer Skills',
   'مهارات استخدام الحاسب الآلي في الأعمال المكتبية': 'Computer Skills in Office Applications',
   'استخدام الحاسب الآلي في الأعمال المكتبية': 'Computer Skills in Office Applications',
@@ -620,6 +620,7 @@ export function translateArabicNameToEnglish(str: string): string {
   if (!/[\u0600-\u06FF]/.test(s)) return s;
 
   const fullNamesMap: Record<string, string> = {
+    'خالد الدوسري': 'Khaled Al-Dosari',
     'عبدالمجيد مفرح قرادي': 'Abdulmajid Mufarah Qaradi',
     'تركي معدي الربعي': 'Turki Madi Al-Rubaie',
     'تركي الربعي': 'Turki Al-Rubaie',
@@ -760,7 +761,7 @@ export function translateSemanticSentenceToEnglish(text: string): string {
     if (/(?:أمن|حراسات|حراسة)/i.test(clean)) {
       return 'Dedicated and motivated professional seeking to join a reputable organization that enables me to utilize my skills and experience in security and customer service, contributing to organizational goals through dedication, discipline, and teamwork while striving for continuous career development.';
     }
-    return 'Seeking a challenging career opportunity within a professional work environment where I can utilize my skills and capabilities, gain practical experience, and actively contribute to achieving organizational goals through commitment, discipline, accountability, and teamwork, while pursuing continuous learning and development.';
+    return 'Seeking an opportunity in a professional work environment where I can apply my skills, gain practical experience, and contribute to organizational goals through commitment, discipline, responsibility, and teamwork, while continuously developing my professional skills and knowledge.';
   }
 
   if (/أسعى للحصول على فرصة وظيفية أتمكن من خلالها من تطوير مهاراتي العملية واكتساب الخبرة المهنية/i.test(clean)) {
@@ -864,12 +865,12 @@ export function translateSemanticSentenceToEnglish(text: string): string {
     [/متابعة الأطفال والمساهمة في توفير بيئة تعليمية آمنة ومحفزة\.?/gi, 'Supervised children and contributed to providing a safe, stimulating educational environment.'],
 
     // OHS & Security
-    [/مراقبة الموقع والمحافظة على الأمن والسلامة[،,]?\s*وتنظيم الدخول والخروج وفق التعليمات\.?/gi, 'Monitored the site, maintained security and safety, and managed access control according to instructions.'],
-    [/الإبلاغ عن الملاحظات والمخالفات الأمنية والالتزام بإجراءات الأمن والسلامة\.?/gi, 'Reported security observations and violations, strictly adhering to safety and security procedures.'],
-    [/خدمة العملاء وتنظيم المنتجات والمعروضات\.?/gi, 'Delivered customer service and organized merchandise and product displays.'],
-    [/المساعدة في متابعة المخزون والمحافظة على ترتيب موقع العمل\.?/gi, 'Assisted in inventory tracking and maintaining workspace organization.'],
-    [/تنظيم الملفات والبيانات والمساعدة في تنفيذ المهام اليومية\.?/gi, 'Organized files and data, assisting in the execution of daily operational tasks.'],
-    [/دعم فريق العمل والتنسيق بين المهام الإدارية\.?/gi, 'Supported the team and coordinated administrative workflows.'],
+    [/مراقبة الموقع والمحافظة على الأمن والسلامة[،,]?\s*وتنظيم الدخول والخروج وفق التعليمات\.?/gi, 'Monitored the premises, maintained security and safety, and controlled access in accordance with established procedures.'],
+    [/الإبلاغ عن الملاحظات والمخالفات الأمنية والالتزام بإجراءات الأمن والسلامة\.?/gi, 'Reported security concerns and complied with safety and security regulations.'],
+    [/خدمة العملاء وتنظيم المنتجات والمعروضات\.?/gi, 'Assisted customers and organized products and displays.'],
+    [/المساعدة في متابعة المخزون والمحافظة على ترتيب موقع العمل\.?/gi, 'Supported inventory monitoring and maintained an organized workplace.'],
+    [/تنظيم الملفات والبيانات والمساعدة في تنفيذ المهام اليومية\.?/gi, 'Organized files and data and assisted with daily administrative tasks.'],
+    [/دعم فريق العمل والتنسيق بين المهام الإدارية\.?/gi, 'Supported team members and coordinated administrative activities.'],
     [/متابعة تطبيق اشتراطات وإجراءات السلامة والصحة المهنية\.?/gi, 'Monitored implementation of Occupational Health and Safety (OHS) standards and procedures.'],
     [/المساهمة في تحديد المخاطر المهنية والحد منها\.?/gi, 'Contributed to identifying occupational workplace hazards and mitigating risks.'],
     [/التأكد من الالتزام بتعليمات وإرشادات السلامة في بيئة العمل\.?/gi, 'Ensured full compliance with workplace safety instructions and preventive guidelines.'],

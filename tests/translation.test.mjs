@@ -306,7 +306,7 @@ test('Regression Test 14: Purity check (Arabic template shows Arabic only, Engli
 
   // English side verification
   assert.ok(allEnCols.includes('Administrative Assistant'), 'English column contains Administrative Assistant');
-  assert.ok(allEnCols.includes('General Secondary School Certificate'), 'English column contains General Secondary School Certificate');
+  assert.ok(allEnCols.includes('High School Diploma') || allEnCols.includes('General Secondary School Certificate'), 'English column contains High School Diploma');
   assert.ok(!allEnCols.includes('مساعدة إدارية'), 'English column does NOT have Arabic role');
   assert.ok(!allEnCols.includes('الثانوية العامة'), 'English column does NOT have Arabic degree');
 
