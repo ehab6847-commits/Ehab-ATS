@@ -68,7 +68,7 @@ function resolveName(p) {
   if ((!en || /[\u0600-\u06FF]/.test(en)) && ar && typeof translateArabicNameToEnglish === 'function') {
     en = translateArabicNameToEnglish(ar);
   }
-  return { ar, en: en || ar, main: ar || en };
+  return { ar, en, main: ar || en };
 }
 
 function resolveTitle(p) {
@@ -77,7 +77,7 @@ function resolveTitle(p) {
   if ((!en || /[\u0600-\u06FF]/.test(en)) && ar && typeof translateTextToEnglish === 'function') {
     en = translateTextToEnglish(ar);
   }
-  return { ar, en: en || ar, main: ar || en };
+  return { ar, en, main: ar || en };
 }
 
 function mkPick(lang) {
@@ -86,30 +86,20 @@ function mkPick(lang) {
     const baseKey = arKey ? arKey.replace(/Ar$/, '') : '';
     const cleanFn = typeof cleanGeneratedText === 'function' ? cleanGeneratedText : s => String(s || '').trim();
 
-    const arRaw = (item[arKey] || item[baseKey + 'Ar'] || item[baseKey] || '').trim();
-    const enRaw = (item[enKey] || item[baseKey + 'En'] || '').trim();
+    const arRaw = (item[arKey] || item[baseKey + 'Ar'] || (lang === 'ar' ? item[baseKey] : '') || '').trim();
+    const enRaw = (item[enKey] || item[baseKey + 'En'] || (lang === 'en' ? item[baseKey] : '') || '').trim();
 
     const ar = cleanFn(arRaw);
-    let en = cleanFn(enRaw);
+    const en = cleanFn(enRaw);
 
     if (lang === 'en') {
       if (en && !/[\u0600-\u06FF]/.test(en)) {
         return en;
       }
-      if (ar && typeof translateTextToEnglish === 'function') {
-        return translateTextToEnglish(ar);
-      }
-      return en;
+      return '';
     }
     if (lang === 'bilingual') {
-      let enVal = '';
-      if (en && !/[\u0600-\u06FF]/.test(en)) {
-        enVal = en;
-      } else if (ar && typeof translateTextToEnglish === 'function') {
-        enVal = translateTextToEnglish(ar);
-      } else {
-        enVal = en;
-      }
+      const enVal = (en && !/[\u0600-\u06FF]/.test(en)) ? en : '';
       if (ar && enVal && ar !== enVal) {
         return ar + ' | ' + enVal;
       }
@@ -156,7 +146,12 @@ function dateRange(item, lang) {
   const cur = lang === 'en' ? 'Present' : 'حتى الآن';
   let end = item.current ? cur : (item.end || '');
   if (lang === 'en' && (end === 'حتى الآن' || end.includes('الآن') || end.includes('الحالي'))) end = 'Present';
+  else if (lang === 'en' && /[\u0600-\u06FF]/.test(end) && typeof translateTextToEnglish === 'function') end = translateTextToEnglish(end);
   let start = item.start || '';
+  if (lang === 'en') {
+    if (item.durationEn) start = item.durationEn;
+    else if (/[\u0600-\u06FF]/.test(start) && typeof translateTextToEnglish === 'function') start = translateTextToEnglish(start);
+  }
   if (!start && !end) return '';
   return `<span class="cv-item-date">${tplEsc(start)}${start && end ? ' — ' : ''}${tplEsc(end)}</span>`;
 }
@@ -585,7 +580,11 @@ function renderContact(p, lang, allowContactIcons) {
   if (p.email) {
     bits.push(`<span style="display:inline-flex;align-items:center;"><a href="mailto:${tplEsc(p.email)}" class="cv-link cv-link-blue" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;">${show ? getSvgIcon('email', '#2563eb', '12px') : ''}<span>${tplEsc(p.email)}</span></a></span>`);
   }
-  const city = lang === 'en' ? (p.cityEn || (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(p.cityAr || p.city) : '') || p.city) : (p.cityAr || p.city || p.cityEn);
+  const city = lang === 'en'
+    ? (p.cityEn || '')
+    : (lang === 'bilingual'
+        ? ((p.cityAr && p.cityEn && p.cityAr !== p.cityEn) ? `${p.cityAr} | ${p.cityEn}` : (p.cityAr || p.cityEn || ''))
+        : (p.cityAr || p.city || ''));
   if (city) bits.push(`<span style="display:inline-flex;align-items:center;">${show ? getSvgIcon('location', '#475569', '12px') : ''}<span>${tplEsc(city)}</span></span>`);
   
   if (p.linkedin) {
@@ -629,7 +628,11 @@ function renderSideContact(p, lang, sideTextColor = '#ffffff') {
       </div>
     `);
   }
-  const city = lang === 'en' ? (p.cityEn || (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(p.cityAr || p.city) : '') || p.city) : (p.cityAr || p.city || p.cityEn);
+  const city = lang === 'en'
+    ? (p.cityEn || '')
+    : (lang === 'bilingual'
+        ? ((p.cityAr && p.cityEn && p.cityAr !== p.cityEn) ? `${p.cityAr} | ${p.cityEn}` : (p.cityAr || p.cityEn || ''))
+        : (p.cityAr || p.city || ''));
   if (city) {
     bits.push(`
       <div class="cv-side-contact-item" style="display:flex;align-items:center;gap:8px;font-size:0.86em;word-break:break-all;">
@@ -671,13 +674,13 @@ function renderHeader(tpl, data, cust, lang) {
   const nr = resolveName(p);
   const tr = resolveTitle(p);
 
-  const name = lang === 'en' ? (nr.en || nr.ar) : (nr.ar || nr.en);
+  const name = lang === 'en' ? nr.en : nr.ar;
   const nameSub = (lang === 'bilingual' && nr.en && nr.ar && nr.ar !== nr.en)
     ? `<div class="cv-sub" dir="ltr" style="font-weight:600;text-align:inherit">${tplEsc(nr.en)}</div>`
     : '';
 
   const hasTitle = Boolean(tr.ar || tr.en);
-  const jt = lang === 'en' ? (tr.en || tr.ar) : (tr.ar || tr.en);
+  const jt = lang === 'en' ? tr.en : tr.ar;
   const jtSub = (lang === 'bilingual' && tr.en && tr.ar && tr.ar !== tr.en)
     ? ` <span class="cv-sub" dir="ltr">| ${tplEsc(tr.en)}</span>`
     : '';
@@ -687,8 +690,8 @@ function renderHeader(tpl, data, cust, lang) {
   const logo = p.logo ? `<img class="cv-logo" src="${p.logo}" alt="">` : '';
 
   if (tpl.layout === 'formal_pro' || tpl.header === 'formal_center') {
-    const nameAr = nr.ar || nr.main || '';
-    const nameEn = nr.en || '';
+    const nameAr = lang === 'en' ? nr.en : (nr.ar || '');
+    const nameEn = lang === 'en' ? '' : (nr.en || '');
     const jtFormal = jt ? `<div class="cv-job-title-formal" style="font-size:1.05em;font-weight:600;color:#334155;margin-top:4px;text-align:center;">${tplEsc(jt)}</div>` : '';
     return `
     <header class="cv-header-formal" style="text-align:center;margin-bottom:18px;">
@@ -711,82 +714,179 @@ const SIDE_SECTION_KINDS = ['languages', 'certs', 'list'];
 function isBadOrPhoneticEnglish(text) {
   if (!text || typeof text !== 'string') return true;
   const t = text.trim();
-  if (!t) return true;
+  if (!t || t === '.') return true;
   if (/[\u0600-\u06FF]/.test(t)) return true;
+  if (typeof looksLikeArabicTransliteration === 'function' && looksLikeArabicTransliteration(t)) return true;
   if (/\bAl\s+-\s+/.test(t) || /\bAl-[a-z]{2,}\b/.test(t)) return true;
-  const phoneticRegex = /\b(?:Asay|Lhwl|Frst|Wzyfyt|Atmkn|Khlalha|Twyr|Mharaty|Mjm|Astqbal|Amla|Wald|Atsfsarat|Msaadt|Tnzym|Mlfat|Mham|Ywmyt|Taaml|Mrajayn|Tqdym|Dam|Adary|Asasy|Ahtyajat|Astkhdam|Andbat|Bfaalyt|Thqyq|Khurij|Thanawiya|Tumouh|Aammah|Khadamat|Etisal|Masooliya|Moazzf|Modir|Khibrah|Mutadareb|Jeed|Jiddan|Aml)\b/i;
+  const phoneticRegex = /\b(?:Asay|Lhwl|Frst|Wzyfyt|Atmkn|Khlalha|Twyr|Mharaty|Mjm|Astqbal|Amla|Wald|Atsfsarat|Msaadt|Tnzym|Mlfat|Mham|Ywmyt|Taaml|Mrajayn|Tqdym|Dam|Adary|Asasy|Ahtyajat|Astkhdam|Andbat|Bfaalyt|Thqyq|Arshftha|Alktrwnya|Dwryt|Mraslat|Shkawy|Mlahzat|Skrtaryt|Executingyt|Rnamj|Nsws|Khurij|Thanawiya|Tumouh|Aammah|Khadamat|Etisal|Masooliya|Moazzf|Modir|Khibrah|Mutadareb|Jeed|Jiddan|Aml)\b/i;
   if (phoneticRegex.test(t)) return true;
-  if (t.toLowerCase() === 'practical' || t.toLowerCase() === 'practical experience') return true;
+  if (t.toLowerCase() === 'practical') return true;
   return false;
+}
+
+function hasPopulatedContent(data) {
+  if (!data || !Array.isArray(data.sections)) return false;
+  return data.sections.some(s =>
+    Boolean((s.textAr && s.textAr.trim()) || (s.textEn && s.textEn.trim()) || (Array.isArray(s.items) && s.items.length > 0))
+  );
+}
+
+function renderArabicColumn(arResume) {
+  if (!arResume) return '';
+  const p = arResume.personal || {};
+  const eduHtml = (arResume.education || []).map(it => {
+    const showDetails = it.details && it.details !== it.institution ? it.details : '';
+    return `
+      <div class="cv-ar-edu-item">
+        <div style="font-weight:700;">${tplEsc(it.degree || '')}</div>
+        ${it.institution ? `<div style="font-weight:500;">${tplEsc(it.institution)}</div>` : ''}
+        ${showDetails ? `<div style="font-weight:400;">${tplEsc(showDetails)}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  const expHtml = (arResume.experience || []).map(it => `
+    <div class="cv-ar-exp-item">
+      <div style="font-weight:700;">${tplEsc(it.title || '')}${it.company ? ' - ' + tplEsc(it.company) : ''}</div>
+      ${(it.bullets || []).map(b => `<div class="cv-bullet-item">• ${tplEsc(b)}</div>`).join('')}
+    </div>
+  `).join('');
+
+  const coursesHtml = (arResume.courses || []).map(c => `<div class="cv-ar-course-item">• ${tplEsc(c)}</div>`).join('');
+  const skillsHtml = (arResume.skills || []).map((s, i) => `<div class="cv-ar-skill-item">${String(i + 1).padStart(2, '0')}. ${tplEsc(s)}</div>`).join('');
+  const langsHtml = (arResume.languages || []).map(l => `<div class="cv-ar-lang-item"><span>${tplEsc(l.name || '')}</span>: <span>${tplEsc(l.level || '')}</span></div>`).join('');
+
+  return `
+    <div class="cv-arabic-column" dir="rtl">
+      <div class="cv-ar-header">
+        <h1>${tplEsc(p.name || '')}</h1>
+        ${p.title ? `<div>${tplEsc(p.title)}</div>` : ''}
+        <div>${tplEsc(p.location || '')} | ${tplEsc(p.email || '')} | ${tplEsc(p.phone || '')}</div>
+      </div>
+      ${arResume.objective ? `<section class="cv-ar-sec"><h2>الهدف المهني</h2><div>${tplEsc(arResume.objective)}</div></section>` : ''}
+      ${eduHtml ? `<section class="cv-ar-sec"><h2>المؤهلات العلمية</h2>${eduHtml}</section>` : ''}
+      ${expHtml ? `<section class="cv-ar-sec"><h2>الخبرات العملية</h2>${expHtml}</section>` : ''}
+      ${coursesHtml ? `<section class="cv-ar-sec"><h2>الشهادات والدورات</h2>${coursesHtml}</section>` : ''}
+      ${skillsHtml ? `<section class="cv-ar-sec"><h2>المهارات المهنية</h2>${skillsHtml}</section>` : ''}
+      ${langsHtml ? `<section class="cv-ar-sec"><h2>اللغات</h2>${langsHtml}</section>` : ''}
+    </div>
+  `;
+}
+
+function renderEnglishColumn(enResume, sourceResume) {
+  if (!enResume) {
+    if (typeof TranslationIncompleteError === 'function') {
+      throw new TranslationIncompleteError({ missingFields: ['bilingualResume.en is missing'] });
+    }
+    throw new Error('TranslationIncompleteError: bilingualResume.en is missing');
+  }
+  if (typeof parseAndValidateFullTranslation === 'function') {
+    parseAndValidateFullTranslation(enResume, sourceResume);
+  }
+  const p = enResume.personal || {};
+  const eduHtml = (enResume.education || []).map(it => {
+    const showDetails = it.details && it.details !== it.institution ? it.details : '';
+    return `
+      <div class="cv-en-edu-item">
+        <div style="font-weight:700;">${tplEsc(it.degree || '')}</div>
+        ${it.institution ? `<div style="font-weight:500;">${tplEsc(it.institution)}</div>` : ''}
+        ${showDetails ? `<div style="font-weight:400;">${tplEsc(showDetails)}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  const expHtml = (enResume.experience || []).map(it => `
+    <div class="cv-en-exp-item">
+      <div style="font-weight:700;">${tplEsc(it.title || '')}${it.company ? ' - ' + tplEsc(it.company) : ''}</div>
+      ${(it.bullets || []).map(b => `<div class="cv-bullet-item">• ${tplEsc(b)}</div>`).join('')}
+    </div>
+  `).join('');
+
+  const coursesHtml = (enResume.courses || []).map(c => `<div class="cv-en-course-item">• ${tplEsc(c)}</div>`).join('');
+  const skillsHtml = (enResume.skills || []).map((s, i) => `<div class="cv-en-skill-item">${String(i + 1).padStart(2, '0')}. ${tplEsc(s)}</div>`).join('');
+  const langsHtml = (enResume.languages || []).map(l => `<div class="cv-en-lang-item"><span>${tplEsc(l.name || '')}</span>: <span>${tplEsc(l.level || '')}</span></div>`).join('');
+
+  return `
+    <div class="cv-english-column" dir="ltr">
+      <div class="cv-en-header">
+        <h1>${tplEsc(p.name || '')}</h1>
+        ${p.title ? `<div>${tplEsc(p.title)}</div>` : ''}
+        <div>${tplEsc(p.location || '')} | ${tplEsc(p.email || '')} | ${tplEsc(p.phone || '')}</div>
+      </div>
+      ${enResume.objective ? `<section class="cv-en-sec"><h2>CAREER OBJECTIVE</h2><div>${tplEsc(enResume.objective)}</div></section>` : ''}
+      ${eduHtml ? `<section class="cv-en-sec"><h2>EDUCATION</h2>${eduHtml}</section>` : ''}
+      ${expHtml ? `<section class="cv-en-sec"><h2>WORK EXPERIENCE</h2>${expHtml}</section>` : ''}
+      ${coursesHtml ? `<section class="cv-en-sec"><h2>CERTIFICATES AND COURSES</h2>${coursesHtml}</section>` : ''}
+      ${skillsHtml ? `<section class="cv-en-sec"><h2>PROFESSIONAL SKILLS</h2>${skillsHtml}</section>` : ''}
+      ${langsHtml ? `<section class="cv-en-sec"><h2>LANGUAGES</h2>${langsHtml}</section>` : ''}
+    </div>
+  `;
+}
+
+function renderBilingualTemplate(bilingualResume) {
+  return {
+    arabicColumn: renderArabicColumn(bilingualResume?.ar),
+    englishColumn: renderEnglishColumn(bilingualResume?.en, bilingualResume)
+  };
 }
 
 function ensureEnglishData(data) {
   if (!data) return;
   if (data.mode === 'exact_data') return;
+  if (data.ar && data.en) return;
   if (typeof buildBilingualResume === 'function') {
     const res = buildBilingualResume(data, data.generationId, { targetLanguage: 'bilingual' });
     Object.assign(data, res);
-    return;
   }
-  const p = data.personal || {};
-  const srcName = (p.nameAr || p.fullNameAr || p.fullName || p.name || '').trim();
-  if (srcName && (!p.nameEn || /[\u0600-\u06FF]/.test(p.nameEn) || isBadOrPhoneticEnglish(p.nameEn))) {
-    p.nameEn = typeof translateArabicNameToEnglish === 'function'
-      ? translateArabicNameToEnglish(srcName)
-      : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcName) : srcName);
-  }
-  const srcTitle = (p.titleAr || p.jobTitleAr || p.title || p.jobTitle || '').trim();
-  if (srcTitle && (!p.titleEn || /[\u0600-\u06FF]/.test(p.titleEn) || isBadOrPhoneticEnglish(p.titleEn))) {
-    p.titleEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcTitle) : srcTitle;
-  }
-  const srcCity = (p.cityAr || p.city || '').trim();
-  if (srcCity && (!p.cityEn || /[\u0600-\u06FF]/.test(p.cityEn) || isBadOrPhoneticEnglish(p.cityEn))) {
-    p.cityEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcCity) : srcCity;
-  }
-  const srcNat = (p.nationalityAr || p.nationality || '').trim();
-  if (srcNat && (!p.nationalityEn || /[\u0600-\u06FF]/.test(p.nationalityEn) || isBadOrPhoneticEnglish(p.nationalityEn))) {
-    p.nationalityEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcNat) : srcNat;
-  }
-
-  (data.sections || []).forEach(sec => {
-    if (sec.type === 'experience') {
-      sec.titleEn = 'Work Experience';
-    } else {
-      const srcSecTitle = (sec.titleAr || sec.title || '').trim();
-      if (srcSecTitle && (!sec.titleEn || /[\u0600-\u06FF]/.test(sec.titleEn) || isBadOrPhoneticEnglish(sec.titleEn))) {
-        sec.titleEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcSecTitle) : srcSecTitle;
-      }
-    }
-    const srcSecText = (sec.textAr || sec.text || '').trim();
-    if (srcSecText && (!sec.textEn || /[\u0600-\u06FF]/.test(sec.textEn) || isBadOrPhoneticEnglish(sec.textEn))) {
-      sec.textEn = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(srcSecText) : srcSecText;
-    }
-    (sec.items || []).forEach(it => {
-      ['role', 'org', 'company', 'degree', 'school', 'desc', 'name', 'level', 'issuer', 'text', 'gpa'].forEach(k => {
-        const ar = it[k + 'Ar'] || it[k];
-        if (ar && (!it[k + 'En'] || /[\u0600-\u06FF]/.test(it[k + 'En']) || isBadOrPhoneticEnglish(it[k + 'En']))) {
-          it[k + 'En'] = typeof translateTextToEnglish === 'function' ? translateTextToEnglish(String(ar)) : String(ar);
-        }
-      });
-      if (it.year && typeof it.year === 'string') {
-        it.year = it.year.replace(/هـ/g, 'H').replace(/ه/g, 'H').trim();
-      }
-    });
-  });
 }
 
-function renderTemplate(templateId, data, cust, language) {
+function renderTemplate(templateId, inputData, cust, language) {
   const tpl = TEMPLATE_DEFS[templateId] || TEMPLATE_DEFS.ats1;
   cust = cust || {};
-  data = data || {};
+  inputData = inputData || {};
   const isBilingualLayout = tpl.layout === 'ats_merged_bilingual' || tpl.layout === 'bilingual_split' || templateId === 'ats_merged_bilingual' || templateId === 'bilingual_2col';
   const lang = isBilingualLayout ? 'bilingual' : (language || 'ar');
 
-  if (data.mode !== 'exact_data') {
-    if (typeof buildBilingualResume === 'function') {
-      data = buildBilingualResume(data, data.generationId, { targetLanguage: lang });
-    } else if (lang === 'en' || lang === 'bilingual' || isBilingualLayout) {
-      ensureEnglishData(data);
+  let data = inputData;
+  if (inputData.mode !== 'exact_data') {
+    if (inputData.ar && inputData.en) {
+      // Never mutate or re-translate an already constructed bilingualResume object
+      data = inputData;
+    } else if (typeof buildBilingualResume === 'function') {
+      data = buildBilingualResume(JSON.parse(JSON.stringify(inputData)), inputData.generationId, { targetLanguage: lang, templateId });
+    }
+  }
+
+  if (typeof logPipelineStage === 'function') {
+    logPipelineStage('8. template input', data, {
+      requestId: data.generationId,
+      sourceLanguage: data.sourceLanguage || 'ar',
+      targetLanguage: lang,
+      templateId
+    });
+  }
+
+  // Strict validation before rendering English or Bilingual output (Zero silent fallback to Arabic)
+  if ((lang === 'en' || lang === 'bilingual' || isBilingualLayout) && hasPopulatedContent(data) && data.en && typeof parseAndValidateFullTranslation === 'function') {
+    parseAndValidateFullTranslation(data.en, data);
+  }
+
+  if (typeof logPipelineStage === 'function') {
+    if (lang === 'ar' || lang === 'bilingual' || isBilingualLayout) {
+      logPipelineStage('9. rendered Arabic column', { ar: data.ar }, {
+        requestId: data.generationId,
+        sourceLanguage: data.sourceLanguage || 'ar',
+        targetLanguage: lang,
+        templateId
+      });
+    }
+    if (lang === 'en' || lang === 'bilingual' || isBilingualLayout) {
+      logPipelineStage('10. rendered English column', { en: data.en }, {
+        requestId: data.generationId,
+        sourceLanguage: data.sourceLanguage || 'ar',
+        targetLanguage: lang,
+        templateId
+      });
     }
   }
   const dir = lang === 'en' ? 'ltr' : 'rtl';
@@ -825,8 +925,8 @@ function renderTemplate(templateId, data, cust, language) {
     const p = data.personal || {};
     const nr = resolveName(p);
     const tr = resolveTitle(p);
-    const name = lang === 'en' ? (nr.en || nr.ar) : (nr.ar || nr.en);
-    const jt = lang === 'en' ? (tr.en || tr.ar) : (tr.ar || tr.en);
+    const name = lang === 'en' ? nr.en : nr.ar;
+    const jt = lang === 'en' ? tr.en : tr.ar;
     const jtHtml = jt ? `<div class="cv-jobtitle" style="font-size:1.1em;font-weight:700;color:#334155;margin-top:2px;">${tplEsc(jt)}</div>` : '';
     const nameSub = (lang === 'bilingual' && nr.en && nr.ar && nr.ar !== nr.en)
       ? `<div style="font-size:0.92em;font-weight:600;color:#475569;margin-top:2px;" dir="ltr">${tplEsc(nr.en)}</div>`
@@ -851,7 +951,7 @@ function renderTemplate(templateId, data, cust, language) {
         </div>
       `);
     }
-    const city = lang === 'en' ? (p.cityEn || (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(p.cityAr || p.city) : '') || p.city) : (p.cityAr || p.city || p.cityEn);
+    const city = lang === 'en' ? (p.cityEn || '') : (p.cityAr || p.city || '');
     if (city) {
       contactBits.push(`
         <div class="cv-ruled-contact-row" style="display:flex;align-items:center;gap:7px;justify-content:${dir === 'rtl' ? 'flex-start' : 'flex-end'};">
@@ -1050,9 +1150,9 @@ function renderTemplate(templateId, data, cust, language) {
     const eduSection = (data.sections || []).find(s => s.type === 'education');
     const firstEdu = eduSection?.items?.[0] || {};
     const gradYear = firstEdu.year || '';
-    const degreeTitle = (lang === 'en' ? (firstEdu.degreeEn || firstEdu.degreeAr) : (firstEdu.degreeAr || firstEdu.degreeEn)) || '';
-    const university = (lang === 'en' ? (firstEdu.schoolEn || firstEdu.schoolAr) : (firstEdu.schoolAr || firstEdu.schoolEn)) || '';
-    const targetJob = (lang === 'en' ? (p.titleEn || p.titleAr) : (p.titleAr || p.titleEn)) || '';
+    const degreeTitle = (lang === 'en' ? firstEdu.degreeEn : firstEdu.degreeAr) || '';
+    const university = (lang === 'en' ? firstEdu.schoolEn : firstEdu.schoolAr) || '';
+    const targetJob = (lang === 'en' ? p.titleEn : p.titleAr) || '';
 
     const metricBoxes = [];
     if (gradYear) {
@@ -1111,14 +1211,19 @@ function renderTemplate(templateId, data, cust, language) {
   // ATS Merged Bilingual Pro Template (Modern Dual-Language Layout with Translucent Gray Boxes & Dividers)
   if (tpl.layout === 'ats_merged_bilingual' || templateId === 'ats_merged_bilingual') {
     const p = data.personal || {};
-    const nr = resolveName(p);
+    const arObj = data.ar || {};
+    const enObj = data.en || {};
 
-    const nameAr = nr.ar || p.nameAr || p.fullName || 'الاسم الكامل';
-    const nameEn = nr.en || p.nameEn || (typeof translateArabicNameToEnglish === 'function' ? translateArabicNameToEnglish(nameAr) : '') || 'Full Name';
-    const phoneRaw = String(p.phone || '').replace(/\s+/g, '');
-    const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">${getSvgIcon('phone', '#1e293b', '11.5px')}<span>${tplEsc(p.phone)}</span></a>` : '';
-    const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">${getSvgIcon('email', '#1e293b', '11.5px')}<span>${tplEsc(p.email)}</span></a>` : '';
-    const cityText = p.cityAr || p.city || p.cityEn || 'المملكة العربية السعودية';
+    const nameAr = arObj.personal?.name || p.nameAr || 'الاسم الكامل';
+    const nameEn = enObj.personal?.name || p.nameEn || 'Full Name';
+    const phoneVal = arObj.personal?.phone || enObj.personal?.phone || p.phone || '';
+    const emailVal = arObj.personal?.email || enObj.personal?.email || p.email || '';
+    const phoneRaw = String(phoneVal).replace(/\s+/g, '');
+    const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">${getSvgIcon('phone', '#1e293b', '11.5px')}<span dir="ltr">${tplEsc(phoneVal)}</span></a>` : '';
+    const emailLink = emailVal ? `<a href="mailto:${tplEsc(emailVal)}" style="color:#0f172a;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;">${getSvgIcon('email', '#1e293b', '11.5px')}<span dir="ltr">${tplEsc(emailVal)}</span></a>` : '';
+    const cityAr = arObj.personal?.location || p.cityAr || 'المملكة العربية السعودية';
+    const cityEn = enObj.personal?.location || p.cityEn || 'Saudi Arabia';
+    const cityText = (cityAr && cityEn && cityAr !== cityEn) ? `${cityAr} | ${cityEn}` : (cityAr || cityEn);
     const cityHtml = cityText ? `<span style="display:inline-flex;align-items:center;gap:4px;color:#0f172a;white-space:nowrap;">${getSvgIcon('location', '#1e293b', '11.5px')}<span>${tplEsc(cityText)}</span></span>` : '';
 
     const headerHtml = `
@@ -1165,47 +1270,61 @@ function renderTemplate(templateId, data, cust, language) {
       const enTitle = (mapped.en || s.titleEn || s.type).toUpperCase();
       const arTitle = mapped.ar || s.titleAr || s.type;
 
-      // Arabic Content (Right Side) - Strictly Arabic Only
+      // Arabic Content (Right Side) - Strictly from arObj / Arabic fields only (Zero English fallback)
       let arContent = '';
       if (isText) {
-        arContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.3);font-size:var(--cv-fs, 10.5px);color:#0f172a;margin:0;padding:0;">${tplEsc(s.textAr || (s.items?.[0]?.textAr) || '').replace(/\n/g, '<br>')}</div>`;
+        const txtAr = (s.type === 'summary' || s.type === 'objective') ? (arObj.objective ?? s.textAr ?? '') : (s.textAr || (s.items?.[0]?.textAr) || '');
+        arContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.3);font-size:var(--cv-fs, 10.5px);color:#0f172a;margin:0;padding:0;">${tplEsc(txtAr).replace(/\n/g, '<br>')}</div>`;
       } else if (isEdu) {
-        arContent = (s.items || []).filter(it => it.degreeAr || it.schoolAr).map(it => {
-          const gpaText = it.gpaAr || it.gpa || '';
+        const eduArList = Array.isArray(arObj.education) ? arObj.education : (s.items || []).map(it => ({
+          degree: it.degreeAr || '',
+          institution: it.schoolAr || '',
+          details: it.detailsAr || it.gpaAr || it.gpa || '',
+          gpa: it.gpaAr || it.gpa || ''
+        }));
+        arContent = eduArList.filter(it => it.degree || it.institution || it.details).map(it => {
+          const subLine = [it.institution, (it.details && it.details !== it.institution) ? it.details : (it.gpa ? `المعدل: ${it.gpa}` : '')].filter(Boolean).join(' · ');
           return `
           <div style="border:1px solid #e2e8f0;border-right:3.5px solid #475569;padding:2.5px 6px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
-            <div>${tplEsc(it.degreeAr || '')}</div>
-            ${(it.schoolAr || gpaText) ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(it.schoolAr || '')}${gpaText ? (it.schoolAr ? ' · ' : '') + tplEsc(gpaText) : ''}</div>` : ''}
+            <div>${tplEsc(it.degree || '')}</div>
+            ${subLine ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(subLine)}</div>` : ''}
           </div>
         `;
         }).join('');
       } else if (isSkills) {
-        arContent = (s.items || []).filter(it => it.nameAr).map((it, idx) => `
+        const skillsArList = Array.isArray(arObj.skills) ? arObj.skills : (s.items || []).map(it => it.nameAr).filter(Boolean);
+        arContent = skillsArList.map((skillName, idx) => `
           <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
             <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
-            <span style="font-weight:600;">${tplEsc(it.nameAr || '')}</span>
+            <span style="font-weight:600;">${tplEsc(skillName || '')}</span>
           </div>
         `).join('');
       } else if (isLangs) {
-        arContent = (s.items || []).filter(it => it.nameAr).map(it => `
+        const langArList = Array.isArray(arObj.languages) ? arObj.languages : (s.items || []).map(it => ({ name: it.nameAr, level: it.levelAr }));
+        arContent = langArList.filter(it => it.name).map(it => `
           <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-right:3.5px solid #475569;background:#f8fafc;padding:2px 6px;border-radius:2px;margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);line-height:1.2;box-sizing:border-box;">
-            <span style="font-weight:700;color:#0f172a;display:inline-flex;align-items:center;">${tplEsc(it.nameAr || '')}</span>
-            <span style="color:#475569;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 10.5px) * 0.9);">${tplEsc(it.levelAr || '')}</span>
+            <span style="font-weight:700;color:#0f172a;display:inline-flex;align-items:center;">${tplEsc(it.name || '')}</span>
+            <span style="color:#475569;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 10.5px) * 0.9);">${tplEsc(it.level || '')}</span>
           </div>
         `).join('');
       } else if (isCerts) {
-        arContent = (s.items || []).filter(it => it.nameAr).map(it => `
+        const coursesArList = Array.isArray(arObj.courses) ? arObj.courses : (s.items || []).map(it => (it.nameAr || '') + (it.issuerAr ? ` (${it.issuerAr})` : '')).filter(Boolean);
+        arContent = coursesArList.map(courseName => `
           <div style="display:flex;align-items:flex-start;gap:4px;line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);color:#0f172a;">
             <span style="color:#b91c1c;font-weight:900;line-height:1.2;font-size:1.15em;flex-shrink:0;">•</span>
-            <span style="font-weight:600;">${tplEsc(it.nameAr || '')}${it.issuerAr ? ' (' + tplEsc(it.issuerAr) + ')' : ''}</span>
+            <span style="font-weight:600;">${tplEsc(courseName || '')}</span>
           </div>
         `).join('');
       } else {
-        // Experience / Timeline: NO bullet on role/company; bullet points ONLY on tasks (desc)
-        arContent = (s.items || []).filter(it => it.roleAr || it.descAr).map(it => {
-          const role = it.roleAr || '';
-          const org = it.orgAr || '';
-          const desc = it.descAr || '';
+        const expArList = Array.isArray(arObj.experience) ? arObj.experience : (s.items || []).map(it => ({
+          title: it.roleAr || '',
+          company: it.orgAr || '',
+          bullets: it.descAr ? String(it.descAr).split(/\r?\n/).filter(Boolean) : []
+        }));
+        arContent = expArList.filter(it => it.title || (it.bullets && it.bullets.length > 0)).map(it => {
+          const role = it.title || '';
+          const org = it.company || '';
+          const desc = (it.bullets || []).join('\n');
           return `
             <div style="margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);">
               <div style="font-weight:700;color:#0f172a;line-height:1.3;font-size:calc(var(--cv-fs, 10.5px) * 1.02);margin-bottom:1px;">
@@ -1217,47 +1336,61 @@ function renderTemplate(templateId, data, cust, language) {
         }).join('');
       }
 
-      // English Content (Left Side) - Strictly English Only
+      // English Content (Left Side) - Strictly from enObj / English fields only (Zero Arabic fallback)
       let enContent = '';
       if (isText) {
-        enContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.3);font-size:var(--cv-fs, 10.5px);color:#0f172a;margin:0;padding:0;">${tplEsc(s.textEn || (s.items?.[0]?.textEn) || '').replace(/\n/g, '<br>')}</div>`;
+        const txtEn = (s.type === 'summary' || s.type === 'objective') ? (enObj.objective ?? s.textEn ?? '') : (s.textEn || (s.items?.[0]?.textEn) || '');
+        enContent = `<div style="text-align:justify;line-height:var(--cv-lh, 1.3);font-size:var(--cv-fs, 10.5px);color:#0f172a;margin:0;padding:0;">${tplEsc(txtEn).replace(/\n/g, '<br>')}</div>`;
       } else if (isEdu) {
-        enContent = (s.items || []).filter(it => it.degreeEn || it.schoolEn).map(it => {
-          const gpaText = it.gpaEn || (it.gpa && !/[\u0600-\u06FF]/.test(it.gpa) ? it.gpa : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(it.gpaAr || it.gpa || '') : (it.gpaEn || it.gpa || '')));
+        const eduEnList = Array.isArray(enObj.education) ? enObj.education : (s.items || []).map(it => ({
+          degree: it.degreeEn || '',
+          institution: it.schoolEn || '',
+          details: it.detailsEn || it.gpaEn || '',
+          gpa: it.gpaEn || ''
+        }));
+        enContent = eduEnList.filter(it => it.degree || it.institution || it.details).map(it => {
+          const subLine = [it.institution, (it.details && it.details !== it.institution) ? it.details : (it.gpa ? `GPA: ${it.gpa}` : '')].filter(Boolean).join(' · ');
           return `
           <div style="border:1px solid #e2e8f0;border-left:3.5px solid #475569;padding:2.5px 6px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
-            <div>${tplEsc(it.degreeEn || '')}</div>
-            ${(it.schoolEn || gpaText) ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(it.schoolEn || '')}${gpaText ? (it.schoolEn ? ' · ' : '') + tplEsc(gpaText) : ''}</div>` : ''}
+            <div>${tplEsc(it.degree || '')}</div>
+            ${subLine ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(subLine)}</div>` : ''}
           </div>
         `;
         }).join('');
       } else if (isSkills) {
-        enContent = (s.items || []).filter(it => it.nameEn).map((it, idx) => `
+        const skillsEnList = Array.isArray(enObj.skills) ? enObj.skills : (s.items || []).map(it => it.nameEn).filter(Boolean);
+        enContent = skillsEnList.map((skillName, idx) => `
           <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
             <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
-            <span style="font-weight:600;">${tplEsc(it.nameEn || '')}</span>
+            <span style="font-weight:600;">${tplEsc(skillName || '')}</span>
           </div>
         `).join('');
       } else if (isLangs) {
-        enContent = (s.items || []).filter(it => it.nameEn).map(it => `
+        const langEnList = Array.isArray(enObj.languages) ? enObj.languages : (s.items || []).map(it => ({ name: it.nameEn, level: it.levelEn }));
+        enContent = langEnList.filter(it => it.name).map(it => `
           <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-left:3.5px solid #475569;background:#f8fafc;padding:2px 6px;border-radius:2px;margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);line-height:1.2;box-sizing:border-box;">
-            <span style="font-weight:700;color:#0f172a;display:inline-flex;align-items:center;">${tplEsc(it.nameEn || '')}</span>
-            <span style="color:#475569;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 10.5px) * 0.9);">${tplEsc(it.levelEn || '')}</span>
+            <span style="font-weight:700;color:#0f172a;display:inline-flex;align-items:center;">${tplEsc(it.name || '')}</span>
+            <span style="color:#475569;font-weight:700;display:inline-flex;align-items:center;font-size:calc(var(--cv-fs, 10.5px) * 0.9);">${tplEsc(it.level || '')}</span>
           </div>
         `).join('');
       } else if (isCerts) {
-        enContent = (s.items || []).filter(it => it.nameEn).map(it => `
+        const coursesEnList = Array.isArray(enObj.courses) ? enObj.courses : (s.items || []).map(it => (it.nameEn || '') + (it.issuerEn ? ` (${it.issuerEn})` : '')).filter(Boolean);
+        enContent = coursesEnList.map(courseName => `
           <div style="display:flex;align-items:flex-start;gap:4px;line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);font-size:var(--cv-fs, 10.5px);color:#0f172a;">
             <span style="color:#b91c1c;font-weight:900;line-height:1.2;font-size:1.15em;flex-shrink:0;">•</span>
-            <span style="font-weight:600;">${tplEsc(it.nameEn || '')}${it.issuerEn ? ' (' + tplEsc(it.issuerEn) + ')' : ''}</span>
+            <span style="font-weight:600;">${tplEsc(courseName || '')}</span>
           </div>
         `).join('');
       } else {
-        // Experience / Timeline: NO bullet on role/company; bullet points ONLY on tasks (desc)
-        enContent = (s.items || []).filter(it => it.roleEn || it.descEn).map(it => {
-          const role = it.roleEn || '';
-          const org = it.orgEn || '';
-          const desc = it.descEn || '';
+        const expEnList = Array.isArray(enObj.experience) ? enObj.experience : (s.items || []).map(it => ({
+          title: it.roleEn || '',
+          company: it.orgEn || '',
+          bullets: it.descEn ? String(it.descEn).split(/\r?\n/).filter(Boolean) : []
+        }));
+        enContent = expEnList.filter(it => it.title || (it.bullets && it.bullets.length > 0)).map(it => {
+          const role = it.title || '';
+          const org = it.company || '';
+          const desc = (it.bullets || []).join('\n');
           return `
             <div style="margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);">
               <div style="font-weight:700;color:#0f172a;line-height:1.3;font-size:calc(var(--cv-fs, 10.5px) * 1.02);margin-bottom:1px;">
@@ -1319,11 +1452,11 @@ function renderTemplate(templateId, data, cust, language) {
     const tr = resolveTitle(p);
 
     const hasTitle = Boolean(tr.ar || tr.en);
-    const jtHtml = hasTitle ? `<div class="cv-job-title-strip">${tplEsc(tr.ar || tr.en)} ${tr.en && tr.ar && tr.ar !== tr.en ? `<span dir="ltr"> | ${tplEsc(tr.en)}</span>` : ''}</div>` : '';
+    const jtHtml = hasTitle ? `<div class="cv-job-title-strip">${tplEsc(tr.ar)} ${tr.en && tr.ar && tr.ar !== tr.en ? `<span dir="ltr"> | ${tplEsc(tr.en)}</span>` : ''}</div>` : '';
 
     const headerHtml = `
       <div class="header-container">
-        <h1 class="cv-name-ar">${tplEsc(nr.ar || nr.en)}</h1>
+        <h1 class="cv-name-ar">${tplEsc(nr.ar)}</h1>
         ${nr.en && nr.ar && nr.ar !== nr.en ? `<div class="cv-name-en">${tplEsc(nr.en)}</div>` : ''}
         ${jtHtml}
         ${renderContact(p, 'bilingual', cust.showIcons !== false)}
@@ -1370,12 +1503,12 @@ function renderTemplate(templateId, data, cust, language) {
     const tr = resolveTitle(p);
     const v = mkPick(lang);
 
-    const name = v(nr, 'ar', 'en') || 'الاسم الكامل';
+    const name = v(nr, 'ar', 'en') || (lang === 'en' ? 'Full Name' : 'الاسم الكامل');
     const jobTitle = v(tr, 'ar', 'en') || '';
     const phoneRaw = String(p.phone || '').replace(/\s+/g, '');
     const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:var(--cv-color);text-decoration:none;font-weight:600;">${tplEsc(p.phone)}</a>` : '';
     const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:var(--cv-color);text-decoration:none;font-weight:600;">${tplEsc(p.email)}</a>` : '';
-    const city = v(p, 'cityAr', 'cityEn') || v(p, 'city', 'city') || '';
+    const city = v(p, 'cityAr', 'cityEn') || '';
 
     const contactParts = [phoneLink, emailLink, city ? `<span>${tplEsc(city)}</span>` : ''].filter(Boolean);
 
@@ -1419,21 +1552,10 @@ function renderTemplate(templateId, data, cust, language) {
           <div style="border-bottom:1.5px solid var(--cv-color);margin-bottom:8px;"></div>
           ${items.map(it => {
             const role = v(it, 'roleAr', 'roleEn') || v(it, 'degreeAr', 'degreeEn') || v(it, 'nameAr', 'nameEn') || '';
-            let org = v(it, 'orgAr', 'orgEn') || v(it, 'schoolAr', 'schoolEn') || '';
+            let org = v(it, 'orgAr', 'orgEn') || v(it, 'schoolAr', 'schoolEn') || v(it, 'detailsAr', 'detailsEn') || '';
             const dRange = dateRange(it, lang) || (it.year ? String(it.year) : '');
             const desc = v(it, 'descAr', 'descEn');
-            let eduGpa = '';
-            if (s.type === 'education') {
-              if (lang === 'en') {
-                eduGpa = it.gpaEn || (it.gpa && !/[\u0600-\u06FF]/.test(it.gpa) ? it.gpa : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(it.gpaAr || it.gpa || '') : (it.gpaEn || it.gpa || '')));
-              } else if (lang === 'bilingual') {
-                const arG = it.gpaAr || it.gpa || '';
-                const enG = it.gpaEn || (typeof translateTextToEnglish === 'function' && arG ? translateTextToEnglish(arG) : arG);
-                eduGpa = arG && enG && arG !== enG ? `${arG} | ${enG}` : (arG || enG);
-              } else {
-                eduGpa = it.gpaAr || it.gpa || '';
-              }
-            }
+            const eduGpa = s.type === 'education' ? v(it, 'gpaAr', 'gpaEn') : '';
             return `
               <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;">
                 <div style="width:78%;text-align:${dir === 'rtl' ? 'right' : 'left'};">
@@ -1509,12 +1631,12 @@ function renderTemplate(templateId, data, cust, language) {
     const tr = resolveTitle(p);
     const v = mkPick(lang);
 
-    const name = v(nr, 'ar', 'en') || 'الاسم الكامل';
+    const name = v(nr, 'ar', 'en') || (lang === 'en' ? 'Full Name' : 'الاسم الكامل');
     const jobTitle = v(tr, 'ar', 'en') || '';
     const phoneRaw = String(p.phone || '').replace(/\s+/g, '');
     const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#1e293b;text-decoration:none;font-weight:600;">${tplEsc(p.phone)}</a>` : '';
     const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#1e293b;text-decoration:none;font-weight:600;">${tplEsc(p.email)}</a>` : '';
-    const city = v(p, 'cityAr', 'cityEn') || v(p, 'city', 'city') || '';
+    const city = v(p, 'cityAr', 'cityEn') || '';
 
     const sectionsHtml = sections.map((s, idx) => {
       const typeDef = SECTION_TYPES[s.type] || { icon: 'fa-folder-open' };
@@ -1529,13 +1651,14 @@ function renderTemplate(templateId, data, cust, language) {
           <div style="display:flex;flex-direction:column;gap:5px;">
             ${items.map(it => {
               const name = v(it, 'nameAr', 'nameEn');
+              const lvText = v(it, 'levelAr', 'levelEn');
               const lv = it.level || 4;
               const fullBlocks = Math.min(5, Math.max(1, lv));
               const emptyBlocks = 5 - fullBlocks;
               const blocksStr = '▮'.repeat(fullBlocks) + '▯'.repeat(emptyBlocks);
               return `
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:#0f172a;max-width:320px;">
-                  <span>${tplEsc(name)}${it.levelAr ? ': ' + tplEsc(it.levelAr) : ''}</span>
+                  <span>${tplEsc(name)}${lvText ? ': ' + tplEsc(lvText) : ''}</span>
                   <span style="color:var(--cv-color);letter-spacing:2px;font-size:13px;">${blocksStr}</span>
                 </div>
               `;
@@ -1610,12 +1733,12 @@ function renderTemplate(templateId, data, cust, language) {
     const tr = resolveTitle(p);
     const v = mkPick(lang);
 
-    const name = v(nr, 'ar', 'en') || 'الاسم الكامل';
+    const name = v(nr, 'ar', 'en') || (lang === 'en' ? 'Full Name' : 'الاسم الكامل');
     const jobTitle = v(tr, 'ar', 'en') || '';
     const phoneRaw = String(p.phone || '').replace(/\s+/g, '');
     const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#000;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('phone', '#000', '11px')}<span dir="ltr" style="direction:ltr;unicode-bidi:embed;">${tplEsc(p.phone)}</span></a>` : '';
     const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#000;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('email', '#000', '11px')}<span dir="ltr">${tplEsc(p.email)}</span></a>` : '';
-    const city = v(p, 'cityAr', 'cityEn') || v(p, 'city', 'city') || '';
+    const city = v(p, 'cityAr', 'cityEn') || '';
     const cityHtml = city ? `<span style="display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('location', '#000', '11px')}<span>${tplEsc(city)}</span></span>` : '';
     const websiteHtml = p.website ? `<span style="display:inline-flex;align-items:center;gap:4px;">${getSvgIcon('website', '#000', '11px')}<span>${tplEsc(p.website)}</span></span>` : '';
 
@@ -1669,18 +1792,9 @@ function renderTemplate(templateId, data, cust, language) {
       } else if (isEdu) {
         bodyHtml = items.map(it => {
           const deg = v(it, 'degreeAr', 'degreeEn') || '';
-          const sch = v(it, 'schoolAr', 'schoolEn') || '';
+          const sch = v(it, 'schoolAr', 'schoolEn') || v(it, 'detailsAr', 'detailsEn') || '';
           const yr = it.year ? tplEsc(String(it.year)) : '';
-          let eduGpa = '';
-          if (lang === 'en') {
-            eduGpa = it.gpaEn || (it.gpa && !/[\u0600-\u06FF]/.test(it.gpa) ? it.gpa : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(it.gpaAr || it.gpa || '') : (it.gpaEn || it.gpa || '')));
-          } else if (lang === 'bilingual') {
-            const arG = it.gpaAr || it.gpa || '';
-            const enG = it.gpaEn || (typeof translateTextToEnglish === 'function' && arG ? translateTextToEnglish(arG) : arG);
-            eduGpa = arG && enG && arG !== enG ? `${arG} | ${enG}` : (arG || enG);
-          } else {
-            eduGpa = it.gpaAr || it.gpa || '';
-          }
+          const eduGpa = v(it, 'gpaAr', 'gpaEn');
           return `
             <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;direction:${dir};">
               <div style="text-align:${dir === 'rtl' ? 'right' : 'left'};">
@@ -1701,7 +1815,7 @@ function renderTemplate(templateId, data, cust, language) {
         bodyHtml = `
           <div style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:#000;">
             ${items.map(it => `
-              <div>${tplEsc(v(it, 'nameAr', 'nameEn'))}: ${tplEsc(v(it, 'levelAr', 'levelEn') || 'ممتاز')}</div>
+              <div>${tplEsc(v(it, 'nameAr', 'nameEn'))}: ${tplEsc(v(it, 'levelAr', 'levelEn'))}</div>
             `).join('')}
           </div>
         `;
@@ -1756,12 +1870,12 @@ function renderTemplate(templateId, data, cust, language) {
     const tr = resolveTitle(p);
     const v = mkPick(lang);
 
-    const name = v(nr, 'ar', 'en') || 'الاسم الكامل';
+    const name = v(nr, 'ar', 'en') || (lang === 'en' ? 'Full Name' : 'الاسم الكامل');
     const jobTitle = v(tr, 'ar', 'en') || '';
     const phoneRaw = String(p.phone || '').replace(/\s+/g, '');
     const phoneLink = phoneRaw ? `<a href="tel:${tplEsc(phoneRaw)}" style="color:#ffffff;text-decoration:none;font-weight:600;">${tplEsc(p.phone)}</a>` : '';
     const emailLink = p.email ? `<a href="mailto:${tplEsc(p.email)}" style="color:#ffffff;text-decoration:none;font-weight:600;">${tplEsc(p.email)}</a>` : '';
-    const city = v(p, 'cityAr', 'cityEn') || v(p, 'city', 'city') || '';
+    const city = v(p, 'cityAr', 'cityEn') || '';
 
     const contactRow = [emailLink, phoneLink, city ? `<span>${tplEsc(city)}</span>` : ''].filter(Boolean);
 
@@ -1800,18 +1914,9 @@ function renderTemplate(templateId, data, cust, language) {
       } else if (isEdu) {
         contentHtml = items.map(it => {
           const deg = v(it, 'degreeAr', 'degreeEn') || '';
-          const sch = v(it, 'schoolAr', 'schoolEn') || '';
+          const sch = v(it, 'schoolAr', 'schoolEn') || v(it, 'detailsAr', 'detailsEn') || '';
           const yr = it.year ? tplEsc(String(it.year)) : '';
-          let eduGpa = '';
-          if (lang === 'en') {
-            eduGpa = it.gpaEn || (it.gpa && !/[\u0600-\u06FF]/.test(it.gpa) ? it.gpa : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(it.gpaAr || it.gpa || '') : (it.gpaEn || it.gpa || '')));
-          } else if (lang === 'bilingual') {
-            const arG = it.gpaAr || it.gpa || '';
-            const enG = it.gpaEn || (typeof translateTextToEnglish === 'function' && arG ? translateTextToEnglish(arG) : arG);
-            eduGpa = arG && enG && arG !== enG ? `${arG} | ${enG}` : (arG || enG);
-          } else {
-            eduGpa = it.gpaAr || it.gpa || '';
-          }
+          const eduGpa = v(it, 'gpaAr', 'gpaEn');
           return `
             <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--cv-item-gap, 6px);padding:2px 4px;">
               <div style="font-size:calc(var(--cv-fs, 12px) * 0.95);font-weight:700;color:#64748b;">${yr}</div>
@@ -1845,7 +1950,7 @@ function renderTemplate(templateId, data, cust, language) {
               return `
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:var(--cv-fs, 12px);font-weight:700;color:#1e293b;">
                   <span style="color:#4d5b53;letter-spacing:2px;font-size:calc(var(--cv-fs, 12px) * 1.05);">${blocksStr}</span>
-                  <span>${tplEsc(name)}: ${tplEsc(v(it, 'levelAr', 'levelEn') || 'ممتاز')}</span>
+                  <span>${tplEsc(name)}: ${tplEsc(v(it, 'levelAr', 'levelEn'))}</span>
                 </div>
               `;
             }).join('')}
@@ -1893,15 +1998,15 @@ function renderTemplate(templateId, data, cust, language) {
     const p = data.personal || {};
     const nr = resolveName(p);
     const tr = resolveTitle(p);
-    const name = lang === 'en' ? (nr.en || nr.ar) : (nr.ar || nr.en);
-    const jt = lang === 'en' ? (tr.en || tr.ar) : (tr.ar || tr.en);
+    const name = lang === 'en' ? nr.en : nr.ar;
+    const jt = lang === 'en' ? tr.en : tr.ar;
 
     const photoUrl = (cust.showPhoto !== false && p.photo) ? p.photo : '';
     const avatarHtml = photoUrl
       ? `<div class="cv-canva-avatar-wrap"><img src="${photoUrl}" class="cv-canva-avatar-img" alt="Photo"></div>`
       : `<div class="cv-canva-avatar-wrap"><div class="cv-canva-avatar-placeholder"><i class="fas fa-user"></i></div></div>`;
 
-    const hasTitle = Boolean(tr.ar || tr.en);
+    const hasTitle = Boolean(jt);
     const jtHtml = hasTitle ? `<div class="cv-jobtitle" style="color:rgba(255,255,255,0.92);font-size:1.02em;font-weight:600;margin-top:2px;">${tplEsc(jt || '')}</div>` : '';
     const subNameHtml = (lang === 'bilingual' && nr.en && nr.ar && nr.ar !== nr.en)
       ? `<div style="font-size:0.9em;opacity:0.9;margin-top:2px;" dir="ltr">${tplEsc(nr.en)}</div>`
@@ -1962,9 +2067,9 @@ function renderTemplate(templateId, data, cust, language) {
     const photo = (cust.showPhoto !== false && p.photo) ? `<div style="text-align:center;margin-bottom:14px"><img class="cv-photo" src="${p.photo}" alt=""></div>` : '';
     const nr = resolveName(p);
     const tr = resolveTitle(p);
-    const name = lang === 'en' ? (nr.en || nr.ar) : (nr.ar || nr.en);
-    const jt = lang === 'en' ? (tr.en || tr.ar) : (tr.ar || tr.en);
-    const hasTitle = Boolean(tr.ar || tr.en);
+    const name = lang === 'en' ? nr.en : nr.ar;
+    const jt = lang === 'en' ? tr.en : tr.ar;
+    const hasTitle = Boolean(jt);
     const jtHtml = hasTitle ? `<div class="cv-jobtitle" style="margin-top:2px;font-size:0.95em;opacity:0.92;">${tplEsc(jt || '')}</div>` : '';
     const sideText = tpl.sideText || '#ffffff';
 
@@ -2010,6 +2115,9 @@ if (typeof window !== 'undefined') {
   window.secTitle = secTitle;
   window.ensureEnglishData = ensureEnglishData;
   window.defaultResumeData = defaultResumeData;
+  window.renderArabicColumn = renderArabicColumn;
+  window.renderEnglishColumn = renderEnglishColumn;
+  window.renderBilingualTemplate = renderBilingualTemplate;
 }
 if (typeof globalThis !== 'undefined') {
   globalThis.TEMPLATE_DEFS = TEMPLATE_DEFS;
@@ -2019,11 +2127,7 @@ if (typeof globalThis !== 'undefined') {
   globalThis.secTitle = secTitle;
   globalThis.ensureEnglishData = ensureEnglishData;
   globalThis.defaultResumeData = defaultResumeData;
-}
-
-if (typeof window !== 'undefined') {
-  window.TEMPLATE_DEFS = TEMPLATE_DEFS;
-  window.SECTION_TYPES = SECTION_TYPES;
-  window.renderTemplate = renderTemplate;
-  window.defaultResumeData = defaultResumeData;
+  globalThis.renderArabicColumn = renderArabicColumn;
+  globalThis.renderEnglishColumn = renderEnglishColumn;
+  globalThis.renderBilingualTemplate = renderBilingualTemplate;
 }

@@ -71,7 +71,7 @@ app.use('*', async (c, next) => {
       status: 200,
       headers: {
         'Content-Type': mime,
-        'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400'
+        'Cache-Control': (ext === '.html' || ext === '.js' || ext === '.css') ? 'no-cache, no-store, must-revalidate' : 'public, max-age=86400'
       }
     })
   }

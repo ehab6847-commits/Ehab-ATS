@@ -5,7 +5,12 @@ import {
   generateCoverLetterFromSmartEngine,
   buildBilingualResume,
   ensureBilingualResumeAsync,
-  translateWithGTX
+  translateWithGTX,
+  parseToCanonicalResume,
+  buildArabicResume,
+  parseAndValidateFullTranslation,
+  logPipelineStage,
+  TranslationIncompleteError
 } from './aiEngine.ts'
 
 type Bindings = {
@@ -1097,7 +1102,7 @@ app.post('/api/resumes', async (c) => {
 
   const s = slug()
   const title = String(b.title || 'سيرة ذاتية جديدة').trim().slice(0, 150)
-  const language = b.language === 'en' ? 'en' : 'ar'
+  const language = (b.language === 'en' || b.language === 'bilingual') ? b.language : 'ar'
   const template = String(b.template || 'ats1').slice(0, 50)
   const dataStr = typeof b.data === 'string' ? b.data : JSON.stringify(b.data || {})
   const custStr = typeof b.customization === 'string' ? b.customization : JSON.stringify(b.customization || {})
@@ -1225,7 +1230,7 @@ app.post('/api/cover-letters', async (c) => {
   const b = await c.req.json().catch(() => ({}))
 
   const title = String(b.title || 'خطاب تغطية').trim().slice(0, 150)
-  const language = b.language === 'en' ? 'en' : 'ar'
+  const language = (b.language === 'en' || b.language === 'bilingual') ? b.language : 'ar'
   const content = String(b.content || '').slice(0, 10000)
 
   const r = await db.prepare('INSERT INTO cover_letters (client_id,resume_id,title,language,content) VALUES (?,?,?,?,?)')
@@ -1239,7 +1244,7 @@ app.put('/api/cover-letters/:id', async (c) => {
   const db = getDB(c)
   const b = await c.req.json().catch(() => ({}))
   const title = String(b.title || '').trim().slice(0, 150)
-  const language = b.language === 'en' ? 'en' : 'ar'
+  const language = (b.language === 'en' || b.language === 'bilingual') ? b.language : 'ar'
   const content = String(b.content || '').slice(0, 10000)
 
   await db.prepare('UPDATE cover_letters SET title=?,language=?,content=?,updated_at=CURRENT_TIMESTAMP WHERE id=?')
@@ -1429,19 +1434,26 @@ app.post('/api/ai/generate', async (c) => {
     return c.json({ error: 'prompt_required', message: 'نص الطلب مطلوب' }, 400)
   }
 
+  const reqId = String(b.requestId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'req-' + Date.now()))
   const langParam = b.language || (prompt.toLowerCase().includes('english') && !prompt.toLowerCase().includes('arabic') ? 'en' : 'ar')
-  const isTargetEn = langParam === 'en'
-  const system = String(b.system || (isTargetEn
-    ? `You are an elite bilingual ATS Resume Expert & Translator.
-Translate Arabic resume data to professional, accurate, idiomatic English.
-CRITICAL RULES:
-1. Translate meaning and professional intent into high-standard corporate English.
-2. NEVER transliterate or romanize sentences, duties, skills, descriptions, or summaries phonetically.
-3. Transliterate ONLY human personal names (e.g. عبدالرحمن محمد القحطاني -> Abdulrahman Mohammed Al-Qahtani).
-4. For all professional terms, translate accurately (e.g. فني ميكانيكا -> Mechanical Technician, تدريب تعاوني -> Cooperative Training, صيانة المركبات -> Vehicle Maintenance).
-5. Always return strict valid JSON matching:
-{"personal":{"nameAr":"","nameEn":"","titleAr":"","titleEn":"","email":"","phone":"","cityAr":"","cityEn":""},"sections":[{"id":"s1","type":"summary","titleAr":"","titleEn":"","visible":true,"textAr":"","textEn":""},{"id":"s2","type":"education","titleAr":"","titleEn":"","visible":true,"items":[{"degreeAr":"","degreeEn":"","schoolAr":"","schoolEn":"","year":"","gpa":""}]},{"id":"s3","type":"experience","titleAr":"","titleEn":"","visible":true,"items":[{"roleAr":"","roleEn":"","orgAr":"","orgEn":"","descAr":"","descEn":""}]},{"id":"s4","type":"training","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":"","issuerAr":"","issuerEn":"","year":""}]},{"id":"s5","type":"skills","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":""}]},{"id":"s6","type":"languages","titleAr":"","titleEn":"","visible":true,"items":[{"nameAr":"","nameEn":"","levelAr":"","levelEn":""}]}]}`
-    : 'أنت خبير كتابة سير ذاتية محترف متخصص في السوق السعودي وأنظمة ATS العالمية. أنشئ سيرة ذاتية متكاملة واحترافية.')).slice(0, 3000)
+  const isTargetEnOrBi = langParam === 'en' || langParam === 'bilingual'
+  const system = String(b.system || (isTargetEnOrBi
+    ? `Translate this structured Arabic resume into natural, professional ATS-friendly English.
+
+Rules:
+1. Return ONLY valid JSON matching the exact schema.
+2. Preserve all ids, array lengths, email, and phone exactly.
+3. Every string field must be translated to English.
+4. Do not leave any Arabic words or letters in any English field.
+5. Do not use phonetic transliteration except for the person's name and proper nouns that have no standard English form.
+6. Translate "الثانوية العامة" as "High School Diploma".
+7. Translate "مجمع الصليبي التعليمي – المملكة العربية السعودية" as "Al-Sulaibi Educational Complex – Saudi Arabia".
+8. Translate "القصيم، المملكة العربية السعودية" as "Al-Qassim, Saudi Arabia".
+9. Keep courses in courses and languages in languages. Never move "English" into courses.
+10. Do not omit objective, education.details, experience.bullets, courses, skills, or languages.
+11. Always return strict valid JSON matching:
+{"personal":{"nameAr":"","nameEn":"","titleAr":"","titleEn":"","email":"","phone":"","cityAr":"","cityEn":""},"sections":[{"id":"s1","type":"summary","titleAr":"","titleEn":"","visible":true,"textAr":"","textEn":""},{"id":"s2","type":"education","titleAr":"","titleEn":"","visible":true,"items":[{"id":"edu-1","degreeAr":"","degreeEn":"","schoolAr":"","schoolEn":"","year":"","gpa":""}]},{"id":"s3","type":"experience","titleAr":"","titleEn":"","visible":true,"items":[{"id":"exp-1","roleAr":"","roleEn":"","orgAr":"","orgEn":"","descAr":"","descEn":""}]},{"id":"s4","type":"training","titleAr":"","titleEn":"","visible":true,"items":[{"id":"course-1","nameAr":"","nameEn":"","issuerAr":"","issuerEn":"","year":""}]},{"id":"s5","type":"skills","titleAr":"","titleEn":"","visible":true,"items":[{"id":"skill-1","nameAr":"","nameEn":""}]},{"id":"s6","type":"languages","titleAr":"","titleEn":"","visible":true,"items":[{"id":"lang-1","nameAr":"","nameEn":"","levelAr":"","levelEn":""}]}]}`
+    : 'أنت خبير كتابة سير ذاتية محترف متخصص في السوق السعودي وأنظمة ATS العالمية. أنشئ سيرة ذاتية متكاملة واحترافية.')).slice(0, 3500)
 
   const settingsRows = await db.prepare('SELECT key,value FROM settings').all<any>().catch(() => ({ results: [] }))
   const dbSettings: Record<string, string> = {}
@@ -1456,6 +1468,13 @@ CRITICAL RULES:
 
   const task = b.task || 'full_resume'
   const lang = b.language || (prompt.toLowerCase().includes('english') ? 'en' : 'ar')
+
+  logPipelineStage('3. AI request payload', { task, lang }, {
+    requestId: reqId,
+    sourceLanguage: 'ar',
+    targetLanguage: lang,
+    templateId: b.template
+  })
 
   let text = ''
   let used = ''
@@ -1508,16 +1527,30 @@ CRITICAL RULES:
     }
   }
 
-  // Enforce semantic purity: Sanitize any generated JSON through buildBilingualResume
+  logPipelineStage('4. raw AI response', { provider: used, length: text.length }, {
+    requestId: reqId,
+    sourceLanguage: 'ar',
+    targetLanguage: lang,
+    templateId: b.template
+  })
+
+  // Enforce semantic purity: Sanitize any generated JSON through buildBilingualResume & parseAndValidateFullTranslation
   if (text && (task === 'full_resume' || task === 'literal_parse' || task === 'exact_literal')) {
     try {
       const m = text.match(/\{[\s\S]*\}/);
       if (m) {
         const parsed = JSON.parse(m[0]);
         if (parsed && (parsed.sections || parsed.personal)) {
-          let sanitized = buildBilingualResume(parsed, undefined, { targetLanguage: lang as any });
+          logPipelineStage('5. parsed AI object', parsed, {
+            requestId: reqId,
+            sourceLanguage: parsed.sourceLanguage || 'ar',
+            targetLanguage: lang,
+            templateId: b.template
+          });
+          let sanitized = buildBilingualResume(parsed, reqId, { targetLanguage: lang as any, templateId: b.template });
           if (lang === 'bilingual' || lang === 'en') {
             sanitized = await ensureBilingualResumeAsync(sanitized, lang as any);
+            parseAndValidateFullTranslation(sanitized.en, sanitized);
           }
           text = JSON.stringify(sanitized);
         }
@@ -1525,16 +1558,7 @@ CRITICAL RULES:
     } catch {}
   }
 
-  try {
-    const user = c.get('authUser') as AuthUser
-    await db.prepare('INSERT INTO ai_history (provider,task,prompt,response,resume_id) VALUES (?,?,?,?,?)')
-      .bind(used, b.task || 'generate', prompt.slice(0, 1000), text.slice(0, 10000), b.resume_id || null).run()
-    if (user) {
-      await logActivity(db, 'ai_generate', 'ai', b.resume_id || null, `توليد ذكاء اصطناعي (${b.task || 'سيرة ذاتية'}) عبر ${used}`, user.name, user.role, user.id)
-    }
-  } catch {}
-
-  return c.json({ text, provider: used })
+  return c.json({ text, provider: used, requestId: reqId })
 })
 
 app.post('/api/ai/translate', async (c) => {

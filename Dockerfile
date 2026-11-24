@@ -5,10 +5,9 @@
 
 FROM node:22-bookworm-slim
 
-# Set environment variables for Puppeteer and production runtime
+# Set environment variables for Puppeteer and runtime port
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
-    NODE_ENV=production \
     PORT=3000 \
     HOST=0.0.0.0
 
@@ -43,6 +42,8 @@ COPY . .
 
 # Build frontend and production assets
 RUN npm run build
+
+ENV NODE_ENV=production
 
 # Expose service port
 EXPOSE 3000

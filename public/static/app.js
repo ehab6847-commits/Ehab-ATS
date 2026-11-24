@@ -855,6 +855,8 @@ async function handleHubFileUpload(input) {
   }
 }
 
+let _hubActiveRequestId = null;
+
 async function executeHubGeneration(mode) {
   const rawText = el('cv-raw-text').value.trim();
   const jobTitle = el('cv-gen-job').value.trim();
@@ -865,6 +867,11 @@ async function executeHubGeneration(mode) {
     return toast('يرجى لصق بيانات السيرة أو كتابة معلومات في المربع أولاً', 'err');
   }
 
+  const requestId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : ('gen-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8));
+  _hubActiveRequestId = requestId;
+
   const btnAI = el('btn-gen-ai');
   const btnExact = el('btn-gen-exact');
   if (btnAI) btnAI.disabled = true;
@@ -873,39 +880,48 @@ async function executeHubGeneration(mode) {
   toast(mode === 'exact_data' ? 'جاري استخراج البيانات الحرفية بدقة... 🎯' : 'جاري توليد وتجهيز السيرة الذاتية... ⚡', 'info');
 
   try {
+    const isBilingualTpl = tpl === 'ats_merged_bilingual' || tpl === 'bilingual_2col' || (tpl && tpl.includes('bilingual'));
+    const effLang = (isBilingualTpl || lang === 'bilingual') ? 'bilingual' : lang;
     let resumeData;
 
     if (mode === 'exact_data') {
-      // 1. DETERMINISTIC EXACT DATA MODE (ZERO AI / NO TRANSLATION / NO HALLUCINATION)
+      // 1. DETERMINISTIC EXACT DATA MODE
       if (typeof extractExactBilingualResume === 'function') {
-        resumeData = extractExactBilingualResume(rawText, { generationId: 'exact-' + Date.now() });
+        resumeData = extractExactBilingualResume(rawText, { generationId: requestId });
       } else {
         const { data } = await api.post('/ai/generate', {
           prompt: rawText,
           task: 'literal_parse',
-          language: lang
+          language: effLang,
+          requestId,
+          templateId: tpl
         });
         const m = data.text.match(/\{[\s\S]*\}/);
         if (!m) throw new Error('فشل استخراج بيانات السيرة الحرفية');
         resumeData = JSON.parse(m[0]);
       }
 
-      // Check language availability warnings
+      if (typeof buildBilingualResume === 'function') {
+        resumeData = buildBilingualResume(resumeData, requestId, { targetLanguage: effLang, templateId: tpl });
+      }
+
       const detected = resumeData.detectedLanguages || {};
       if (lang === 'en' && !detected.hasEnglish && detected.hasArabic) {
-        toast('⚠️ تنبيه: المستند يحتوي على نصوص عربية فقط. سيتم عرض البيانات المستخرجة في القالب.', 'warning');
+        toast('⚠️ تنبيه: المستند يحتوي على نصوص عربية فقط. تم بناء الترجمة الإنجليزية الكاملة للقالب.', 'warning');
       } else if (lang === 'ar' && !detected.hasArabic && detected.hasEnglish) {
         toast('⚠️ تنبيه: المستند يحتوي على نصوص إنجليزية فقط.', 'warning');
       } else if (lang === 'bilingual' && (!detected.hasArabic || !detected.hasEnglish)) {
-        toast('تم استخراج البيانات المتاحة للقالب الثنائي 🌐', 'ok');
+        toast('تم استخراج وترجمة البيانات للقالب الثنائي 🌐', 'ok');
       }
     } else {
-      // 2. SMART ADVANCED AI MODE (WITH LLM ENHANCEMENT)
+      // 2. SMART ADVANCED AI MODE
       const prompt = rawText ? (jobTitle ? `المسمى الوظيفي: ${jobTitle}\n\n${rawText}` : rawText) : jobTitle;
       const { data } = await api.post('/ai/generate', {
         prompt,
         task: 'full_resume',
-        language: lang,
+        language: effLang,
+        requestId,
+        templateId: tpl,
         provider: getLocal('ai_provider', 'gemini'),
         gemini_key: getLocal('adm_gem_key', ''),
         deepseek_key: getLocal('adm_ds_key', ''),
@@ -915,6 +931,13 @@ async function executeHubGeneration(mode) {
       const m = data.text.match(/\{[\s\S]*\}/);
       if (!m) throw new Error('فشل معالجة بيانات السيرة الذاتية');
       resumeData = JSON.parse(m[0]);
+      if (typeof buildBilingualResume === 'function' && (!resumeData.ar || !resumeData.en)) {
+        resumeData = buildBilingualResume(resumeData, requestId, { targetLanguage: effLang, templateId: tpl });
+      }
+    }
+
+    if (requestId !== _hubActiveRequestId) {
+      return;
     }
 
     if (!resumeData.sections) throw new Error('بنية السيرة غير صالحة');
@@ -922,7 +945,7 @@ async function executeHubGeneration(mode) {
     // Apply explicit job title if provided
     if (jobTitle && resumeData.personal) {
       resumeData.personal.titleAr = jobTitle;
-      if (typeof translateTextToEnglish === 'function' && mode !== 'exact_data') {
+      if (typeof translateTextToEnglish === 'function') {
         resumeData.personal.titleEn = translateTextToEnglish(jobTitle);
       } else if (!resumeData.personal.titleEn) {
         resumeData.personal.titleEn = jobTitle;
@@ -934,16 +957,26 @@ async function executeHubGeneration(mode) {
       if (s.visible === undefined) s.visible = true;
     });
 
-    // Ensure full bilingual translation if bilingual template or language requested
-    const isBilingualTpl = tpl === 'ats_merged_bilingual' || tpl === 'bilingual_2col' || (tpl && tpl.includes('bilingual'));
-    const effLang = (isBilingualTpl || lang === 'bilingual') ? 'bilingual' : lang;
-
-    if (typeof ensureBilingualResumeAsync === 'function' && (effLang === 'bilingual' || effLang === 'en') && mode !== 'exact_data') {
+    if (typeof ensureBilingualResumeAsync === 'function' && (effLang === 'bilingual' || effLang === 'en')) {
       try {
         resumeData = await ensureBilingualResumeAsync(resumeData, effLang);
       } catch (e) {
         console.warn("Hub ensureBilingualResumeAsync warning:", e);
       }
+    }
+
+    if (requestId !== _hubActiveRequestId) {
+      return;
+    }
+
+    resumeData.generationId = requestId;
+    if (typeof logPipelineStage === 'function') {
+      logPipelineStage('7. state/store', resumeData, {
+        requestId,
+        sourceLanguage: resumeData.sourceLanguage || 'ar',
+        targetLanguage: effLang,
+        templateId: tpl
+      });
     }
 
     const candName = resumeData.personal?.nameAr || resumeData.personal?.nameEn || 'سيرة ذاتية';
@@ -2223,25 +2256,33 @@ async function renderPublicResumeView(slug) {
   window.downloadPublicPDF = async function() {
     const btn = document.getElementById('pub-download-btn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<div class="spinner !w-3.5 !h-3.5 !border-2 inline-block ml-1"></div> جاري التجهيز...'; }
-    toast('جاري تجهيز وتنزيل ملف الـ PDF... 📄');
+    toast('جاري تجهيز وتنزيل ملف الـ PDF النصي... 📄');
 
     try {
-      const jsPDFClass = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
-      const html2canvasFunc = window.html2canvas;
-      const targetEl = document.querySelector('#pub-cv-wrap .cv-page') || document.getElementById('pub-cv-wrap');
-      
-      const canvas = await html2canvasFunc(targetEl, {
-        scale: 2.2,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: '#ffffff',
-        width: 794
+      const targetEl = document.querySelector('#pub-cv-wrap [data-pdf-root="true"]') || document.querySelector('#pub-cv-wrap .cv-page') || document.getElementById('pub-cv-wrap');
+      const stylesArr = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
+        .map(el => (el.tagName.toLowerCase() === 'link' && el.href) ? `<link rel="stylesheet" href="${el.href}">` : el.outerHTML)
+        .join('\n');
+      const fullHtml = `<!DOCTYPE html><html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><base href="${window.location.origin}/"><meta name="viewport" content="width=794, initial-scale=1"><title>${esc(candName || 'Resume')}</title>${stylesArr}<style>@page{size:A4 portrait;margin:0;}html,body{width:210mm;min-width:210mm;margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}</style></head><body class="font-cairo">${targetEl.outerHTML}</body></html>`;
+      const response = await fetch('/api/generate-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html: fullHtml, title: candName || 'Resume' })
       });
-      const imgData = canvas.toDataURL('image/jpeg', 0.98);
-      const pdf = new jsPDFClass({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
-      pdf.save((candName || 'Resume') + '.pdf');
-      toast('تم تنزيل السيرة بنجاح ✅');
+      if (response.ok) {
+        const blob = await response.blob();
+        const blobUrl = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = (candName || 'Resume') + '.pdf';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 15000);
+        toast('تم تنزيل السيرة بنجاح ✅');
+        return;
+      }
+      throw new Error('Server vector PDF failed');
     } catch(e) {
       window.printPublicA4(candName);
     } finally {
@@ -2310,23 +2351,32 @@ async function renderPrintView(idOrSlug) {
   window.downloadDirectPDFFromPrint = async function(name) {
     const btn = el('btn-dl-pdf');
     if (btn) { btn.disabled = true; btn.innerHTML = '<div class="spinner !w-3.5 !h-3.5 !border-2 inline-block ml-1"></div> جاري التنزيل...'; }
-    toast('جاري تجهيز وتنزيل ملف PDF عالي الجودة... 📄');
+    toast('جاري تجهيز وتنزيل ملف PDF نصي عالي الجودة... 📄');
     try {
-      const jsPDFClass = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
-      const html2canvasFunc = window.html2canvas;
-      const targetEl = document.getElementById('print-cv-container');
-      const canvas = await html2canvasFunc(targetEl, {
-        scale: 2.2,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: '#ffffff',
-        width: 794
+      const targetEl = document.querySelector('#print-cv-container [data-pdf-root="true"]') || document.getElementById('print-cv-container');
+      const stylesArr = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
+        .map(el => (el.tagName.toLowerCase() === 'link' && el.href) ? `<link rel="stylesheet" href="${el.href}">` : el.outerHTML)
+        .join('\n');
+      const fullHtml = `<!DOCTYPE html><html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><base href="${window.location.origin}/"><meta name="viewport" content="width=794, initial-scale=1"><title>${esc(name || 'Resume')}</title>${stylesArr}<style>@page{size:A4 portrait;margin:0;}html,body{width:210mm;min-width:210mm;margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}</style></head><body class="font-cairo">${targetEl.outerHTML}</body></html>`;
+      const response = await fetch('/api/generate-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html: fullHtml, title: name || 'Resume' })
       });
-      const imgData = canvas.toDataURL('image/jpeg', 0.98);
-      const pdf = new jsPDFClass({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
-      pdf.save((name || 'Resume') + '.pdf');
-      toast('تم تنزيل السيرة بنجاح ✅');
+      if (response.ok) {
+        const blob = await response.blob();
+        const blobUrl = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = (name || 'Resume') + '.pdf';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 15000);
+        toast('تم تنزيل السيرة بنجاح ✅');
+        return;
+      }
+      throw new Error('Server vector PDF failed');
     } catch(e) {
       window.print();
     } finally {

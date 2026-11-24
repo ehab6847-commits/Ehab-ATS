@@ -64,12 +64,27 @@ async function openBuilder(id) {
     B.id = id;
     B.resume = r;
     const rawData = r.data || r.data_json || '{}';
-    B.data = typeof rawData === 'object' ? rawData : JSON.parse(rawData);
-    if (!B.data.personal) B.data = defaultResumeData();
-    if (!B.data.sections) B.data.sections = [];
+    let parsedData = typeof rawData === 'object' ? rawData : JSON.parse(rawData);
+    if (!parsedData.personal) parsedData = defaultResumeData();
+    if (!parsedData.sections) parsedData.sections = [];
     const rawCust = r.customization || '{}';
     B.cust = typeof rawCust === 'object' ? rawCust : JSON.parse(rawCust);
     B.resume.template = r.template || r.template_id || 'ats1';
+    if ((!parsedData.ar || !parsedData.en) && typeof buildBilingualResume === 'function') {
+      parsedData = buildBilingualResume(parsedData, parsedData.generationId, {
+        targetLanguage: r.language || 'bilingual',
+        templateId: B.resume.template
+      });
+    }
+    B.data = typeof structuredClone === 'function' ? structuredClone(parsedData) : JSON.parse(JSON.stringify(parsedData));
+    if (typeof logPipelineStage === 'function') {
+      logPipelineStage('7. state/store', B.data, {
+        requestId: B.data.generationId,
+        sourceLanguage: B.data.sourceLanguage || 'ar',
+        targetLanguage: B.resume.language,
+        templateId: B.resume.template
+      });
+    }
     B.dirty = false;
     B.verCounter = 0;
     renderBuilder();
@@ -331,40 +346,129 @@ function exitBuilder() {
 }
 
 /* ---------- state & autosave ---------- */
+let activeRequestId = null;
+
+function clearCurrentDisplay() {
+  const wrap = typeof document !== 'undefined' ? document.getElementById('b-preview-wrap') : null;
+  if (wrap) wrap.innerHTML = '';
+}
+
+function setLoadingState(loading) {
+  const st = typeof document !== 'undefined' ? document.getElementById('oneshot-status') : null;
+  if (st && loading) {
+    st.innerHTML = '<div class="spinner !w-4 !h-4 !border-2 inline-block ml-1"></div> جاري تنظيم البيانات وتوليد محتوى السيرة الذاتية...';
+  }
+}
+
+async function generateNewResume(rawInput, options = {}) {
+  const requestId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('gen-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7));
+  activeRequestId = requestId;
+  B.activeRequestId = requestId;
+
+  clearCurrentDisplay();
+  setLoadingState(true);
+
+  const targetLang = options.targetLanguage || (B.resume && B.resume.language) || 'bilingual';
+  const tplId = options.templateId || (B.resume && B.resume.template) || 'ats1';
+
+  const bilingualBuilderFn = (typeof window !== 'undefined' && window.buildBilingualResume) || (typeof buildBilingualResume === 'function' ? buildBilingualResume : null);
+  let bilingualResume = null;
+  if (bilingualBuilderFn) {
+    bilingualResume = await bilingualBuilderFn(rawInput, requestId, {
+      ...options,
+      targetLanguage: targetLang,
+      templateId: tplId
+    });
+  }
+
+  if (activeRequestId !== requestId || B.activeRequestId !== requestId) {
+    return null; // Ignore stale response
+  }
+
+  const cloned = typeof structuredClone === 'function'
+    ? structuredClone(bilingualResume)
+    : JSON.parse(JSON.stringify(bilingualResume));
+
+  if (B.data && B.data.personal && cloned && cloned.personal) {
+    cloned.personal.photo = B.data.personal.photo || '';
+    cloned.personal.logo = B.data.personal.logo || '';
+    cloned.personal.signature = B.data.personal.signature || '';
+  }
+
+  B.data = cloned;
+  if (B.resume) {
+    if (options.targetLanguage) B.resume.language = options.targetLanguage;
+    if (options.templateId) B.resume.template = options.templateId;
+  }
+
+  if (typeof logPipelineStage === 'function' && B.data) {
+    logPipelineStage('7. state/store', B.data, {
+      requestId,
+      sourceLanguage: B.data.sourceLanguage || 'ar',
+      targetLanguage: (B.resume && B.resume.language) || targetLang,
+      templateId: (B.resume && B.resume.template) || tplId
+    });
+  }
+
+  if (typeof document !== 'undefined' && document.getElementById('b-form')) {
+    renderBuilderForm();
+  }
+  bPreview();
+  return B.data;
+}
+
+function changeTemplate(templateId) {
+  if (!B.resume) B.resume = { template: templateId, language: 'bilingual' };
+  B.resume.template = templateId;
+  const isBilingualTpl = templateId === 'ats_merged_bilingual' || templateId === 'bilingual_2col' || (templateId && templateId.includes('bilingual'));
+  if (isBilingualTpl && B.resume.language !== 'bilingual') {
+    B.resume.language = 'bilingual';
+    const langSel = typeof document !== 'undefined' ? document.getElementById('b-lang') : null;
+    if (langSel) langSel.value = 'bilingual';
+  }
+  const tplSel = typeof document !== 'undefined' ? document.getElementById('b-tpl') : null;
+  if (tplSel) tplSel.value = templateId;
+  // IMPORTANT: Never re-translate or mutate B.data when changing template if ar & en already exist
+  if (B.data && (!B.data.ar || !B.data.en) && typeof buildBilingualResume === 'function') {
+    B.data = buildBilingualResume(B.data, B.data.generationId, {
+      targetLanguage: B.resume.language || 'bilingual',
+      templateId
+    });
+  }
+  bTouched();
+  bPreview();
+}
+
+function changeDisplayMode(mode) {
+  if (!B.resume) B.resume = { template: 'ats1', language: mode };
+  B.resume.language = mode; // ar | en | bilingual
+  const langSel = typeof document !== 'undefined' ? document.getElementById('b-lang') : null;
+  if (langSel) langSel.value = mode;
+  // IMPORTANT: Never mutate B.data.ar or B.data.en when switching display mode if ar & en already exist
+  if (B.data && (!B.data.ar || !B.data.en) && typeof buildBilingualResume === 'function') {
+    B.data = buildBilingualResume(B.data, B.data.generationId, {
+      targetLanguage: mode,
+      templateId: B.resume.template
+    });
+  }
+  bTouched();
+  if (typeof document !== 'undefined' && document.getElementById('root')) {
+    renderBuilder();
+  }
+  bPreview();
+}
+
 function bSet(field, val) {
   B.resume[field] = val;
   if (field === 'language') {
-    if (typeof buildBilingualResume === 'function') {
-      B.data = buildBilingualResume(B.data, B.data.generationId, { targetLanguage: val });
-    } else if (typeof translateResume === 'function') {
-      B.data = translateResume(B.data, { targetLanguage: val });
-    } else if (typeof ensureEnglishData === 'function') {
-      ensureEnglishData(B.data, true);
-    }
-    bTouched();
-    renderBuilder();
-    bPreview();
-
-    // Async GTX / API translation enhancement when switching language
-    if (typeof ensureBilingualResumeAsync === 'function' && (val === 'bilingual' || val === 'en')) {
-      ensureBilingualResumeAsync(B.data, val).then(updated => {
-        B.data = updated;
-        bTouched();
-        renderBuilder();
-        bPreview();
-      }).catch(console.error);
-    }
+    changeDisplayMode(val);
+    return;
+  }
+  if (field === 'template') {
+    changeTemplate(val);
     return;
   }
   bTouched();
-  if (field === 'template') {
-    const isBilingualTpl = val === 'ats_merged_bilingual' || val === 'bilingual_2col' || (val && val.includes('bilingual'));
-    if (isBilingualTpl && B.resume.language !== 'bilingual') {
-      bSet('language', 'bilingual');
-      return;
-    }
-    bPreview();
-  }
 }
 function bTouched() {
   B.dirty = true;
@@ -447,7 +551,7 @@ function bScalePreview() {
 
 /* ---------- form ---------- */
 function renderBuilderForm() {
-  if (typeof ensureEnglishData === 'function') {
+  if (typeof ensureEnglishData === 'function' && (!B.data.ar || !B.data.en)) {
     ensureEnglishData(B.data);
   }
   const p = B.data.personal || {};
@@ -986,69 +1090,8 @@ async function runOneShotAI() {
   const st = document.getElementById('oneshot-status');
   if (st) st.innerHTML = '<div class="spinner !w-4 !h-4 !border-2 inline-block ml-1"></div> جاري تنظيم البيانات وتوليد محتوى السيرة الذاتية بالذكاء الاصطناعي...';
 
-  const genId = (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'gen-' + Date.now());
-  const reqId = genId;
-  B.activeRequestId = reqId;
-
   try {
-    let upd = null;
-    const bilingualBuilderFn = (typeof window !== 'undefined' && window.buildBilingualResume) || (typeof buildBilingualResume === 'function' ? buildBilingualResume : null);
-    const translateFn = (typeof window !== 'undefined' && window.translateResume) || (typeof translateResume === 'function' ? translateResume : null);
-    const parserFn = (typeof window !== 'undefined' && window.parseUserRawResumeText) || (typeof parseUserRawResumeText === 'function' ? parseUserRawResumeText : null);
-
-    if (bilingualBuilderFn) {
-      upd = bilingualBuilderFn(text, genId, { targetLanguage: lang });
-    } else if (translateFn) {
-      upd = translateFn(text, { targetLanguage: lang });
-    } else if (parserFn) {
-      upd = parserFn(text, lang);
-    }
-
-    if (!upd || !upd.sections || !upd.personal) {
-      try {
-        const { data } = await api.post('/ai/generate', { prompt: text, task: 'full_resume', language: lang, resume_id: B.id });
-        const m = (data.text || '').match(/\{[\s\S]*\}/);
-        if (m) {
-          const rawParsed = JSON.parse(m[0]);
-          if (bilingualBuilderFn) {
-            upd = bilingualBuilderFn(rawParsed, genId, { targetLanguage: lang });
-          } else {
-            upd = rawParsed;
-          }
-        }
-      } catch (err) {
-        console.warn('Backend AI fallback error:', err);
-      }
-    }
-
-    if (B.activeRequestId !== reqId) {
-      console.warn('Dropping stale AI generation response', reqId);
-      return;
-    }
-
-    if (!upd || !upd.sections || !upd.personal) throw new Error('تعذر معالجة النص، يرجى التأكد من كتابة البيانات بوضوح');
-
-    // Deep clone with structuredClone (or JSON clone fallback)
-    const cloned = typeof structuredClone === 'function' ? structuredClone(upd) : JSON.parse(JSON.stringify(upd));
-
-    // Retain existing uploaded photos/logos/signatures if any
-    if (B.data && B.data.personal) {
-      cloned.personal.photo = B.data.personal.photo || '';
-      cloned.personal.logo = B.data.personal.logo || '';
-      cloned.personal.signature = B.data.personal.signature || '';
-    }
-
-    cloned.generationId = genId;
-    B.data = cloned;
-    B.resume.language = lang;
-
-    const bLangSelect = document.getElementById('b-lang');
-    if (bLangSelect) bLangSelect.value = lang;
-
-    bTouched();
-    renderBuilderForm();
-    bPreview();
-    await bSave();
+    await generateNewResume(text, { targetLanguage: lang, templateId: B.resume?.template });
     closeModal();
     toast('تم تعبئة وتوليد السيرة الذاتية بنجاح على القالب المختار ✅');
   } catch (e) {
@@ -1094,119 +1137,62 @@ ${dataJson}
 async function bSharePDFFile() {
   if (!B || !B.data) return toast('لا توجد سيرة مفتوحة للمشاركة', 'err');
   const p = (B && B.data && B.data.personal) || {};
-  const filename = (p.nameAr || p.nameEn || (B && B.resume && B.resume.title) || 'CV-ATS') + '.pdf';
+  const candName = (p.nameAr || p.nameEn || (B && B.resume && B.resume.title) || 'CV-ATS').trim();
+  const filename = candName + '.pdf';
   const tpl = (B && B.resume && B.resume.template) || 'ats1';
   const lang = (B && B.resume && B.resume.language) || 'ar';
   const cust = B.cust || {};
 
-  toast('جاري تجهيز ملف الـ PDF للمشاركة المباشرة... 📄📲');
-
-  const ensureScript = (src, globalKey) => {
-    return new Promise((resolve) => {
-      if (window[globalKey] || window[globalKey.toLowerCase()]) return resolve(true);
-      const existing = document.querySelector(`script[src="${src}"]`);
-      if (existing) {
-        existing.addEventListener('load', () => resolve(true));
-        return setTimeout(() => resolve(!!window[globalKey]), 1500);
-      }
-      const s = document.createElement('script');
-      s.src = src;
-      s.onload = () => resolve(true);
-      s.onerror = () => resolve(false);
-      document.head.appendChild(s);
-    });
-  };
-
-  await ensureScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'html2canvas');
-  await ensureScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf');
-
-  const renderSandbox = document.createElement('div');
-  renderSandbox.style.position = 'fixed';
-  renderSandbox.style.left = '-9999px';
-  renderSandbox.style.top = '0';
-  renderSandbox.style.width = '794px';
-  renderSandbox.style.minHeight = '1123px';
-  renderSandbox.style.background = '#ffffff';
-  renderSandbox.style.zIndex = '-9999';
-  renderSandbox.style.opacity = '1';
-  renderSandbox.style.pointerEvents = 'none';
-
-  renderSandbox.innerHTML = renderTemplate(tpl, B.data, cust, lang);
-  document.body.appendChild(renderSandbox);
+  toast('جاري تجهيز ملف الـ PDF النصي للمشاركة المباشرة... 📄📲');
 
   try {
-    if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    await new Promise(r => setTimeout(r, 200));
+    const previewWrap = document.getElementById('b-preview-wrap');
+    const cvEl = document.querySelector('#b-preview-wrap [data-pdf-root="true"]')
+      || document.querySelector('#b-preview-wrap > .cv-page, #b-preview-wrap > .cv-merged-bilingual-page')
+      || (previewWrap ? previewWrap.firstElementChild : null);
+    const containerHtml = cvEl ? cvEl.outerHTML : renderTemplate(tpl, B.data, cust, lang);
+    const stylesArr = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
+      .map(el => (el.tagName.toLowerCase() === 'link' && el.href) ? `<link rel="stylesheet" href="${el.href}">` : el.outerHTML)
+      .join('\n');
+    const fullHtml = `<!DOCTYPE html><html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><base href="${window.location.origin}/"><meta name="viewport" content="width=794, initial-scale=1"><title>${bEsc(candName)}</title>${stylesArr}<style>@page{size:A4 portrait;margin:0;}html,body{width:210mm;min-width:210mm;margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}</style></head><body class="font-cairo">${containerHtml}</body></html>`;
 
-    const targetEl = renderSandbox.querySelector('.cv-page') || renderSandbox;
-    const html2canvasFunc = window.html2canvas;
-    const jsPDFClass = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+    const response = await fetch('/api/generate-pdf', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ html: fullHtml, title: candName })
+    });
 
-    if (html2canvasFunc && jsPDFClass) {
-      const canvas = await html2canvasFunc(targetEl, {
-        scale: 2.2,
-        useCORS: true,
-        allowTaint: true,
-        logging: false,
-        backgroundColor: '#ffffff',
-        width: 794,
-        windowWidth: 1200
-      });
-
-      const imgData = canvas.toDataURL('image/jpeg', 0.98);
-      const pdf = new jsPDFClass({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
-
-      // Embed clickable PDF hyperlink annotations
-      try {
-        const targetRect = targetEl.getBoundingClientRect();
-        const links = targetEl.querySelectorAll('a[href]');
-        links.forEach((a) => {
-          const href = a.getAttribute('href');
-          if (!href) return;
-          const rect = a.getBoundingClientRect();
-          if (rect.width > 0 && rect.height > 0 && targetRect.width > 0 && targetRect.height > 0) {
-            const xMm = ((rect.left - targetRect.left) / targetRect.width) * 210;
-            const yMm = ((rect.top - targetRect.top) / targetRect.height) * 297;
-            const wMm = (rect.width / targetRect.width) * 210;
-            const hMm = (rect.height / targetRect.height) * 297;
-            pdf.link(xMm, yMm, wMm, hMm, { url: href });
-          }
-        });
-      } catch (e) {}
-
-      const pdfBlob = pdf.output('blob');
+    if (response.ok) {
+      const pdfBlob = await response.blob();
       const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
-
-      // Native Device Share (WhatsApp, Telegram, AirDrop, etc.) with the actual PDF attached!
       if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
         try {
           await navigator.share({
             files: [pdfFile],
             title: filename,
-            text: '📄 ملف السيرة الذاتية المهنية: ' + (p.nameAr || p.nameEn || '')
+            text: '📄 ملف السيرة الذاتية المهنية: ' + candName
           });
           toast('تمت مشاركة ملف الـ PDF بنجاح 📲✅');
           return;
         } catch (shareErr) {
-          if (shareErr.name === 'AbortError') return; // User cancelled
+          if (shareErr.name === 'AbortError') return;
         }
       }
-
-      // If navigator.share with files is not supported (e.g. desktop browser):
-      // Download the PDF file and open the share options modal with the direct file link!
       const blobUrl = URL.createObjectURL(pdfBlob);
-      pdf.save(filename);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
       bShareModal(blobUrl);
+      return;
     }
   } catch (err) {
-    console.error(err);
-    toast('فشل تجهيز ملف المشاركة', 'err');
-  } finally {
-    if (renderSandbox.parentNode) {
-      renderSandbox.parentNode.removeChild(renderSandbox);
-    }
+    console.warn('Vector PDF share fallback:', err);
   }
+
+  return generatePdf(false);
 }
 
 function bShareModal(pdfBlobUrl) {
@@ -1477,121 +1463,7 @@ function printFromPDFEditor() {
 }
 
 async function generateDirectPDF() {
-  if (!B || !B.data) return toast('لا توجد سيرة مفتوحة', 'err');
-  
-  const p = (B && B.data && B.data.personal) || {};
-  const filename = (p.nameAr || p.nameEn || (B && B.resume && B.resume.title) || 'CV-ATS') + '.pdf';
-  const tpl = (B && B.resume && B.resume.template) || 'ats1';
-  const lang = (B && B.resume && B.resume.language) || 'ar';
-  const cust = B.cust || {};
-
-  toast('جاري تجهيز وتنزيل ملف الـ PDF عالي الدقة... 📄');
-
-  const ensureScript = (src, globalKey) => {
-    return new Promise((resolve) => {
-      if (window[globalKey] || window[globalKey.toLowerCase()]) return resolve(true);
-      const existing = document.querySelector(`script[src="${src}"]`);
-      if (existing) {
-        existing.addEventListener('load', () => resolve(true));
-        return setTimeout(() => resolve(!!window[globalKey]), 1500);
-      }
-      const s = document.createElement('script');
-      s.src = src;
-      s.onload = () => resolve(true);
-      s.onerror = () => resolve(false);
-      document.head.appendChild(s);
-    });
-  };
-
-  await ensureScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'html2canvas');
-  await ensureScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf');
-
-  // Create isolated off-screen rendering sandbox at exact standard A4 width (794px)
-  // This guarantees full rendering regardless of mobile screen width or hidden tabs!
-  const renderSandbox = document.createElement('div');
-  renderSandbox.style.position = 'fixed';
-  renderSandbox.style.left = '-9999px';
-  renderSandbox.style.top = '0';
-  renderSandbox.style.width = '794px';
-  renderSandbox.style.minHeight = '1123px';
-  renderSandbox.style.background = '#ffffff';
-  renderSandbox.style.zIndex = '-9999';
-  renderSandbox.style.opacity = '1';
-  renderSandbox.style.pointerEvents = 'none';
-
-  renderSandbox.innerHTML = renderTemplate(tpl, B.data, cust, lang);
-  document.body.appendChild(renderSandbox);
-
-  try {
-    if (document.fonts && document.fonts.ready) {
-      await document.fonts.ready;
-    }
-    await new Promise(r => setTimeout(r, 200));
-
-    const targetEl = renderSandbox.querySelector('.cv-page') || renderSandbox;
-    const html2canvasFunc = window.html2canvas;
-    const jsPDFClass = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
-
-    if (html2canvasFunc && jsPDFClass) {
-      const canvas = await html2canvasFunc(targetEl, {
-        scale: 2.2,
-        useCORS: true,
-        allowTaint: true,
-        logging: false,
-        backgroundColor: '#ffffff',
-        width: 794,
-        windowWidth: 1200
-      });
-
-      const imgData = canvas.toDataURL('image/jpeg', 0.98);
-      const pdf = new jsPDFClass({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4'
-      });
-
-      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
-
-      // Embed clickable PDF hyperlink annotations for email (mailto), LinkedIn, website, and phone
-      try {
-        const targetRect = targetEl.getBoundingClientRect();
-        const links = targetEl.querySelectorAll('a[href]');
-        links.forEach((a) => {
-          const href = a.getAttribute('href');
-          if (!href) return;
-          const rect = a.getBoundingClientRect();
-          if (rect.width > 0 && rect.height > 0 && targetRect.width > 0 && targetRect.height > 0) {
-            const xMm = ((rect.left - targetRect.left) / targetRect.width) * 210;
-            const yMm = ((rect.top - targetRect.top) / targetRect.height) * 297;
-            const wMm = (rect.width / targetRect.width) * 210;
-            const hMm = (rect.height / targetRect.height) * 297;
-            pdf.link(xMm, yMm, wMm, hMm, { url: href });
-          }
-        });
-      } catch (e) {
-        console.warn('PDF Link annotations notice:', e);
-      }
-
-      const pdfBlob = pdf.output('blob');
-      const blobUrl = URL.createObjectURL(pdfBlob);
-
-      pdf.save(filename);
-      toast('تم تنزيل السيرة بصيغة PDF مع روابط تفاعلية بنجاح 📄✅');
-
-      setTimeout(() => {
-        bShareModal(blobUrl);
-      }, 500);
-    } else {
-      printResumePDF();
-    }
-  } catch (err) {
-    console.error('PDF Export Error:', err);
-    printResumePDF();
-  } finally {
-    if (renderSandbox.parentNode) {
-      renderSandbox.parentNode.removeChild(renderSandbox);
-    }
-  }
+  return generatePdf(false);
 }
 
 function bShareWhatsApp() {
@@ -1750,6 +1622,15 @@ async function generatePdf(forPrint = false) {
   const tpl = (B && B.resume && B.resume.template) || 'ats1';
   const lang = (B && B.resume && B.resume.language) || 'ar';
   const cust = B.cust || {};
+
+  if (typeof logPipelineStage === 'function') {
+    logPipelineStage('11. PDF input', B.data, {
+      requestId: B.data.generationId,
+      sourceLanguage: B.data.sourceLanguage || 'ar',
+      targetLanguage: lang,
+      templateId: tpl
+    });
+  }
 
   toast('جاري تصدير ملف الـ PDF بنصوص حقيقية عبر السيرفر... 🚀', 'info');
 
@@ -1985,33 +1866,13 @@ function bRenderTemplateCarouselCards(activeTpl) {
 
 function bSwitchTemplateFromDock(tplKey) {
   if (!B || !B.resume) return;
-  B.resume.template = tplKey;
-  const sel = document.getElementById('b-tpl');
-  if (sel) sel.value = tplKey;
-
   const isBilingualTpl = tplKey === 'ats_merged_bilingual' || tplKey === 'bilingual_2col' || tplKey.includes('bilingual');
   if (isBilingualTpl && B.resume.language !== 'bilingual') {
     B.resume.language = 'bilingual';
     const langSel = document.getElementById('b-lang');
     if (langSel) langSel.value = 'bilingual';
-    if (typeof buildBilingualResume === 'function') {
-      B.data = buildBilingualResume(B.data, B.data.generationId, { targetLanguage: 'bilingual' });
-    }
-    toast('جاري تجهيز وترجمة محتوى القالب الثنائي... 🌐', 'info');
-    if (typeof ensureBilingualResumeAsync === 'function') {
-      ensureBilingualResumeAsync(B.data, 'bilingual').then(updated => {
-        B.data = updated;
-        bTouched();
-        renderBuilder();
-        bPreview();
-      }).catch(console.error);
-    }
   }
-
-  bTouched();
-  bPreview();
-  const row = document.getElementById('b-tpl-cards-row');
-  if (row) row.innerHTML = bRenderTemplateCarouselCards(tplKey);
+  changeTemplate(tplKey);
   toast('تم تطبيق قالب: ' + (TEMPLATE_DEFS[tplKey]?.name || tplKey) + ' ✨');
 }
 
@@ -2137,6 +1998,9 @@ function bToggleAllSections(expand) {
 
 if (typeof window !== 'undefined') {
   window.openBuilder = typeof openBuilder !== 'undefined' ? openBuilder : null;
+  window.generateNewResume = typeof generateNewResume !== 'undefined' ? generateNewResume : null;
+  window.changeTemplate = typeof changeTemplate !== 'undefined' ? changeTemplate : null;
+  window.changeDisplayMode = typeof changeDisplayMode !== 'undefined' ? changeDisplayMode : null;
   window.bOneShotAIModal = typeof bOneShotAIModal !== 'undefined' ? bOneShotAIModal : null;
   window.runOneShotAI = typeof runOneShotAI !== 'undefined' ? runOneShotAI : null;
   window.bPDFEditorModal = typeof bPDFEditorModal !== 'undefined' ? bPDFEditorModal : null;
@@ -2148,4 +2012,10 @@ if (typeof window !== 'undefined') {
   window.ARABIC_FONTS = ARABIC_FONTS;
   window.ENGLISH_FONTS = ENGLISH_FONTS;
   window.bRenderFontOptions = bRenderFontOptions;
+}
+if (typeof globalThis !== 'undefined') {
+  globalThis.generateNewResume = typeof generateNewResume !== 'undefined' ? generateNewResume : null;
+  globalThis.changeTemplate = typeof changeTemplate !== 'undefined' ? changeTemplate : null;
+  globalThis.changeDisplayMode = typeof changeDisplayMode !== 'undefined' ? changeDisplayMode : null;
+  globalThis.B = B;
 }

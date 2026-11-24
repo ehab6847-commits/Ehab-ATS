@@ -50,6 +50,7 @@ function getStylesCss(): string {
 }
 
 let browserInstance: puppeteer.Browser | null = null
+let activeUserDataDir: string | null = null
 
 async function getBrowser(): Promise<puppeteer.Browser> {
   if (browserInstance && browserInstance.connected) {
@@ -61,14 +62,25 @@ async function getBrowser(): Promise<puppeteer.Browser> {
       ? (process.env['PROGRAMFILES'] ? `${process.env['PROGRAMFILES']}\\Google\\Chrome\\Application\\chrome.exe` : 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe')
       : '/usr/bin/chromium')
 
+  const baseTmp = path.resolve(process.cwd(), '.tmp-puppeteer')
+  const userDataDir = path.join(baseTmp, `profile-${process.pid}-${Date.now()}`)
+  try {
+    fs.mkdirSync(userDataDir, { recursive: true })
+    activeUserDataDir = userDataDir
+  } catch {}
+
   browserInstance = await puppeteer.launch({
     headless: true,
+    pipe: true,
     executablePath,
+    userDataDir,
     args: [
       '--no-sandbox',
       '--disable-setuid-sandbox',
       '--disable-dev-shm-usage',
       '--disable-gpu',
+      '--no-first-run',
+      '--no-default-browser-check',
       '--font-render-hinting=none'
     ]
   })
@@ -82,8 +94,20 @@ async function getBrowser(): Promise<puppeteer.Browser> {
 
 export async function closeBrowser(): Promise<void> {
   if (browserInstance) {
-    await browserInstance.close()
+    try {
+      await browserInstance.close()
+    } catch {}
     browserInstance = null
+  }
+  if (activeUserDataDir) {
+    try {
+      fs.rmSync(activeUserDataDir, { recursive: true, force: true })
+      const parentDir = path.dirname(activeUserDataDir)
+      if (fs.existsSync(parentDir) && fs.readdirSync(parentDir).length === 0) {
+        fs.rmdirSync(parentDir)
+      }
+    } catch {}
+    activeUserDataDir = null
   }
 }
 
@@ -98,7 +122,8 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
     const templatesCss = getTemplatesCss()
     const stylesCss = getStylesCss()
 
-    const googleFontsLink = `
+    const isTestEnv = typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test'
+    const googleFontsLink = isTestEnv ? '' : `
       <link rel="preconnect" href="https://fonts.googleapis.com">
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
       <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700;800;900&family=Almarai:wght@300;400;700;800&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@300;400;600;700;800;900&family=Changa:wght@400;600;700;800&family=El+Messiri:wght@400;600;700&family=Fira+Sans:wght@300;400;500;700&family=IBM+Plex+Sans+Arabic:wght@300;400;600;700&family=Inter:wght@300;400;600;700;800&family=Kufam:wght@400;600;700;800&family=Lateef:wght@400;700&family=Lato:wght@300;400;700;900&family=Lemonada:wght@400;600;700&family=Mada:wght@400;600;700;800&family=Marhey:wght@400;600;700&family=Merriweather:wght@300;400;700;900&family=Montserrat:wght@300;400;600;700;800;900&family=Noto+Kufi+Arabic:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@300;400;600;700;800&family=Open+Sans:wght@300;400;600;700;800&family=Oswald:wght@400;600;700&family=Outfit:wght@300;400;600;700;800&family=Playfair+Display:wght@400;600;700;900&family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=Poppins:wght@300;400;500;600;700;800&family=Raleway:wght@300;400;600;700;800&family=Readex+Pro:wght@300;400;600;700&family=Reem+Kufi:wght@400;600;700&family=Roboto:wght@300;400;500;700;900&family=Rubik:wght@300;400;500;700;800&family=Scheherazade+New:wght@400;700&family=Space+Grotesk:wght@400;600;700&family=Tajawal:wght@300;400;500;700;800;900&family=Work+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
@@ -196,27 +221,33 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
     // 3. Emulate screen media type to preserve exact preview styling
     await page.emulateMediaType('screen')
 
-    // 4. Ensure fonts are fully loaded
+    // 4. Ensure fonts are fully loaded (with 1.5s fallback if offline)
     try {
-      await page.evaluateHandle('document.fonts.ready')
+      await Promise.race([
+        page.evaluateHandle('document.fonts.ready'),
+        new Promise((r) => setTimeout(r, 1500).unref())
+      ])
     } catch {}
 
     // 5. Ensure all images are loaded and decoded, then force layout recalculation
-    await page.evaluate(async () => {
-      const images = Array.from(document.images)
-      await Promise.all(images.map(async (img) => {
-        if (!img.complete) {
-          await new Promise<void>((resolve) => {
-            img.addEventListener('load', () => resolve(), { once: true })
-            img.addEventListener('error', () => resolve(), { once: true })
-          })
-        }
-        if (img.decode) {
-          try { await img.decode() } catch {}
-        }
-      }))
-      void document.body.offsetHeight
-    })
+    await Promise.race([
+      page.evaluate(async () => {
+        const images = Array.from(document.images)
+        await Promise.all(images.map(async (img) => {
+          if (!img.complete) {
+            await new Promise<void>((resolve) => {
+              img.addEventListener('load', () => resolve(), { once: true })
+              img.addEventListener('error', () => resolve(), { once: true })
+            })
+          }
+          if (img.decode) {
+            try { await img.decode() } catch {}
+          }
+        }))
+        void document.body.offsetHeight
+      }),
+      new Promise((r) => setTimeout(r, 1500).unref())
+    ])
 
     // 6. Generate True Vector PDF
     const pdfBuffer = await page.pdf({
