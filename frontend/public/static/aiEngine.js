@@ -245,7 +245,7 @@ function cleanContentLine(s) {
         .replace(/أرجع البيانات كـ JSON[\s\S]*/gi, '')
         .replace(/\\([\\`*_{}\[\]()#+.!\-])/g, '$1')
         .replace(/\p{Extended_Pictographic}|\p{Emoji_Presentation}|\uFE0F|\u200D/gu, ' ')
-        .replace(/^[#\*\-\_~`■▪🔹🎯📚💼🎓🛠️📌✨⭐•─━\d+\.\s]+/g, '')
+        .replace(/^(?:[#\*\-\_~`■▪🔹🎯📚💼🎓🛠️📌✨⭐•─━\s]+|[\d\u0660-\u0669\u06F0-\u06F9]{1,2}[\.\)\-]\s+)+/g, '')
         .replace(/[#\*\_#~`─━]/g, '')
         .replace(/\s+/g, ' ')
         .trim();
@@ -254,6 +254,213 @@ function cleanContentLine(s) {
     if (str.includes('أرجع البيانات') || str.includes('بنية JSON'))
         return '';
     return str;
+}
+// ============================================================================
+// 2B. HIJRI & GREGORIAN DATE NORMALIZATION, EXTRACTION & TRANSLATION ENGINE
+// ============================================================================
+function toWesternDigits(s) {
+    if (!s)
+        return '';
+    return String(s)
+        .replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+        .replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06F0));
+}
+function isOrphanCalendarMarker(s) {
+    if (!s)
+        return false;
+    const cleaned = toWesternDigits(s)
+        .replace(/[\s\.\-_=–—─━*#~`•▪🔹■()\[\]{}:،,\/\\|ـ]+/g, ' ')
+        .trim();
+    if (!cleaned)
+        return true;
+    if (/\d/.test(cleaned))
+        return false;
+    return /^(?:ه|م|هجري|هجرية|ميلادي|ميلادية|AH|AD|H|تاريخ التخرج|سنة التخرج|عام التخرج|تاريخ البدء|تاريخ المباشرة|تاريخ العمل|فترة العمل|الفترة|التاريخ)$/i.test(cleaned);
+}
+const AR_MONTHS_TO_EN = [
+    [/يناير|كانون\s*الثاني/gi, 'Jan'],
+    [/فبراير|شباط/gi, 'Feb'],
+    [/مارس|آذار|اذار/gi, 'Mar'],
+    [/أبريل|ابريل|نيسان/gi, 'Apr'],
+    [/مايو|أيار|ايار/gi, 'May'],
+    [/يونيو|حزيران/gi, 'Jun'],
+    [/يوليو|تموز/gi, 'Jul'],
+    [/أغسطس|اغسطس|آب|اب/gi, 'Aug'],
+    [/سبتمبر|أيلول|ايلول/gi, 'Sep'],
+    [/أكتوبر|اكتوبر|تشرين\s*الأول|تشرين\s*الاول/gi, 'Oct'],
+    [/نوفمبر|تشرين\s*الثاني/gi, 'Nov'],
+    [/ديسمبر|كانون\s*الأول|كانون\s*الاول/gi, 'Dec'],
+    [/جمادى\s*(?:الآخرة|الاخرة|الثانية)/gi, 'Jumada II'],
+    [/جمادى\s*(?:الأولى|الاولى)/gi, 'Jumada I'],
+    [/ربيع\s*(?:الآخر|الاخر|الثاني)/gi, 'Rabi II'],
+    [/ربيع\s*(?:الأول|الاول)/gi, 'Rabi I'],
+    [/ذو\s*الحجة|ذي\s*الحجة/gi, 'Dhu al-Hijjah'],
+    [/ذو\s*القعدة|ذي\s*القعدة/gi, 'Dhu al-Qadah'],
+    [/محرم/gi, 'Muharram'],
+    [/صفر/gi, 'Safar'],
+    [/رجب/gi, 'Rajab'],
+    [/شعبان/gi, 'Shaban'],
+    [/رمضان/gi, 'Ramadan'],
+    [/شوال/gi, 'Shawwal']
+];
+const EN_MONTHS_TO_AR = [
+    [/\bJanuary\b|\bJan\b/gi, 'يناير'],
+    [/\bFebruary\b|\bFeb\b/gi, 'فبراير'],
+    [/\bMarch\b|\bMar\b/gi, 'مارس'],
+    [/\bApril\b|\bApr\b/gi, 'أبريل'],
+    [/\bMay\b/gi, 'مايو'],
+    [/\bJune\b|\bJun\b/gi, 'يونيو'],
+    [/\bJuly\b|\bJul\b/gi, 'يوليو'],
+    [/\bAugust\b|\bAug\b/gi, 'أغسطس'],
+    [/\bSeptember\b|\bSept?\b/gi, 'سبتمبر'],
+    [/\bOctober\b|\bOct\b/gi, 'أكتوبر'],
+    [/\bNovember\b|\bNov\b/gi, 'نوفمبر'],
+    [/\bDecember\b|\bDec\b/gi, 'ديسمبر']
+];
+function normalizeDateForAr(raw) {
+    if (!raw)
+        return '';
+    let s = toWesternDigits(String(raw)).trim();
+    if (!s || isOrphanCalendarMarker(s))
+        return '';
+    // Strip common date labels
+    s = s.replace(/^(?:تاريخ\s*التخرج|سنة\s*التخرج|عام\s*التخرج|التخرج|تاريخ\s*المباشرة|تاريخ\s*البدء|تاريخ\s*الالتحاق|تاريخ\s*العمل|فترة\s*العمل|الفترة|التاريخ|لعام|عام|سنة|Graduation\s*Date|Graduation\s*Year|Start\s*Date|Work\s*Period|Period|Dates?|Year|Class\s*of)\s*[:\-–—]?\s*/i, '').trim();
+    s = s.replace(/^\(\s*(.+?)\s*\)$/, '$1').trim();
+    if (!s || isOrphanCalendarMarker(s))
+        return '';
+    // Convert "من X إلى Y" or "From X to Y" -> "X – Y"
+    s = s.replace(/^(?:من|From)\s+(.+?)\s+(?:إلى|الى|حتى|to|until)\s+(.+)$/i, '$1 – $2');
+    s = s.replace(/\s+(?:إلى|الى|to|until)\s+/gi, ' – ');
+    s = s.replace(/\b(?:Present|Current|Till\s*Now|To\s*Date|Now)\b/gi, 'حتى الآن');
+    // Normalize Hijri suffixes: 1444 هـ / 1444ه / 1444 AH / 1444H -> 1444هـ
+    s = s.replace(/(\d)\s*(?:هـ+|ه(?=\s|$|[\)\]\-–—،,.\/|])|هجري(?:ة)?|AH\b|H\b)/gi, '$1هـ');
+    // Normalize Gregorian suffixes: 2022 م / 2022 AD -> 2022م
+    s = s.replace(/(\d)\s*(?:م(?=\s|$|[\)\]\-–—،,.\/|])|ميلادي(?:ة)?|AD\b)/gi, '$1م');
+    for (const [rx, arMonth] of EN_MONTHS_TO_AR) {
+        s = s.replace(rx, arMonth);
+    }
+    s = s.replace(/\s*[\-–—]\s*(?=(?:13|14|19|20)\d{2}|\d{1,2}\s*[\/\-]|حتى|يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر|محرم|صفر|ربيع|جمادى|رجب|شعبان|رمضان|شوال|ذو)/g, ' – ');
+    s = s.replace(/\s+/g, ' ').replace(/^[\s\-–—|:،,]+|[\s\-–—|:،,]+$/g, '').trim();
+    if (!s || isOrphanCalendarMarker(s))
+        return '';
+    return s;
+}
+function translateDateToEnglish(raw) {
+    if (!raw)
+        return '';
+    let s = toWesternDigits(String(raw)).trim();
+    if (!s || isOrphanCalendarMarker(s))
+        return '';
+    // Strip common Arabic & English date labels
+    s = s.replace(/^(?:تاريخ\s*التخرج|سنة\s*التخرج|عام\s*التخرج|التخرج|تاريخ\s*المباشرة|تاريخ\s*البدء|تاريخ\s*الالتحاق|تاريخ\s*العمل|فترة\s*العمل|الفترة|التاريخ|مدة\s*الخبرة|المدة|لعام|عام|سنة|Graduation\s*Date|Graduation\s*Year|Start\s*Date|Work\s*Period|Period|Duration|Dates?|Year|Class\s*of)\s*[:\-–—]?\s*/i, '').trim();
+    s = s.replace(/^\(\s*(.+?)\s*\)$/, '$1').trim();
+    if (!s || isOrphanCalendarMarker(s))
+        return '';
+    // If it's a pure duration phrase (e.g. "سنة و8 أشهر", "سنتين", "6 أشهر"), use semantic translator
+    if (/(?:سنة|سنتين|سنتان|سنوات|عام|عامين|أعوام|أشهر|شهور|شهر)/i.test(s) && !/(?:13|14|19|20)\d{2}/.test(s)) {
+        const durEn = translateTextToEnglish(s);
+        return durEn.replace(/[\u0600-\u06FFـ]+/g, '').replace(/\s+/g, ' ').trim();
+    }
+    // Convert range connectors and "Present" equivalents
+    s = s.replace(/^(?:من|From)\s+(.+?)\s+(?:إلى|الى|حتى|to|until)\s+(.+)$/i, '$1 – $2');
+    s = s.replace(/^(?:منذ|Since)\s+(.+)$/i, '$1 – Present');
+    s = s.replace(/(?:حتى\s*الآن|إلى\s*الآن|الى\s*الآن|حتى\s*تاريخه|على\s*رأس\s*العمل|الحالي|حالياً|حاليا|مستمر)/gi, 'Present');
+    s = s.replace(/\s+(?:إلى|الى|حتى|to|until)\s+/gi, ' – ');
+    // Convert Hijri markers -> " AH"
+    s = s.replace(/(\d)\s*(?:هـ+|ه(?=\s|$|[\)\]\-–—،,.\/|])|هجري(?:ة)?|AH\b|H\b)/gi, '$1 AH');
+    // Strip Gregorian Arabic marker "م" / "ميلادي" -> clean numeric year
+    s = s.replace(/(\d)\s*(?:م(?=\s|$|[\)\]\-–—،,.\/|])|ميلادي(?:ة)?|AD\b)/gi, '$1');
+    for (const [rx, enMonth] of AR_MONTHS_TO_EN) {
+        s = s.replace(rx, enMonth);
+    }
+    // Clean any remaining Arabic characters/tatweel so English output stays 100% pure
+    if (/[\u0600-\u06FF]/.test(s)) {
+        s = translateTextToEnglish(s);
+    }
+    s = s
+        .replace(/[\u0600-\u06FFـ]+/g, '')
+        .replace(/\s*[\-–—]\s*(?=(?:13|14|19|20)\d{2}|\d{1,2}\s*[\/\-]|Present|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Muharram|Safar|Rabi|Jumada|Rajab|Shaban|Ramadan|Shawwal|Dhu)/gi, ' – ')
+        .replace(/\s+/g, ' ')
+        .replace(/^[\s\-–—|:،,]+|[\s\-–—|:،,]+$/g, '')
+        .trim();
+    if (!s || isOrphanCalendarMarker(s))
+        return '';
+    return s;
+}
+const _MONTH_NAMES_PATTERN = '(?:يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر|كانون\\s*(?:الثاني|الأول|الاول)|شباط|آذار|نيسان|أيار|حزيران|تموز|آب|أيلول|تشرين\\s*(?:الأول|الاول|الثاني)|محرم|صفر|ربيع\\s*(?:الأول|الاول|الثاني|الآخر|الاخر)|جمادى\\s*(?:الأولى|الاولى|الآخرة|الاخرة|الثانية)|رجب|شعبان|رمضان|شوال|ذو\\s*(?:القعدة|الحجة)|ذي\\s*(?:القعدة|الحجة)|Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
+const _CAL_SUFFIX_PATTERN = '(?:\\s*(?:هـ+|ه(?=\\s|$|[\\)\\]\\-–—،,.\\/|])|هجري(?:ة)?|م(?=\\s|$|[\\)\\]\\-–—،,.\\/|])|ميلادي(?:ة)?|AH\\b|AD\\b|H\\b))?';
+const _SINGLE_DATE_TOKEN = `(?:(?<![\\d])(?:\\d{1,2}\\s*[\\/\\-]\\s*(?:\\d{1,2}\\s*[\\/\\-]\\s*)?(?:13|14|19|20)\\d{2}|(?:13|14|19|20)\\d{2}\\s*[\\/\\-]\\s*\\d{1,2}(?:\\s*[\\/\\-]\\s*\\d{1,2})?)(?![\\d])${_CAL_SUFFIX_PATTERN}|${_MONTH_NAMES_PATTERN}\\s*[,،]?\\s*(?:13|14|19|20)\\d{2}(?![\\d])${_CAL_SUFFIX_PATTERN}|(?<![\\d])(?:13|14|19|20)\\d{2}(?![\\d])${_CAL_SUFFIX_PATTERN})`;
+const _DATE_LABEL_PREFIX = '(?:(?:تاريخ\\s*التخرج|سنة\\s*التخرج|عام\\s*التخرج|التخرج|تاريخ\\s*المباشرة|تاريخ\\s*البدء|تاريخ\\s*الالتحاق|تاريخ\\s*العمل|فترة\\s*العمل|الفترة|التاريخ|لعام|عام|سنة|Graduation\\s*Date|Graduation\\s*Year|Start\\s*Date|Work\\s*Period|Period|Dates?|Year|Class\\s*of)\\s*[:\\-–—]?\\s*)?';
+const _PRESENT_TOKEN = '(?:حتى\\s*الآن|إلى\\s*الآن|الى\\s*الآن|حتى\\s*تاريخه|على\\s*رأس\\s*العمل|الحالي|حالياً|حاليا|مستمر|Present|Current|Now)';
+const _DATE_RANGE_REGEX = new RegExp(`${_DATE_LABEL_PREFIX}\\(?\\s*(?:(?:من|From)\\s+)?(${_SINGLE_DATE_TOKEN})\\s*(?:[\\-–—]|إلى|الى|حتى|to|until)\\s*(${_SINGLE_DATE_TOKEN}|${_PRESENT_TOKEN})\\s*\\)?`, 'i');
+const _DATE_SINCE_REGEX = new RegExp(`${_DATE_LABEL_PREFIX}\\(?\\s*(?:منذ|Since)\\s+(${_SINGLE_DATE_TOKEN})(?:\\s*(?:وحتى|حتى)\\s*${_PRESENT_TOKEN})?\\s*\\)?`, 'i');
+const _DATE_SINGLE_REGEX = new RegExp(`${_DATE_LABEL_PREFIX}\\(?\\s*(${_SINGLE_DATE_TOKEN})\\s*\\)?`, 'i');
+function extractDateSpanFromLine(raw) {
+    const empty = { hasDate: false, isStandalone: false, startAr: '', endAr: '', fullAr: '', fullEn: '', remainder: raw || '' };
+    if (!raw)
+        return empty;
+    const west = toWesternDigits(raw);
+    const cleanRemainder = (rem) => {
+        const cleaned = rem
+            .replace(/\(\s*\)/g, '')
+            .replace(/\[\s*\]/g, '')
+            .replace(/(?:تاريخ\s*التخرج|سنة\s*التخرج|عام\s*التخرج|تاريخ\s*المباشرة|تاريخ\s*البدء|تاريخ\s*الالتحاق|تاريخ\s*العمل|فترة\s*العمل|الفترة|التاريخ|Graduation\s*Date|Graduation\s*Year|Start\s*Date|Work\s*Period|Period|Dates?)\s*[:\-–—]?\s*$/i, '')
+            .replace(/^[\s\-–—|:،,()\[\]]+|[\s\-–—|:،,()\[\]]+$/g, '')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+        return isOrphanCalendarMarker(cleaned) ? '' : cleaned;
+    };
+    const rangeMatch = west.match(_DATE_RANGE_REGEX);
+    if (rangeMatch) {
+        const startAr = normalizeDateForAr(rangeMatch[1]);
+        const endRaw = rangeMatch[2];
+        const endAr = new RegExp(`^${_PRESENT_TOKEN}$`, 'i').test(endRaw.trim()) ? 'حتى الآن' : normalizeDateForAr(endRaw);
+        const fullAr = [startAr, endAr].filter(Boolean).join(' – ');
+        const fullEn = [translateDateToEnglish(rangeMatch[1]), endAr === 'حتى الآن' ? 'Present' : translateDateToEnglish(endRaw)].filter(Boolean).join(' – ');
+        const remainder = cleanRemainder(west.replace(rangeMatch[0], ' '));
+        return {
+            hasDate: Boolean(fullAr),
+            isStandalone: remainder.length === 0,
+            startAr,
+            endAr,
+            fullAr,
+            fullEn,
+            remainder
+        };
+    }
+    const sinceMatch = west.match(_DATE_SINCE_REGEX);
+    if (sinceMatch) {
+        const startAr = normalizeDateForAr(sinceMatch[1]);
+        const endAr = 'حتى الآن';
+        const fullAr = `${startAr} – حتى الآن`;
+        const fullEn = `${translateDateToEnglish(sinceMatch[1])} – Present`;
+        const remainder = cleanRemainder(west.replace(sinceMatch[0], ' '));
+        return {
+            hasDate: Boolean(startAr),
+            isStandalone: remainder.length === 0,
+            startAr,
+            endAr,
+            fullAr,
+            fullEn,
+            remainder
+        };
+    }
+    const singleMatch = west.match(_DATE_SINGLE_REGEX);
+    if (singleMatch) {
+        const startAr = normalizeDateForAr(singleMatch[1]);
+        const fullEn = translateDateToEnglish(singleMatch[1]);
+        const remainder = cleanRemainder(west.replace(singleMatch[0], ' '));
+        return {
+            hasDate: Boolean(startAr),
+            isStandalone: remainder.length === 0,
+            startAr,
+            endAr: '',
+            fullAr: startAr,
+            fullEn,
+            remainder
+        };
+    }
+    return empty;
 }
 function extractProtectedFields(text) {
     if (!text)
@@ -337,6 +544,15 @@ const PROFESSIONAL_GLOSSARY = {
     'المشاريع': 'Projects',
     'الإنجازات': 'Achievements',
     'العمل التطوعي': 'Volunteering',
+    'المسار العام': 'General Track',
+    'المسار العلمي': 'Scientific Track',
+    'المسار الأدبي': 'Literary Track',
+    'المسار الصحي': 'Health Track',
+    'مسار إدارة الأعمال': 'Business Administration Track',
+    'مسار علوم الحاسب والهندسة': 'Computer Science and Engineering Track',
+    'العمل في مجال العطور': 'Perfume Retail Associate',
+    'العمل في مجال العبايات': 'Abaya Retail Associate',
+    'العمل في حضانة الأطفال': 'Childcare Assistant',
     'المعرفون': 'References',
     'المعرّفون': 'References',
     // GPA & Grades
@@ -882,8 +1098,18 @@ function translateSemanticSentenceToEnglish(text) {
     if (/^__PROTECTED_(?:EMAIL|PHONE|URL)_\d+__$/.test(clean)) {
         return clean;
     }
+    // Normalize Eastern Arabic-Indic numerals and inline Hijri/Gregorian year suffixes
+    clean = toWesternDigits(clean)
+        .replace(/(\d)\s*(?:هـ+|ه(?=\s|$|[\)\]\-–—،,.\/|])|هجري(?:ة)?)/gi, '$1 AH')
+        .replace(/(\d)\s*(?:م(?=\s|$|[\)\]\-–—،,.\/|])|ميلادي(?:ة)?)/gi, '$1');
+    const cleanNoDotNorm = clean.replace(/\.+$/, '').trim();
+    // Handle standalone Hijri/Gregorian dates or ranges directly
+    const directDateCheck = extractDateSpanFromLine(cleanNoDotNorm);
+    if (directDateCheck.hasDate && directDateCheck.isStandalone && directDateCheck.fullEn) {
+        return directDateCheck.fullEn;
+    }
     // Handle Arabic Duration expressions (e.g. "سنة و8 أشهر", "مدة الخبرة: سنة و8 أشهر", "سنتين", "3 سنوات")
-    const durClean = cleanNoDot.replace(/^(?:مدة\s*الخبرة|المدة)\s*[:\-–—]?\s*/i, '').trim();
+    const durClean = cleanNoDotNorm.replace(/^(?:مدة\s*الخبرة|المدة)\s*[:\-–—]?\s*/i, '').trim();
     const yrMonthMatch = durClean.match(/^(?:سنة|عام)\s*و\s*(\d+)\s*(?:أشهر|شهور|شهر)$/i);
     if (yrMonthMatch) {
         return `1 Year and ${yrMonthMatch[1]} Months`;
@@ -1631,8 +1857,8 @@ function translateTextToEnglish(text) {
             const trimmed = line.trim();
             if (!trimmed)
                 return '';
-            const hasBullet = /^[•\-\*\d+\.]\s*/.test(trimmed);
-            const content = trimmed.replace(/^[•\-\*\d+\.]\s*/, '').trim();
+            const hasBullet = /^(?:[•\-\*▪🔹■]\s*|[\d\u0660-\u0669]{1,2}[\.\)]\s+)/.test(trimmed);
+            const content = trimmed.replace(/^(?:[•\-\*▪🔹■]\s*|[\d\u0660-\u0669]{1,2}[\.\)]\s+)/, '').trim();
             const translated = translateSemanticSentenceToEnglish(content);
             return (hasBullet ? '• ' : '') + translated;
         })
@@ -1921,8 +2147,8 @@ function translateTextToArabic(text) {
             const trimmed = line.trim();
             if (!trimmed)
                 return '';
-            const hasBullet = /^[•\-\*\d+\.]\s*/.test(trimmed);
-            const content = trimmed.replace(/^[•\-\*\d+\.]\s*/, '').trim();
+            const hasBullet = /^(?:[•\-\*▪🔹■]\s*|[\d\u0660-\u0669]{1,2}[\.\)]\s+)/.test(trimmed);
+            const content = trimmed.replace(/^(?:[•\-\*▪🔹■]\s*|[\d\u0660-\u0669]{1,2}[\.\)]\s+)/, '').trim();
             const translated = translateSemanticSentenceToArabic(content);
             return (hasBullet ? '• ' : '') + translated;
         })
@@ -2453,21 +2679,89 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
         .join(' ')
         .replace(/[─━\-_=–—]+\s*$/g, '')
         .trim();
-    // 3. Education (Handles single-line & multi-line degree + institution pairs)
+    // 3. Education (Handles single-line & multi-line degree + institution + track + Hijri/Gregorian dates)
     const eduItems = [];
     const rawEduLines = rawSections.education.map(l => cleanContentLine(l)).filter(Boolean);
+    let pendingEduYearAr = '';
+    let pendingEduYearEn = '';
     for (let i = 0; i < rawEduLines.length; i++) {
         let cleanL = rawEduLines[i];
         if (!cleanL || isSeparatorLine(cleanL) || /^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/.test(cleanL))
             continue;
+        if (isOrphanCalendarMarker(cleanL))
+            continue;
         const pureGpaMatch = cleanL.match(/^(?:بمعدل|المعدل|معدل|التقدير|تقدير|GPA)\s*[:\-–—]?\s*(.+)$/i);
         if (pureGpaMatch) {
-            const gpaVal = pureGpaMatch[1].trim();
+            const gpaVal = toWesternDigits(pureGpaMatch[1].trim());
             if (eduItems.length > 0) {
                 eduItems[eduItems.length - 1].gpa = gpaVal;
                 eduItems[eduItems.length - 1].gpaAr = gpaVal;
                 eduItems[eduItems.length - 1].gpaEn = translateTextToEnglish(gpaVal);
             }
+            continue;
+        }
+        // Standalone or labeled graduation date/year line -> attach to preceding education item (or buffer)
+        const eduDateExtract = extractDateSpanFromLine(cleanL);
+        if (eduDateExtract.hasDate && eduDateExtract.isStandalone) {
+            if (eduItems.length > 0) {
+                const lastEdu = eduItems[eduItems.length - 1];
+                lastEdu.year = eduDateExtract.fullAr;
+                lastEdu.yearAr = eduDateExtract.fullAr;
+                lastEdu.yearEn = eduDateExtract.fullEn;
+            }
+            else {
+                pendingEduYearAr = eduDateExtract.fullAr;
+                pendingEduYearEn = eduDateExtract.fullEn;
+            }
+            continue;
+        }
+        // Academic track / specialization sub-line (e.g., "المسار العام", "مسار علمي", "تخصص إدارة أعمال")
+        const isTrackSubLine = /^(?:المسار\s+.+|مسار\s+.+|تخصص\s*[:\-–—]?\s*.+|شعبة\s+.+|فرع\s+.+|General\s+Track|Scientific\s+Track|Literary\s+Track|Health\s+Track|Major\s*[:\-–—]?\s*.+)$/i.test(cleanL) &&
+            !/^(?:شهادة|بكالوريوس|دبلوم|ماجستير|دكتوراه|Bachelor|Master|Diploma|PhD|Doctorate|High\s+School)/i.test(cleanL);
+        if (isTrackSubLine && eduItems.length > 0) {
+            const lastEdu = eduItems[eduItems.length - 1];
+            let trackText = cleanL;
+            const trackDate = extractDateSpanFromLine(trackText);
+            if (trackDate.hasDate) {
+                trackText = trackDate.remainder || trackText;
+                if (!lastEdu.year) {
+                    lastEdu.year = trackDate.fullAr;
+                    lastEdu.yearAr = trackDate.fullAr;
+                    lastEdu.yearEn = trackDate.fullEn;
+                }
+            }
+            const trackEn = translateTextToEnglish(trackText);
+            if (!lastEdu.schoolAr) {
+                lastEdu.schoolAr = trackText;
+                lastEdu.schoolEn = trackEn;
+            }
+            else if (!lastEdu.detailsAr) {
+                lastEdu.detailsAr = trackText;
+                lastEdu.detailsEn = trackEn;
+            }
+            continue;
+        }
+        // Standalone institution line following an education entry whose school was empty or held a track
+        const isStandaloneSchoolLine = /(?:مجمع|جامعة|كلية|معهد|مدرسة|روضة|ثانوية|الثانوية|المتوسطة|أكاديمية|اكاديمية|أهلية|الأهلية|حكومية|خاصة|أجيال|University|College|Institute|School|High\s+School|Academy|Complex|Kindergarten|International|Private|Public)/i.test(cleanL) &&
+            !/^(?:بمعدل|المعدل|معدل|التقدير|تقدير|GPA|Grade|شهادة|بكالوريوس|دبلوم|ماجستير|دكتوراه|Bachelor|Master|Diploma|PhD|Doctorate|High\s+School\s+Diploma)\b/i.test(cleanL);
+        if (isStandaloneSchoolLine && eduItems.length > 0 && (!eduItems[eduItems.length - 1].schoolAr || /^(?:المسار|مسار|تخصص|شعبة|فرع|General\s+Track|Scientific\s+Track|Literary\s+Track|Major)/i.test(eduItems[eduItems.length - 1].schoolAr))) {
+            const lastEdu = eduItems[eduItems.length - 1];
+            let schLine = cleanL;
+            const schDate = extractDateSpanFromLine(schLine);
+            if (schDate.hasDate) {
+                schLine = schDate.remainder || schLine;
+                if (!lastEdu.year) {
+                    lastEdu.year = schDate.fullAr;
+                    lastEdu.yearAr = schDate.fullAr;
+                    lastEdu.yearEn = schDate.fullEn;
+                }
+            }
+            if (lastEdu.schoolAr) {
+                lastEdu.detailsAr = lastEdu.schoolAr;
+                lastEdu.detailsEn = lastEdu.schoolEn;
+            }
+            lastEdu.schoolAr = schLine;
+            lastEdu.schoolEn = translateTextToEnglish(schLine);
             continue;
         }
         if (/^(?:المملكة العربية السعودية|السعودية|المملكة|Saudi Arabia|KSA)$/i.test(cleanL)) {
@@ -2477,13 +2771,27 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
             }
             continue;
         }
-        const yearMatch = cleanL.match(/(?:14\d{2}هـ?|20\d{2}|19\d{2})/);
-        let yr = yearMatch ? yearMatch[0].replace(/هـ?/g, 'H') : '';
-        cleanL = cleanL.replace(/(?:14\d{2}هـ?|20\d{2}|19\d{2})/, '').trim();
-        const inlineGpaMatch = cleanL.match(/(?:بمعدل|معدل|GPA|تقدير)\s*[:\-–—]?\s*([0-9\.]+(?:\s*(?:من|\/)\s*[0-9\.]+)?(?:\s*\([^\)]+\))?|ممتاز(?:\s*مع\s*مرتبة\s*الشرف)?|جيد جداً|جيد جدًا|جيد|مقبول)/i);
-        const gpa = inlineGpaMatch ? inlineGpaMatch[0].replace(/^(?:بمعدل|معدل|GPA|تقدير)\s*[:\-–—]?\s*/i, '').trim() : '';
+        let yrAr = pendingEduYearAr;
+        let yrEn = pendingEduYearEn;
+        pendingEduYearAr = '';
+        pendingEduYearEn = '';
+        if (eduDateExtract.hasDate) {
+            yrAr = eduDateExtract.fullAr;
+            yrEn = eduDateExtract.fullEn;
+            cleanL = eduDateExtract.remainder;
+        }
+        if (!cleanL || isOrphanCalendarMarker(cleanL)) {
+            if (yrAr && eduItems.length > 0) {
+                eduItems[eduItems.length - 1].year = yrAr;
+                eduItems[eduItems.length - 1].yearAr = yrAr;
+                eduItems[eduItems.length - 1].yearEn = yrEn;
+            }
+            continue;
+        }
+        const inlineGpaMatch = cleanL.match(/(?:بمعدل|معدل|GPA|تقدير)\s*[:\-–—]?\s*([0-9\u0660-\u0669\.]+(?:\s*(?:من|\/)\s*[0-9\u0660-\u0669\.]+)?(?:\s*\([^\)]+\))?|ممتاز(?:\s*مع\s*مرتبة\s*الشرف)?|جيد جداً|جيد جدًا|جيد|مقبول)/i);
+        const gpa = inlineGpaMatch ? toWesternDigits(inlineGpaMatch[0].replace(/^(?:بمعدل|معدل|GPA|تقدير)\s*[:\-–—]?\s*/i, '').trim()) : '';
         if (inlineGpaMatch)
-            cleanL = cleanL.replace(inlineGpaMatch[0], '').trim();
+            cleanL = cleanL.replace(inlineGpaMatch[0], '').replace(/^[\s\-–—|:،,]+|[\s\-–—|:،,]+$/g, '').trim();
         let deg = '';
         let sch = '';
         const degPrefixMatch = cleanL.match(/^(?:شهادة الثانوية العامة|الثانوية العامة|ثانوية عامة|بكالوريوس\s*[^\s\-–|]+(?:\s+[^\s\-–|]+)?|دبلوم الكلية التقنية|دبلوم فني|دبلوم تقني|دبلوم|ماجستير|دكتوراه)/i);
@@ -2498,7 +2806,7 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
         else if (cleanL.includes('|') || cleanL.includes(' - ') || cleanL.includes(' – ') || cleanL.includes(' — ')) {
             const parts = cleanL.split(/\s*[|\-–—]\s*/).map(p => p.trim()).filter(Boolean);
             if (parts.length > 1 && /^(?:تخصص|مسار|قسم)\b/i.test(parts[1])) {
-                deg = cleanL;
+                deg = [parts[0], parts[1]].join(' – ');
                 sch = parts.slice(2).join(' – ');
             }
             else {
@@ -2511,8 +2819,16 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
         }
         // Check if next line is school/institution (Arabic or English)
         if (!sch && i + 1 < rawEduLines.length) {
-            const nextLine = rawEduLines[i + 1].trim();
-            if (nextLine && /(?:مجمع|جامعة|كلية|معهد|مدرسة|روضة|ثانوية|الثانوية|المتوسطة|أكاديمية|اكاديمية|أهلية|الأهلية|حكومية|خاصة|أجيال|University|College|Institute|School|High School|Academy|Complex|Kindergarten|International|Private|Public)/i.test(nextLine) && !/^(?:بمعدل|المعدل|معدل|التقدير|تقدير|GPA|Grade|شهادة|بكالوريوس|دبلوم|ماجستير|دكتوراه|Bachelor|Master|Diploma|PhD|Doctorate|High School Diploma)\b/i.test(nextLine)) {
+            let nextLine = rawEduLines[i + 1].trim();
+            if (nextLine && !isOrphanCalendarMarker(nextLine) && /(?:مجمع|جامعة|كلية|معهد|مدرسة|روضة|ثانوية|الثانوية|المتوسطة|أكاديمية|اكاديمية|أهلية|الأهلية|حكومية|خاصة|أجيال|University|College|Institute|School|High School|Academy|Complex|Kindergarten|International|Private|Public)/i.test(nextLine) && !/^(?:بمعدل|المعدل|معدل|التقدير|تقدير|GPA|Grade|شهادة|بكالوريوس|دبلوم|ماجستير|دكتوراه|Bachelor|Master|Diploma|PhD|Doctorate|High School Diploma)\b/i.test(nextLine)) {
+                const nextDate = extractDateSpanFromLine(nextLine);
+                if (nextDate.hasDate && !nextDate.isStandalone) {
+                    nextLine = nextDate.remainder;
+                    if (!yrAr) {
+                        yrAr = nextDate.fullAr;
+                        yrEn = nextDate.fullEn;
+                    }
+                }
                 sch = nextLine;
                 i++;
             }
@@ -2522,16 +2838,20 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
             degreeEn: translateTextToEnglish(deg || cleanL),
             schoolAr: sch,
             schoolEn: sch ? translateTextToEnglish(sch) : '',
-            year: yr,
+            year: yrAr,
+            yearAr: yrAr,
+            yearEn: yrEn,
             gpa: gpa,
             gpaAr: gpa,
             gpaEn: gpa ? translateTextToEnglish(gpa) : ''
         });
     }
-    // 4. Work Experience (Handles multi-role + bullet points)
+    // 4. Work Experience (Handles multi-role + Hijri/Gregorian dates + bullet points)
     const expItems = [];
     let currentExp = null;
     let pendingCategoryOrg = '';
+    let pendingExpStartAr = '';
+    let pendingExpEndAr = '';
     rawSections.experience.forEach(line => {
         if (isSeparatorLine(line))
             return;
@@ -2541,8 +2861,13 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
         if (classifySectionHeading(rawLine) || /^(?:التعليم|الدورات|المهارات|اللغات|المؤهلات)\.?$/i.test(rawLine)) {
             return;
         }
-        const cleanL = rawLine.replace(/^[•\-\*▪🔹■\d+\.]+\s*/, '').replace(/[#\*\_#~`─━]/g, '').trim();
+        const cleanL = rawLine
+            .replace(/^(?:[•\-\*▪🔹■]+\s*|[\d\u0660-\u0669\u06F0-\u06F9]{1,2}[\.\)\-]\s+)/, '')
+            .replace(/[#\*\_#~`─━]/g, '')
+            .trim();
         if (!cleanL || isSeparatorLine(cleanL) || /^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/.test(cleanL))
+            return;
+        if (isOrphanCalendarMarker(cleanL))
             return;
         if (/^(?:خبرة تدريبية|الخبرة التدريبية|خبرة عملية|الخبرة العملية|تدريب عملي|تدريب تعاوني)$/i.test(cleanL)) {
             pendingCategoryOrg = cleanL;
@@ -2552,45 +2877,65 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
         if (/^(?:المهام والمسؤوليات|المهام الوظيفية|المسؤوليات والمهام|المهام|المسؤوليات|أبرز المهام|طبيعة العمل|الوصف الوظيفي|Key Responsibilities|Responsibilities|Duties and Responsibilities|Main Duties|Job Duties|Tasks)\s*[:\-–—]?$/i.test(cleanL)) {
             return;
         }
-        const isBulletLine = /^[•\-\*▪🔹■\d+\.]\s+/.test(rawLine);
-        const dates = cleanL.match(/(?:14\d{2}هـ?|20\d{2}|19\d{2})/g);
-        const isDuration = /^(?:مدة الخبرة|المدة|Duration)\s*[:\-–—]|^(?:\d+\s*)?(?:سنة|سنتين|سنتان|سنوات|عام|عامين|أعوام|أشهر|شهور|شهر|years?|months?)(?:\s*و\s*\d+\s*(?:أشهر|شهور|شهر|months?))?$/i.test(cleanL);
-        const isTaskActionVerb = /^(?:المساعدة|التعامل|تقديم|استقبال|تنفيذ|إعداد|المساهمة|تزيين|متابعة|إدخال|تنظيم|تنسيق|معالجة|أرشفة|صيانة|إدارة|دعم|الرد|تحقيق|بناء|المحافظة|فحص|تطوير|تصميم|تشغيل|مراقبة|الإشراف|الالتزام|الإبلاغ|التأكد|إجراء|حفظ|تسجيل|مراجعة|تقييم|رصد|تصعيد|تحليل|Assisted|Supported|Provided|Welcomed|Executed|Organized|Handled|Processed|Monitored|Reported|Maintained|Coordinated|Managed|Prepared|Implemented|Developed|Analyzed|Conducted|Supervised|Resolved|Improved|Ensured|Followed|Recorded|Scheduled|Received|Updated|Archived|Entered|Performed|Inspected|Applied|Used|Contributed|Delivered|Preparing|Reviewing|Handling|Following|Monitoring)\b/i.test(cleanL);
-        const isExplicitRoleTitle = /^(?:(?:مساعد|مساعدة)\s+[^\s]+|مساعد|مساعدة|موظف|موظفة|رئيس|رئيسة|خدمة عملاء|خدمة العملاء|ممثل خدمة عملاء|ممثلة خدمة عملاء|أخصائي|أخصائيه|أخصائية|مشرف|مشرفة|مسؤول|مسؤولة|مدير|مديرة|معلم|معلمة|مربي|مربية|(?:فني|فنية)\s+[^\s]+|فني|فنية|مهندس|مهندسة|كاتب|كاتبة|متدرب|متدربة|حراسات|حراسة|حارس|رجل أمن|كاشير|باريستا|ممثلة مبيعات|ممثل مبيعات|مبيعات|صناعة الحلويات|صانع حلويات|صانعة حلويات|طاهي|طاهية|شيف|سائق|منسق|منسقة|مندوب|مندوبة|مدخل بيانات|مدخلة بيانات|محاسب|محاسبة|سكرتير|سكرتيرة|ضابط|مراقب|مراقبة|مسوق|مسوقة|عامل|عاملة|مطور|محلل|دعم فني|سلامة وصحة|رياض أطفال|روضة|مأمور|مراجع|مدقق|باحث|باحثة|مستشار|مستشارة|وكيل|أمين|أمينة|Escalations|Security Guard|Security Officer|Sales Assistant|Sales Associate|Sales Representative|Administrative Assistant|Executive Assistant|Customer Service Representative|Customer Service|Data Entry|Accountant|Receptionist|Trainee|Assistant|Teacher|Officer|Specialist|Supervisor|Manager|Engineer|Technician|Driver|Barista|Cashier|Developer|Designer|Programmer|Consultant|Architect|Analyst|Administrator|Coordinator|Director)(?:[\s\-–—|:]|$)/i.test(cleanL) || /(?:Developer|Engineer|Specialist|Manager|Analyst|Consultant|Designer|Guard|Assistant|Representative|Supervisor|Coordinator|Officer|Accountant|Technician|Teacher)$/i.test(cleanL);
-        if (isDuration) {
+        const isBulletLine = /^(?:[•\-\*▪🔹■]\s+|[\d\u0660-\u0669\u06F0-\u06F9]{1,2}[\.\)]\s+)/.test(rawLine);
+        const expDateExtract = extractDateSpanFromLine(cleanL);
+        // Standalone or labeled date/range line (e.g. "2021م - حتى الآن", "تاريخ المباشرة: 1443هـ", "1444هـ")
+        if (expDateExtract.hasDate && expDateExtract.isStandalone) {
             if (currentExp) {
-                if (dates && !currentExp.start) {
-                    currentExp.start = dates[0].replace(/هـ?/, 'H');
+                if (!currentExp.start) {
+                    currentExp.start = expDateExtract.startAr || expDateExtract.fullAr;
+                    currentExp.end = expDateExtract.endAr || '';
                 }
-                else if (!currentExp.start) {
-                    const durVal = cleanL.replace(/^(?:مدة الخبرة|المدة|Duration)\s*[:\-–—]?\s*/i, '').trim();
-                    if (durVal) {
-                        currentExp.start = durVal;
+                else if (!currentExp.end && expDateExtract.startAr && !expDateExtract.endAr) {
+                    currentExp.end = expDateExtract.startAr;
+                }
+            }
+            else {
+                pendingExpStartAr = expDateExtract.startAr || expDateExtract.fullAr;
+                pendingExpEndAr = expDateExtract.endAr || '';
+            }
+            return;
+        }
+        const isDuration = /^(?:مدة الخبرة|المدة|Duration)\s*[:\-–—]|^(?:[\d\u0660-\u0669]+\s*)?(?:سنة|سنتين|سنتان|سنوات|عام|عامين|أعوام|أشهر|شهور|شهر|years?|months?)(?:\s*و\s*[\d\u0660-\u0669]+\s*(?:أشهر|شهور|شهر|months?))?$/i.test(cleanL);
+        const isTaskActionVerb = /^(?:المساعدة|التعامل|تقديم|استقبال|تنفيذ|إعداد|المساهمة|تزيين|متابعة|إدخال|تنظيم|تنسيق|معالجة|أرشفة|صيانة|إدارة|دعم|الرد|تحقيق|بناء|المحافظة|فحص|تطوير|تصميم|تشغيل|مراقبة|الإشراف|الالتزام|الإبلاغ|التأكد|إجراء|حفظ|تسجيل|مراجعة|تقييم|رصد|تصعيد|تحليل|رعاية|ترتيب|Assisted|Supported|Provided|Welcomed|Executed|Organized|Handled|Processed|Monitored|Reported|Maintained|Coordinated|Managed|Prepared|Implemented|Developed|Analyzed|Conducted|Supervised|Resolved|Improved|Ensured|Followed|Recorded|Scheduled|Received|Updated|Archived|Entered|Performed|Inspected|Applied|Used|Contributed|Delivered|Preparing|Reviewing|Handling|Following|Monitoring)\b/i.test(cleanL);
+        const isExplicitRoleTitle = /^(?:العمل\s+(?:في|لدى|بـ)\s+[^\n]{2,45}|(?:مساعد|مساعدة)\s+[^\s]+|مساعد|مساعدة|موظف|موظفة|رئيس|رئيسة|خدمة عملاء|خدمة العملاء|ممثل خدمة عملاء|ممثلة خدمة عملاء|أخصائي|أخصائيه|أخصائية|مشرف|مشرفة|مسؤول|مسؤولة|مدير|مديرة|معلم|معلمة|مربي|مربية|(?:فني|فنية)\s+[^\s]+|فني|فنية|مهندس|مهندسة|كاتب|كاتبة|متدرب|متدربة|حراسات|حراسة|حارس|رجل أمن|كاشير|باريستا|ممثلة مبيعات|ممثل مبيعات|مبيعات|صناعة الحلويات|صانع حلويات|صانعة حلويات|طاهي|طاهية|شيف|سائق|منسق|منسقة|مندوب|مندوبة|مدخل بيانات|مدخلة بيانات|محاسب|محاسبة|سكرتير|سكرتيرة|ضابط|مراقب|مراقبة|مسوق|مسوقة|عامل|عاملة|مطور|محلل|دعم فني|سلامة وصحة|رياض أطفال|روضة|مأمور|مراجع|مدقق|باحث|باحثة|مستشار|مستشارة|وكيل|أمين|أمينة|Escalations|Security Guard|Security Officer|Sales Assistant|Sales Associate|Sales Representative|Administrative Assistant|Executive Assistant|Customer Service Representative|Customer Service|Data Entry|Accountant|Receptionist|Trainee|Assistant|Teacher|Officer|Specialist|Supervisor|Manager|Engineer|Technician|Driver|Barista|Cashier|Developer|Designer|Programmer|Consultant|Architect|Analyst|Administrator|Coordinator|Director)(?:[\s\-–—|:]|$)/i.test(cleanL) || /(?:Developer|Engineer|Specialist|Manager|Analyst|Consultant|Designer|Guard|Assistant|Representative|Supervisor|Coordinator|Officer|Accountant|Technician|Teacher)$/i.test(cleanL);
+        if (isDuration) {
+            const durVal = toWesternDigits(cleanL.replace(/^(?:مدة الخبرة|المدة|Duration)\s*[:\-–—]?\s*/i, '').trim());
+            if (currentExp) {
+                if (!currentExp.start && durVal) {
+                    currentExp.start = expDateExtract.hasDate ? expDateExtract.fullAr : durVal;
+                    currentExp.end = expDateExtract.hasDate ? expDateExtract.endAr : '';
+                    if (!expDateExtract.hasDate) {
                         currentExp.durationAr = durVal;
                         currentExp.durationEn = translateTextToEnglish(durVal);
                     }
                 }
             }
+            else if (durVal) {
+                pendingExpStartAr = durVal;
+            }
             return;
         }
+        const textWithoutInlineDate = expDateExtract.hasDate ? expDateExtract.remainder : cleanL;
         const looksLikeNewTitle = !isBulletLine && !isTaskActionVerb && (isExplicitRoleTitle ||
-            cleanL.includes('|') ||
-            cleanL.includes(' - ') ||
-            cleanL.includes(' – ') ||
-            (dates && dates.length > 0) ||
-            (!currentExp && cleanL.length <= 70));
+            textWithoutInlineDate.includes('|') ||
+            textWithoutInlineDate.includes(' - ') ||
+            textWithoutInlineDate.includes(' – ') ||
+            (expDateExtract.hasDate && !expDateExtract.isStandalone && textWithoutInlineDate.length <= 75) ||
+            (!currentExp && textWithoutInlineDate.length <= 70));
         if (looksLikeNewTitle) {
             if (currentExp && (currentExp.roleAr || currentExp.descAr)) {
                 expItems.push(currentExp);
             }
-            let role = cleanL;
+            let role = expDateExtract.hasDate ? expDateExtract.remainder : cleanL;
             let org = pendingCategoryOrg;
             pendingCategoryOrg = '';
-            if (dates && dates.length > 0) {
-                dates.forEach(d => { role = role.replace(d, '').trim(); });
-            }
+            const startVal = expDateExtract.hasDate ? (expDateExtract.startAr || expDateExtract.fullAr) : pendingExpStartAr;
+            const endVal = expDateExtract.hasDate ? expDateExtract.endAr : pendingExpEndAr;
+            pendingExpStartAr = '';
+            pendingExpEndAr = '';
             if (role.includes('|') || role.includes(' - ') || role.includes(' – ') || role.includes(' — ')) {
-                const parts = role.split(/\s*[|\-–—]\s*/).map(p => p.trim()).filter(Boolean);
+                const parts = role.split(/\s*[|\-–—]\s*/).map(p => p.trim()).filter(p => Boolean(p) && !isOrphanCalendarMarker(p));
                 role = parts[0] || '';
                 if (parts.length > 1) {
                     org = (org ? org + ' – ' : '') + parts.slice(1).join(' – ');
@@ -2603,26 +2948,25 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
                 roleEn: translateTextToEnglish(role || 'خبرة عملية'),
                 orgAr: org,
                 orgEn: org ? translateTextToEnglish(org) : '',
-                start: dates && dates[0] ? dates[0].replace(/هـ?/, 'H') : '',
-                end: dates && dates[1] ? dates[1].replace(/هـ?/, 'H') : '',
+                start: startVal,
+                end: endVal,
                 descAr: '',
                 descEn: ''
             };
             return;
         }
-        if (isDuration) {
-            if (currentExp && dates && !currentExp.start)
-                currentExp.start = dates[0].replace(/هـ?/, 'H');
-            return;
-        }
         if (!currentExp) {
+            const startVal = expDateExtract.hasDate ? (expDateExtract.startAr || expDateExtract.fullAr) : pendingExpStartAr;
+            const endVal = expDateExtract.hasDate ? expDateExtract.endAr : pendingExpEndAr;
+            pendingExpStartAr = '';
+            pendingExpEndAr = '';
             currentExp = {
                 roleAr: titleAr || 'خبرة عملية',
                 roleEn: titleAr ? translateTextToEnglish(titleAr) : 'Work Experience',
                 orgAr: pendingCategoryOrg || '',
                 orgEn: pendingCategoryOrg ? translateTextToEnglish(pendingCategoryOrg) : '',
-                start: dates && dates[0] ? dates[0].replace(/هـ?/, 'H') : '',
-                end: dates && dates[1] ? dates[1].replace(/هـ?/, 'H') : '',
+                start: startVal,
+                end: endVal,
                 descAr: '• ' + cleanL,
                 descEn: '• ' + translateTextToEnglish(cleanL)
             };
@@ -2650,8 +2994,13 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
     rawSections.training.forEach(line => {
         if (isSeparatorLine(line))
             return;
-        const cleanL = cleanContentLine(line).replace(/^[•\-\*▪🔹■\d+\.]+\s*/, '').replace(/\.+$/, '').trim();
+        const cleanL = cleanContentLine(line)
+            .replace(/^(?:[•\-\*▪🔹■]+\s*|[\d\u0660-\u0669\u06F0-\u06F9]{1,2}[\.\)\-]\s+)/, '')
+            .replace(/\.+$/, '')
+            .trim();
         if (!cleanL || isSeparatorLine(cleanL) || /^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/.test(cleanL))
+            return;
+        if (isOrphanCalendarMarker(cleanL))
             return;
         if (classifySectionHeading(cleanL))
             return;
@@ -2659,14 +3008,24 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
             strayLanguageLines.push(cleanL);
             return;
         }
-        const yearMatch = cleanL.match(/(?:14\d{2}هـ?|20\d{2}|19\d{2})/);
-        const yr = yearMatch ? yearMatch[0].replace(/هـ?/g, 'H') : '';
-        let name = cleanL;
+        const courseDate = extractDateSpanFromLine(cleanL);
+        if (courseDate.hasDate && courseDate.isStandalone) {
+            if (courseItems.length > 0 && !courseItems[courseItems.length - 1].year) {
+                courseItems[courseItems.length - 1].year = courseDate.fullAr;
+                courseItems[courseItems.length - 1].yearAr = courseDate.fullAr;
+                courseItems[courseItems.length - 1].yearEn = courseDate.fullEn;
+            }
+            return;
+        }
+        const yrAr = courseDate.hasDate ? courseDate.fullAr : '';
+        const yrEn = courseDate.hasDate ? courseDate.fullEn : '';
+        const textBody = courseDate.hasDate ? courseDate.remainder : cleanL;
+        let name = textBody;
         let issuer = '';
-        if (cleanL.includes('|') || cleanL.includes(' - ') || cleanL.includes(' – ') || cleanL.includes(' — ')) {
-            const parts = cleanL.split(/\s*[|\-–—]\s*/).map(p => p.trim()).filter(Boolean);
+        if (textBody.includes('|') || textBody.includes(' - ') || textBody.includes(' – ') || textBody.includes(' — ')) {
+            const parts = textBody.split(/\s*[|\-–—]\s*/).map(p => p.trim()).filter(p => Boolean(p) && !isOrphanCalendarMarker(p));
             name = parts[0] || '';
-            issuer = parts.slice(1).filter(p => !p.match(/(?:14\d{2}|20\d{2}|19\d{2})/)).join(' – ');
+            issuer = parts.slice(1).join(' – ');
         }
         courseItems.push({
             id: `course-${courseItems.length + 1}`,
@@ -2674,7 +3033,9 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
             nameEn: translateTextToEnglish(name),
             issuerAr: issuer,
             issuerEn: issuer ? translateTextToEnglish(issuer) : '',
-            year: yr
+            year: yrAr,
+            yearAr: yrAr,
+            yearEn: yrEn
         });
     });
     // 6. Skills
@@ -2684,8 +3045,13 @@ function parseUserRawResumeText(rawText, lang = 'ar') {
     rawSections.skills.forEach(line => {
         if (isSeparatorLine(line))
             return;
-        const cleanL = cleanContentLine(line).replace(/^[•\-\*▪🔹■\d+\.]+\s*/, '').replace(/\.+$/, '').trim();
+        const cleanL = cleanContentLine(line)
+            .replace(/^(?:[•\-\*▪🔹■]+\s*|[\d\u0660-\u0669\u06F0-\u06F9]{1,2}[\.\)\-]\s+)/, '')
+            .replace(/\.+$/, '')
+            .trim();
         if (!cleanL || isSeparatorLine(cleanL) || /^[\s\.\-_=–—─━*#~`•▪🔹■/\\|]+$/.test(cleanL))
+            return;
+        if (isOrphanCalendarMarker(cleanL))
             return;
         if (classifySectionHeading(cleanL))
             return;
@@ -3185,7 +3551,7 @@ function assertEnglishField(value, path) {
             missingFields: [`Arabic text leaked into English field: ${path}`]
         });
     }
-    if (!hasLatinLetters(s) && !/^(?:\+?\d[\d\s\-()]+|\d{4}(?:\s*[–\-]\s*(?:\d{4}|Present))?)$/i.test(s)) {
+    if (!hasLatinLetters(s) && !/^(?:\+?\d[\d\s\-()\/\.]+|\d{1,4}(?:[\/\-]\d{1,4})*(?:\s*[–\-—]\s*(?:\d{1,4}(?:[\/\-]\d{1,4})*|Present))?)$/i.test(s)) {
         throw new TranslationIncompleteError({
             missingFields: [`No English letters in field: ${path}`]
         });
@@ -3253,6 +3619,9 @@ function parseAndValidateFullTranslation(aiResult, sourceResume) {
             checkEn(edu.institution, `en.education[${idx}].institution`, srcAr ? Boolean(srcAr.education?.[idx]?.institution) : Boolean(edu.institution || !edu.details));
         }
         checkEn(edu.details, `en.education[${idx}].details`, srcAr ? Boolean(srcAr.education?.[idx]?.details || srcAr.education?.[idx]?.institution) : true);
+        if (edu.year) {
+            checkEn(edu.year, `en.education[${idx}].year`, false);
+        }
     });
     const expList = Array.isArray(candidate.experience) ? candidate.experience : [];
     if (srcAr && Array.isArray(srcAr.experience) && expList.length < srcAr.experience.length) {
@@ -3262,6 +3631,9 @@ function parseAndValidateFullTranslation(aiResult, sourceResume) {
         checkEn(exp.title, `en.experience[${idx}].title`, true);
         if (srcAr?.experience?.[idx]?.company || exp.company) {
             checkEn(exp.company, `en.experience[${idx}].company`, Boolean(srcAr?.experience?.[idx]?.company));
+        }
+        if (exp.dates) {
+            checkEn(exp.dates, `en.experience[${idx}].dates`, false);
         }
         const bullets = Array.isArray(exp.bullets) ? exp.bullets : [];
         const expectedBullets = srcAr ? (srcAr.experience?.[idx]?.bullets?.length || 0) : 1;
@@ -3430,33 +3802,39 @@ function buildArabicResume(canonical) {
         education: (eduSec.items || []).map((it, idx) => {
             const deg = ensureArText(it.degreeAr || it.degree || '', it.degreeEn || '');
             const sch = ensureArText(it.schoolAr || it.school || '', it.schoolEn || '');
-            const gpa = it.gpaAr || it.gpa || '';
-            const desc = ensureArText(it.descAr || it.detailsAr || it.details || '', it.descEn || it.detailsEn || '');
-            const details = [desc, gpa ? `المعدل: ${gpa}` : ''].filter(Boolean).join(' — ') || sch;
+            const gpa = toWesternDigits(it.gpaAr || it.gpa || '');
+            const rawDesc = it.descAr || it.detailsAr || it.details || '';
+            const desc = rawDesc && rawDesc !== sch ? ensureArText(rawDesc, it.descEn || it.detailsEn || '') : '';
+            const details = [desc, gpa && !desc.includes(gpa) ? `المعدل: ${gpa}` : ''].filter(Boolean).join(' — ') || sch;
+            const yrAr = normalizeDateForAr(it.yearAr || it.year || '');
             return {
                 id: it.id || `edu-${idx + 1}`,
                 degree: deg,
                 institution: sch,
                 details: details,
-                year: it.year || '',
+                year: yrAr,
                 gpa: gpa
             };
         }),
         experience: (expSec.items || []).map((it, idx) => {
             const rawDesc = it.descAr || it.descEn || it.desc || '';
-            const lines = rawDesc ? rawDesc.split(/\r?\n/).map((l) => l.replace(/^[•\-\*\d+\.]+\s*/, '').trim()).filter(Boolean) : [];
+            const lines = rawDesc ? rawDesc.split(/\r?\n/).map((l) => l.replace(/^(?:[•\-\*▪🔹■]+\s*|[\d\u0660-\u0669]{1,2}[\.\)]\s+)/, '').trim()).filter(Boolean) : [];
+            const startAr = it.durationAr ? toWesternDigits(it.durationAr) : normalizeDateForAr(it.start || '');
+            const endAr = it.current ? 'حتى الآن' : normalizeDateForAr(it.end || '');
             return {
                 id: it.id || `exp-${idx + 1}`,
                 title: ensureArText(it.roleAr || it.role || '', it.roleEn || ''),
                 company: ensureArText(it.orgAr || it.org || '', it.orgEn || ''),
-                dates: [it.start, it.end].filter(Boolean).join(' – '),
+                dates: [startAr, endAr].filter(Boolean).join(' – '),
                 bullets: lines.map((l) => ensureArText(l))
             };
         }),
         courses: (trainSec.items || []).map((it) => {
             const nAr = ensureArText(it.nameAr || it.name || '', it.nameEn || '');
-            const iAr = ensureArText(it.issuerAr || it.issuer || '', it.issuerEn || '');
-            return (nAr || '') + (iAr ? ` (${iAr})` : '');
+            const iAr = ensureArText(it.issuerAr || it.issuer || it.orgAr || '', it.issuerEn || it.orgEn || '');
+            const yrAr = normalizeDateForAr(it.yearAr || it.year || '');
+            const withIssuer = (nAr || '') + (iAr && !(nAr || '').includes(iAr) ? ` (${iAr})` : '');
+            return withIssuer + (yrAr && !withIssuer.includes(yrAr) ? ` · ${yrAr}` : '');
         }).filter(Boolean),
         skills: (skillSec.items || []).map((it) => ensureArText(it.nameAr || it.name || '', it.nameEn || '')).filter(Boolean),
         languages: (langSec.items || []).map((it, idx) => ({
@@ -3511,19 +3889,22 @@ function translateCanonicalResumeToEnglish(canonical) {
         education: (eduSec.items || []).map((it, idx) => {
             const degAr = it.degreeAr || it.degree || '';
             const schAr = it.schoolAr || it.school || '';
-            const gpaAr = it.gpaAr || it.gpa || '';
-            const descAr = it.descAr || it.detailsAr || '';
+            const gpaAr = toWesternDigits(it.gpaAr || it.gpa || '');
+            const rawDescAr = it.descAr || it.detailsAr || '';
+            const descAr = rawDescAr && rawDescAr !== schAr ? rawDescAr : '';
             const degEn = (!isBadOrPhoneticEnglish(it.degreeEn) ? it.degreeEn : '') || (degAr ? translateTextToEnglish(degAr) : '');
             const schEn = (!isBadOrPhoneticEnglish(it.schoolEn) ? it.schoolEn : '') || (schAr ? translateTextToEnglish(schAr) : '');
-            const gpaEn = (!isBadOrPhoneticEnglish(it.gpaEn) ? it.gpaEn : '') || (gpaAr ? translateTextToEnglish(gpaAr) : '');
-            const descEn = (!isBadOrPhoneticEnglish(it.descEn) ? it.descEn : '') || (descAr ? translateTextToEnglish(descAr) : '');
-            const detailsEn = [descEn, gpaEn ? `GPA: ${gpaEn}` : ''].filter(Boolean).join(' — ') || schEn;
+            const gpaEn = (!isBadOrPhoneticEnglish(it.gpaEn) ? it.gpaEn : '') || (gpaAr ? (/^[0-9\.\/%\s]+$/.test(gpaAr) ? gpaAr : translateTextToEnglish(gpaAr)) : '');
+            const rawDescEn = !isBadOrPhoneticEnglish(it.descEn || it.detailsEn) ? (it.descEn || it.detailsEn || '') : '';
+            const descEn = (rawDescEn && rawDescEn !== schEn ? rawDescEn : '') || (descAr ? translateTextToEnglish(descAr) : '');
+            const detailsEn = [descEn, gpaEn && !descEn.includes(gpaEn) ? `GPA: ${gpaEn}` : ''].filter(Boolean).join(' — ') || schEn;
+            const yrEn = translateDateToEnglish(it.yearEn || it.yearAr || it.year || '');
             return {
                 id: it.id || `edu-${idx + 1}`,
                 degree: degEn,
                 institution: schEn,
                 details: detailsEn,
-                year: it.year || '',
+                year: yrEn,
                 gpa: gpaEn
             };
         }),
@@ -3533,8 +3914,8 @@ function translateCanonicalResumeToEnglish(canonical) {
             const descAr = it.descAr || '';
             const roleEn = (!isBadOrPhoneticEnglish(it.roleEn) ? it.roleEn : '') || (roleAr ? translateTextToEnglish(roleAr) : '');
             const orgEn = (!isBadOrPhoneticEnglish(it.orgEn) ? it.orgEn : '') || (orgAr ? translateTextToEnglish(orgAr) : '');
-            const arLines = descAr ? descAr.split(/\r?\n/).map((l) => l.replace(/^[•\-\*\d+\.]+\s*/, '').trim()).filter(Boolean) : [];
-            const existingEnLines = it.descEn ? it.descEn.split(/\r?\n/).map((l) => l.replace(/^[•\-\*\d+\.]+\s*/, '').trim()).filter(Boolean) : [];
+            const arLines = descAr ? descAr.split(/\r?\n/).map((l) => l.replace(/^(?:[•\-\*▪🔹■]+\s*|[\d\u0660-\u0669]{1,2}[\.\)]\s+)/, '').trim()).filter(Boolean) : [];
+            const existingEnLines = it.descEn ? it.descEn.split(/\r?\n/).map((l) => l.replace(/^(?:[•\-\*▪🔹■]+\s*|[\d\u0660-\u0669]{1,2}[\.\)]\s+)/, '').trim()).filter(Boolean) : [];
             const bulletsEn = arLines.length > 0
                 ? arLines.map((bAr, bIdx) => {
                     const candidateLine = existingEnLines[bIdx];
@@ -3543,8 +3924,8 @@ function translateCanonicalResumeToEnglish(canonical) {
                     return translateTextToEnglish(bAr);
                 }).filter(Boolean)
                 : existingEnLines.filter((l) => !isBadOrPhoneticEnglish(l));
-            const startEn = it.durationEn || (it.start && hasArabicLetters(it.start) ? translateTextToEnglish(it.start) : (it.start || ''));
-            const endEn = it.end && hasArabicLetters(it.end) ? translateTextToEnglish(it.end) : (it.end || '');
+            const startEn = it.durationEn || translateDateToEnglish(it.startEn || it.start || '');
+            const endEn = it.current ? 'Present' : translateDateToEnglish(it.endEn || it.end || '');
             return {
                 id: it.id || `exp-${idx + 1}`,
                 title: roleEn,
@@ -3555,10 +3936,12 @@ function translateCanonicalResumeToEnglish(canonical) {
         }),
         courses: (trainSec.items || []).map((it) => {
             const nAr = it.nameAr || it.name || '';
-            const iAr = it.issuerAr || it.issuer || '';
+            const iAr = it.issuerAr || it.issuer || it.orgAr || '';
             const nEn = (!isBadOrPhoneticEnglish(it.nameEn) ? it.nameEn : '') || (nAr ? translateTextToEnglish(nAr) : '');
-            const iEn = (!isBadOrPhoneticEnglish(it.issuerEn) ? it.issuerEn : '') || (iAr ? translateTextToEnglish(iAr) : '');
-            return (nEn || '') + (iEn ? ` (${iEn})` : '');
+            const iEn = (!isBadOrPhoneticEnglish(it.issuerEn || it.orgEn) ? (it.issuerEn || it.orgEn) : '') || (iAr ? translateTextToEnglish(iAr) : '');
+            const yrEn = translateDateToEnglish(it.yearEn || it.yearAr || it.year || '');
+            const withIssuer = (nEn || '') + (iEn && !(nEn || '').includes(iEn) ? ` (${iEn})` : '');
+            return withIssuer + (yrEn && !withIssuer.includes(yrEn) ? ` · ${yrEn}` : '');
         }).filter(Boolean),
         skills: skillsEnList,
         languages: (langSec.items || []).map((it, idx) => ({
@@ -3625,11 +4008,14 @@ function buildBilingualResume(sourceInput, generationId, options = {}) {
                 it.degreeAr = arResume.education[idx].degree;
                 it.schoolAr = arResume.education[idx].institution;
                 it.detailsAr = arResume.education[idx].details;
+                it.yearAr = arResume.education[idx].year;
+                it.year = arResume.education[idx].year || enResume.education[idx]?.year || '';
             }
             if (enResume.education[idx]) {
                 it.degreeEn = enResume.education[idx].degree;
                 it.schoolEn = enResume.education[idx].institution;
                 it.detailsEn = enResume.education[idx].details;
+                it.yearEn = enResume.education[idx].year;
             }
         });
     }
@@ -3641,11 +4027,13 @@ function buildBilingualResume(sourceInput, generationId, options = {}) {
                 it.id = arResume.experience[idx].id;
                 it.roleAr = arResume.experience[idx].title;
                 it.orgAr = arResume.experience[idx].company;
+                it.datesAr = arResume.experience[idx].dates;
                 it.descAr = arResume.experience[idx].bullets.map((b) => '• ' + b).join('\n');
             }
             if (enResume.experience[idx]) {
                 it.roleEn = enResume.experience[idx].title;
                 it.orgEn = enResume.experience[idx].company;
+                it.datesEn = enResume.experience[idx].dates;
                 it.descEn = enResume.experience[idx].bullets.map((b) => '• ' + b).join('\n');
             }
         });
@@ -3654,6 +4042,10 @@ function buildBilingualResume(sourceInput, generationId, options = {}) {
     const trainSec = (canonical.sections || []).find(s => s.type === 'training' || s.type === 'courses' || s.type === 'certifications');
     if (trainSec && trainSec.items) {
         trainSec.items.forEach((it, idx) => {
+            it.yearAr = normalizeDateForAr(it.yearAr || it.year || '');
+            it.yearEn = translateDateToEnglish(it.yearEn || it.yearAr || it.year || '');
+            if (it.yearAr)
+                it.year = it.yearAr;
             if (arResume.courses[idx])
                 it.nameAr = arResume.courses[idx];
             if (enResume.courses[idx])
@@ -3782,6 +4174,11 @@ if (_globalTarget) {
     _globalTarget.cleanGeneratedText = cleanGeneratedText;
     _globalTarget.detectDocumentLanguages = detectDocumentLanguages;
     _globalTarget.splitBilingualText = splitBilingualText;
+    _globalTarget.toWesternDigits = toWesternDigits;
+    _globalTarget.isOrphanCalendarMarker = isOrphanCalendarMarker;
+    _globalTarget.normalizeDateForAr = normalizeDateForAr;
+    _globalTarget.translateDateToEnglish = translateDateToEnglish;
+    _globalTarget.extractDateSpanFromLine = extractDateSpanFromLine;
     _globalTarget.translateWithGTX = translateWithGTX;
     _globalTarget.ensureBilingualResumeAsync = ensureBilingualResumeAsync;
     _globalTarget.smartAIEngine = {

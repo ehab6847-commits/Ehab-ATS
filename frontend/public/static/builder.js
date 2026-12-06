@@ -621,11 +621,24 @@ function renderBuilderForm() {
   `;
 }
 
+function bSyncLanguageData() {
+  if (!B || !B.data) return;
+  try {
+    if (typeof buildArabicResume === 'function') {
+      B.data.ar = buildArabicResume(B.data);
+    }
+    if (typeof translateCanonicalResumeToEnglish === 'function') {
+      B.data.en = translateCanonicalResumeToEnglish(B.data);
+    }
+  } catch (e) {}
+}
+
 function bPersonal(k, v) {
   if (!B.data.personal) B.data.personal = {};
   B.data.personal[k] = v;
   if (k === 'nameAr' || k === 'nameEn') { B.data.personal.fullName = B.data.personal.nameAr; B.data.personal.fullNameEn = B.data.personal.nameEn; }
   if (k === 'titleAr' || k === 'titleEn') { B.data.personal.jobTitle = B.data.personal.titleAr; B.data.personal.jobTitleEn = B.data.personal.titleEn; }
+  bSyncLanguageData();
   bTouched();
   bPreviewDebounced();
 }
@@ -706,13 +719,13 @@ function bItemCard(sec, i, it, j) {
   } else if (kind === 'timeline') {
     fields = F('roleAr', 'المسمى (عربي)', it.roleAr) + F('roleEn', 'Role (En)', it.roleEn, 'ltr')
       + F('orgAr', 'الجهة/الشركة (عربي)', it.orgAr || it.companyAr) + F('orgEn', 'Organization (En)', it.orgEn || it.companyEn, 'ltr')
-      + F('start', 'من', it.start, 'ltr') + F('end', 'إلى', it.end, 'ltr')
-      + `<div class="col-span-2"><label class="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" ${it.current ? 'checked' : ''} onchange="bItemField(${i},${j},'current',this.checked)"> شغال فيها حالياً</label></div>`
+      + F('start', 'تاريخ البدء / من (مثال: 1444هـ أو 2022م)', it.start, 'auto') + F('end', 'إلى (أو حتى الآن)', it.end, 'auto')
+      + `<div class="col-span-2"><label class="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" ${it.current ? 'checked' : ''} onchange="bItemField(${i},${j},'current',this.checked)"> على رأس العمل حالياً (حتى الآن)</label></div>`
       + T('descAr', 'الوصف والإنجازات (عربي)', it.descAr, 3) + T('descEn', 'Description & KPIs (En)', it.descEn, 3);
   } else if (kind === 'education') {
     fields = F('degreeAr', 'الدرجة العلمية (عربي)', it.degreeAr) + F('degreeEn', 'Degree (En)', it.degreeEn, 'ltr')
       + F('schoolAr', 'الجامعة/المؤسسة (عربي)', it.schoolAr) + F('schoolEn', 'School (En)', it.schoolEn, 'ltr')
-      + F('year', 'سنة التخرج', it.year, 'ltr') + F('gpa', 'المعدل GPA', it.gpa, 'ltr');
+      + F('year', 'سنة / تاريخ التخرج (مثال: 1445هـ أو 2023م)', it.year, 'auto') + F('gpa', 'المعدل GPA', it.gpa, 'auto');
   } else if (kind === 'skills') {
     fields = F('nameAr', 'المهارة (عربي)', it.nameAr) + F('nameEn', 'Skill (En)', it.nameEn, 'ltr')
       + `<div class="col-span-2"><label class="fld">المستوى: <span id="lv-${i}-${j}">${it.level || 4}</span>/5</label><input type="range" min="1" max="5" value="${it.level || 4}" class="w-full" oninput="document.getElementById('lv-${i}-${j}').textContent=this.value; bItemField(${i},${j},'level',+this.value)"></div>`;
@@ -723,7 +736,7 @@ function bItemCard(sec, i, it, j) {
   } else if (kind === 'certs') {
     fields = F('nameAr', 'اسم الشهادة / الدورة (عربي)', it.nameAr) + F('nameEn', 'Certificate / Course (En)', it.nameEn, 'ltr')
       + F('orgAr', 'الجهة المانحة (عربي)', it.orgAr || it.issuerAr) + F('orgEn', 'Issuer (En)', it.orgEn || it.issuerEn, 'ltr')
-      + F('year', 'السنة', it.year, 'ltr');
+      + F('year', 'السنة / التاريخ', it.year, 'auto');
   } else if (kind === 'references') {
     fields = F('nameAr', 'الاسم', it.nameAr) + F('nameEn', 'Name (En)', it.nameEn, 'ltr')
       + F('titleAr', 'الصفة/الجهة', it.titleAr) + F('phone', 'التواصل', it.phone, 'ltr');
@@ -743,8 +756,23 @@ function bItemCard(sec, i, it, j) {
   </div>`;
 }
 
-function bSecField(i, k, v) { B.data.sections[i][k] = v; bTouched(); bPreviewDebounced(); }
-function bItemField(i, j, k, v) { B.data.sections[i].items[j][k] = v; bTouched(); bPreviewDebounced(); }
+function bSecField(i, k, v) { B.data.sections[i][k] = v; bSyncLanguageData(); bTouched(); bPreviewDebounced(); }
+function bItemField(i, j, k, v) {
+  const it = B.data.sections[i].items[j];
+  it[k] = v;
+  if (k === 'year') {
+    it.yearAr = '';
+    it.yearEn = '';
+  } else if (k === 'start' || k === 'end' || k === 'current') {
+    if (k === 'start') { it.startEn = ''; it.durationAr = ''; it.durationEn = ''; }
+    if (k === 'end') { it.endEn = ''; }
+    it.datesAr = '';
+    it.datesEn = '';
+  }
+  bSyncLanguageData();
+  bTouched();
+  bPreviewDebounced();
+}
 
 function bOpenAddSectionModal() {
   const opts = Object.entries(SECTION_TYPES).map(([k, v]) => `
@@ -784,28 +812,28 @@ function bAddSectionWithType(type) {
   toast('تم إضافة قسم ' + def.ar + ' ✅');
 }
 
-function bDelSection(i) { confirmDialog('حذف القسم ده بكل عناصره؟', () => { B.data.sections.splice(i, 1); bTouched(); renderBuilderForm(); bPreview(); }); }
+function bDelSection(i) { confirmDialog('حذف القسم ده بكل عناصره؟', () => { B.data.sections.splice(i, 1); bSyncLanguageData(); bTouched(); renderBuilderForm(); bPreview(); }); }
 function bDupSection(i) {
   const copy = JSON.parse(JSON.stringify(B.data.sections[i]));
   copy.id = bid();
   B.data.sections.splice(i + 1, 0, copy);
-  bTouched(); renderBuilderForm(); bPreview();
+  bSyncLanguageData(); bTouched(); renderBuilderForm(); bPreview();
 }
 function bToggleVisible(i) { B.data.sections[i].visible = B.data.sections[i].visible === false; bTouched(); renderBuilderForm(); bPreview(); }
 function bMoveSection(i, d) {
   const j = i + d;
   if (j < 0 || j >= B.data.sections.length) return;
   const t = B.data.sections[i]; B.data.sections[i] = B.data.sections[j]; B.data.sections[j] = t;
-  bTouched(); renderBuilderForm(); bPreview();
+  bSyncLanguageData(); bTouched(); renderBuilderForm(); bPreview();
 }
-function bAddItem(i) { if (!B.data.sections[i].items) B.data.sections[i].items = []; B.data.sections[i].items.push({}); bTouched(); renderBuilderForm(); document.querySelector(`.section-card[data-idx="${i}"]`)?.classList.remove('collapsed'); }
-function bDelItem(i, j) { B.data.sections[i].items.splice(j, 1); bTouched(); renderBuilderForm(); document.querySelector(`.section-card[data-idx="${i}"]`)?.classList.remove('collapsed'); bPreview(); }
-function bDupItem(i, j) { B.data.sections[i].items.splice(j + 1, 0, JSON.parse(JSON.stringify(B.data.sections[i].items[j]))); bTouched(); renderBuilderForm(); document.querySelector(`.section-card[data-idx="${i}"]`)?.classList.remove('collapsed'); bPreview(); }
+function bAddItem(i) { if (!B.data.sections[i].items) B.data.sections[i].items = []; B.data.sections[i].items.push({}); bSyncLanguageData(); bTouched(); renderBuilderForm(); document.querySelector(`.section-card[data-idx="${i}"]`)?.classList.remove('collapsed'); }
+function bDelItem(i, j) { B.data.sections[i].items.splice(j, 1); bSyncLanguageData(); bTouched(); renderBuilderForm(); document.querySelector(`.section-card[data-idx="${i}"]`)?.classList.remove('collapsed'); bPreview(); }
+function bDupItem(i, j) { B.data.sections[i].items.splice(j + 1, 0, JSON.parse(JSON.stringify(B.data.sections[i].items[j]))); bSyncLanguageData(); bTouched(); renderBuilderForm(); document.querySelector(`.section-card[data-idx="${i}"]`)?.classList.remove('collapsed'); bPreview(); }
 function bMoveItem(i, j, d) {
   const arr = B.data.sections[i].items, k = j + d;
   if (k < 0 || k >= arr.length) return;
   const t = arr[j]; arr[j] = arr[k]; arr[k] = t;
-  bTouched(); renderBuilderForm(); document.querySelector(`.section-card[data-idx="${i}"]`)?.classList.remove('collapsed'); bPreview();
+  bSyncLanguageData(); bTouched(); renderBuilderForm(); document.querySelector(`.section-card[data-idx="${i}"]`)?.classList.remove('collapsed'); bPreview();
 }
 
 /* ---------- Section AI Assistant Modal ---------- */

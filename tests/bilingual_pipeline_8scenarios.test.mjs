@@ -767,3 +767,135 @@ test('7. Naif Hamdan Al-Balawi Full Arabic CV -> Zero Section Mixing & 100% Accu
     assert.equal(hasArabicLetters(text), false, `Arabic leaked into Naif English field: "${text}"`);
   }
 });
+
+test('10. Hijri & Gregorian Dates (ريم سليم العطوي + Labeled/Standalone/Inline Dates) — Zero Orphan هـ/م', () => {
+  const reemFixture = `
+ريم سليم العطوي
+تبوك، المملكة العربية السعودية
+رقم الجوال: 0507462389
+البريد الإلكتروني: aalkrym660@gmail.com
+
+الهدف المهني
+أسعى إلى الحصول على فرصة عمل أتمكن من خلالها من توظيف مهاراتي وقدراتي في بيئة عمل احترافية، والمساهمة في تحقيق أهداف جهة العمل من خلال الالتزام والمسؤولية وحسن التعامل مع الآخرين، مع الحرص على تطوير مهاراتي واكتساب المزيد من الخبرات العملية.
+
+التعليم
+شهادة الثانوية العامة
+المسار العام
+١٤٤٤هـ
+
+الخبرات العملية
+العمل في مجال العطور - 2021م - 2022م
+• استقبال العملاء والتعرف على احتياجاتهم، والتسويق للمنتجات وإتمام عمليات البيع.
+العمل في مجال العبايات
+تاريخ المباشرة: 1444هـ - حتى الآن
+• خدمة العملاء وترتيب وتنسيق المنتجات والمساهمة في عمليات المبيعات.
+العمل في حضانة الأطفال (2020 م)
+• رعاية الأطفال وتنظيم الأنشطة الترفيهية والمساهمة في توفير بيئة آمنة ومناسبة لهم.
+
+الدورات التدريبية
+• دورة أساسيات الحاسب الآلي - 1445هـ
+• دورة خدمة العملاء 2023م
+
+المهارات
+• التواصل الفعال.
+• العمل ضمن فريق.
+
+اللغات
+• العربية: اللغة الأم.
+• الإنجليزية: جيد.
+`.trim();
+
+  const res = generateForFixture(reemFixture, {
+    sourceLanguage: 'ar',
+    targetLanguage: 'bilingual',
+    templateId: 'ats1'
+  });
+
+  // Education: 1 item (not 2!), full Hijri year preserved, no orphan "هـ"
+  assert.equal(res.ar.education.length, 1, 'Education must not split Hijri date or track into extra items');
+  assert.equal(res.ar.education[0].degree, 'شهادة الثانوية العامة');
+  assert.equal(res.ar.education[0].institution, 'المسار العام');
+  assert.equal(res.ar.education[0].year, '1444هـ');
+  assert.equal(res.en.education[0].degree, 'High School Diploma');
+  assert.equal(res.en.education[0].institution, 'General Track');
+  assert.equal(res.en.education[0].year, '1444 AH');
+
+  // Experience: 3 distinct roles, all dates preserved in Ar and purely translated in En
+  assert.equal(res.ar.experience.length, 3);
+  assert.equal(res.ar.experience[0].title, 'العمل في مجال العطور');
+  assert.equal(res.ar.experience[0].dates, '2021م – 2022م');
+  assert.equal(res.en.experience[0].dates, '2021 – 2022');
+
+  assert.equal(res.ar.experience[1].title, 'العمل في مجال العبايات');
+  assert.equal(res.ar.experience[1].dates, '1444هـ – حتى الآن');
+  assert.equal(res.en.experience[1].dates, '1444 AH – Present');
+
+  assert.equal(res.ar.experience[2].title, 'العمل في حضانة الأطفال');
+  assert.equal(res.ar.experience[2].dates, '2020م');
+  assert.equal(res.en.experience[2].dates, '2020');
+
+  // Strict purity: zero Arabic characters in any English field
+  for (const text of flattenText(res.en)) {
+    assert.equal(hasArabicLetters(text), false, `Arabic leaked into English field: "${text}"`);
+  }
+});
+
+test('11. All 33 Templates — Adjacent Inline Date Rendering & Zero Opposite-Margin Separation', () => {
+  const datedFixture = `
+أحمد محمد الحربي
+الرياض، المملكة العربية السعودية
+0551234567
+ahmed@example.com
+
+الهدف المهني
+أسعى للحصول على فرصة وظيفية في مجال خدمة العملاء والمبيعات لتوظيف مهاراتي وخبراتي والمساهمة في تحقيق أهداف المنشأة.
+
+المؤهلات التعليمية
+بكالوريوس إدارة أعمال - جامعة الملك سعود
+تاريخ التخرج: 1443هـ
+
+الخبرات العملية
+موظف خدمة عملاء - شركة الاتصالات
+من 2021م إلى حتى الآن
+• استقبال العملاء والرد على استفساراتهم وتقديم المعلومات بدقة واحترافية.
+
+الدورات التدريبية
+• دورة مهارات الاتصال الإداري - 2022م
+
+المهارات
+• التواصل الفعال.
+• العمل ضمن فريق.
+
+اللغات
+• العربية: اللغة الأم.
+• الإنجليزية: جيد جداً.
+`.trim();
+
+  const built = generateForFixture(datedFixture, {
+    sourceLanguage: 'ar',
+    targetLanguage: 'bilingual'
+  });
+
+  const allTemplateIds = Object.keys(globalThis.TEMPLATE_DEFS || {});
+  assert.ok(allTemplateIds.length >= 30, 'Expected at least 30 registered templates');
+
+  for (const tplId of allTemplateIds) {
+    const isBiTpl = tplId === 'ats_merged_bilingual' || tplId === 'bilingual_2col';
+
+    // 1. Arabic or Bilingual rendering
+    const htmlAr = renderTemplate(tplId, built, {}, isBiTpl ? 'bilingual' : 'ar');
+    assert.ok(htmlAr.includes('1443هـ'), `Template "${tplId}" (ar/bi) missing graduation Hijri year 1443هـ`);
+    assert.ok(htmlAr.includes('2021م – حتى الآن'), `Template "${tplId}" (ar/bi) missing experience date 2021م – حتى الآن`);
+    assert.ok(!/>\s*(?:هـ|ه|م)\s*</.test(htmlAr), `Template "${tplId}" (ar/bi) rendered an orphan calendar symbol!`);
+    assert.ok(!/class="cv-item-head"[^>]*justify-content:\s*space-between/i.test(htmlAr), `Template "${tplId}" pushed .cv-item-head date to opposite side!`);
+
+    // 2. Pure English rendering (for single-language templates) or Bilingual English column check
+    const htmlEn = renderTemplate(tplId, built, {}, isBiTpl ? 'bilingual' : 'en');
+    assert.ok(htmlEn.includes('1443 AH'), `Template "${tplId}" (en/bi) missing English graduation year 1443 AH`);
+    assert.ok(htmlEn.includes('2021 – Present'), `Template "${tplId}" (en/bi) missing English experience date 2021 – Present`);
+    if (!isBiTpl) {
+      const textOnlyEn = htmlEn.replace(/<[^>]+>/g, ' ');
+      assert.equal(/[\u0600-\u06FF]/.test(textOnlyEn), false, `Template "${tplId}" (en) leaked Arabic characters into English HTML`);
+    }
+  }
+});

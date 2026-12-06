@@ -142,18 +142,89 @@ function secTitleText(sec, lang) {
   return String(t).replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1').replace(/[#\*\_#~`─━]/g, '').trim();
 }
 
-function dateRange(item, lang) {
-  const cur = lang === 'en' ? 'Present' : 'حتى الآن';
-  let end = item.current ? cur : (item.end || '');
-  if (lang === 'en' && (end === 'حتى الآن' || end.includes('الآن') || end.includes('الحالي'))) end = 'Present';
-  else if (lang === 'en' && /[\u0600-\u06FF]/.test(end) && typeof translateTextToEnglish === 'function') end = translateTextToEnglish(end);
-  let start = item.start || '';
-  if (lang === 'en') {
-    if (item.durationEn) start = item.durationEn;
-    else if (/[\u0600-\u06FF]/.test(start) && typeof translateTextToEnglish === 'function') start = translateTextToEnglish(start);
+function _tplWestDigits(s) {
+  if (typeof toWesternDigits === 'function') return toWesternDigits(s);
+  return String(s || '')
+    .replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06F0));
+}
+
+function _tplIsOrphanCal(s) {
+  if (typeof isOrphanCalendarMarker === 'function') return isOrphanCalendarMarker(s);
+  const c = _tplWestDigits(s).replace(/[\s\.\-_=–—─━*#~`•▪🔹■()\[\]{}:،,\/\\|ـ]+/g, ' ').trim();
+  if (!c) return true;
+  if (/\d/.test(c)) return false;
+  return /^(?:ه|م|هجري|هجرية|ميلادي|ميلادية|AH|AD|H)$/i.test(c);
+}
+
+function _tplNormArDate(s) {
+  const raw = String(s || '').trim();
+  if (!raw || _tplIsOrphanCal(raw)) return '';
+  if (typeof normalizeDateForAr === 'function') return normalizeDateForAr(raw);
+  return _tplWestDigits(raw)
+    .replace(/(\d)\s*(?:هـ+|ه(?=\s|$|[\)\]\-–—،,.\/|])|AH\b|H\b)/gi, '$1هـ')
+    .replace(/(\d)\s*(?:م(?=\s|$|[\)\]\-–—،,.\/|])|AD\b)/gi, '$1م')
+    .trim();
+}
+
+function _tplNormEnDate(s) {
+  const raw = String(s || '').trim();
+  if (!raw || _tplIsOrphanCal(raw)) return '';
+  if (typeof translateDateToEnglish === 'function') return translateDateToEnglish(raw);
+  let out = _tplWestDigits(raw)
+    .replace(/(?:حتى\s*الآن|إلى\s*الآن|الحالي|مستمر)/gi, 'Present')
+    .replace(/(\d)\s*(?:هـ+|ه(?=\s|$|[\)\]\-–—،,.\/|])|AH\b|H\b)/gi, '$1 AH')
+    .replace(/(\d)\s*(?:م(?=\s|$|[\)\]\-–—،,.\/|])|AD\b)/gi, '$1');
+  if (/[\u0600-\u06FF]/.test(out) && typeof translateTextToEnglish === 'function') {
+    out = translateTextToEnglish(out);
   }
-  if (!start && !end) return '';
-  return `<span class="cv-item-date">${tplEsc(start)}${start && end ? ' — ' : ''}${tplEsc(end)}</span>`;
+  return out.replace(/[\u0600-\u06FFـ]+/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function formatItemYear(item, lang) {
+  if (!item) return '';
+  const arYr = _tplNormArDate(item.yearAr || item.year || '');
+  const enYr = _tplNormEnDate(item.yearEn || item.yearAr || item.year || '');
+  if (lang === 'en') return enYr;
+  if (lang === 'bilingual') {
+    if (arYr && enYr && arYr !== enYr) return `${arYr} | ${enYr}`;
+    return arYr || enYr;
+  }
+  return arYr || _tplNormArDate(item.yearEn || '');
+}
+
+function dateRangeText(item, lang) {
+  if (!item) return '';
+  const hasExplicitStartEnd = Boolean(item.start || item.end || item.current || item.durationAr || item.durationEn);
+
+  let arText = '';
+  let enText = '';
+
+  if (hasExplicitStartEnd) {
+    const startAr = item.durationAr ? _tplWestDigits(item.durationAr) : _tplNormArDate(item.start || '');
+    const endAr = item.current ? 'حتى الآن' : _tplNormArDate(item.end || '');
+    arText = [startAr, endAr].filter(Boolean).join(' – ');
+
+    const startEn = item.durationEn ? _tplWestDigits(item.durationEn) : _tplNormEnDate(item.startEn || item.start || '');
+    const endEn = item.current ? 'Present' : _tplNormEnDate(item.endEn || item.end || '');
+    enText = [startEn, endEn].filter(Boolean).join(' – ');
+  } else {
+    arText = _tplNormArDate(item.datesAr || item.dates || '');
+    enText = _tplNormEnDate(item.datesEn || item.dates || item.datesAr || '');
+  }
+
+  if (lang === 'en') return enText;
+  if (lang === 'bilingual') {
+    if (arText && enText && arText !== enText) return `${arText} | ${enText}`;
+    return arText || enText;
+  }
+  return arText;
+}
+
+function dateRange(item, lang) {
+  const txt = dateRangeText(item, lang);
+  if (!txt) return '';
+  return `<span class="cv-item-date" style="unicode-bidi:isolate;"><bdi>${tplEsc(txt)}</bdi></span>`;
 }
 
 function renderBulletList(desc) {
@@ -169,10 +240,10 @@ function renderBulletList(desc) {
       .replace(/\*(.*?)\*/g, '$1')
       .replace(/__(.*?)__/g, '$1')
       .replace(/\[\s*[\sxX✓✔]?\s*\]/g, '')
-      .replace(/^[•\-\*▪▫■□●◆◇►✔✓\d+\.]+\s*/, '')
+      .replace(/^(?:[•\-\*▪▫■□●◆◇►✔✓]+\s*|[\d\u0660-\u0669]{1,2}[\.\)\-]\s+)/, '')
       .replace(/^[\s\.\-_=–—─━*#~`•▪▫■□●◆◇►✔✓/\\|]+$/, '')
       .trim();
-    if (!cleanL || /^[\s\.\-_=–—─━*#~`•▪▫■□●◆◇►✔✓/\\|]+$/.test(cleanL)) return '';
+    if (!cleanL || /^[\s\.\-_=–—─━*#~`•▪▫■□●◆◇►✔✓/\\|]+$/.test(cleanL) || _tplIsOrphanCal(cleanL)) return '';
     return `<div class="cv-bullet-item cv-exp-bullet" style="display:flex;align-items:flex-start;gap:8px;line-height:1.5;margin:2px 0;padding:0;"><span class="cv-bullet-dot" style="display:inline-block;width:5.5px;height:5.5px;min-width:5.5px;min-height:5.5px;border-radius:50%!important;background-color:#000000!important;flex-shrink:0;margin-top:8px;"></span><span style="font-weight:400;color:#1e293b;line-height:1.5;">${tplEsc(cleanL)}</span></div>`;
   }).filter(Boolean).join('');
 }
@@ -200,10 +271,16 @@ function renderSectionBody(sec, lang, tpl, cust = {}) {
   }
 
   if (kind === 'education') {
-    return items.map(it => {
+    return items.filter(it => {
       const deg = v(it, 'degreeAr', 'degreeEn');
       const sch = v(it, 'schoolAr', 'schoolEn');
-      const yr = it.year ? tplEsc(String(it.year)) : '';
+      const yr = formatItemYear(it, lang);
+      return Boolean((deg && !_tplIsOrphanCal(deg)) || (sch && !_tplIsOrphanCal(sch)) || yr);
+    }).map(it => {
+      const deg = v(it, 'degreeAr', 'degreeEn');
+      const sch = v(it, 'schoolAr', 'schoolEn');
+      const det = v(it, 'detailsAr', 'detailsEn');
+      const yr = formatItemYear(it, lang);
       let rawGpa = '';
       if (lang === 'en') {
         rawGpa = it.gpaEn || (it.gpa && !/[\u0600-\u06FF]/.test(it.gpa) ? it.gpa : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(it.gpaAr || it.gpa || '') : (it.gpaEn || it.gpa || '')));
@@ -215,32 +292,41 @@ function renderSectionBody(sec, lang, tpl, cust = {}) {
         rawGpa = it.gpaAr || it.gpa || '';
       }
       const gpa = rawGpa ? tplEsc(String(rawGpa)) : '';
+      const extraDet = (det && det !== sch && det !== deg && (!rawGpa || !det.includes(rawGpa))) ? tplEsc(det) : '';
+      const subParts = [sch ? tplEsc(sch) : '', extraDet, gpa].filter(Boolean);
       const hasHead = deg || yr;
       return `
       <div class="cv-item cv-edu-item" style="margin-bottom:10px;">
         ${hasHead ? `
-          <div class="cv-item-head" style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="cv-item-role cv-degree-title" style="font-weight:700;font-size:1.02em;color:#0f172a;">${tplEsc(deg)}</span>
-            ${yr ? `<span class="cv-item-date" style="font-weight:600;font-size:0.85em;color:#64748b;">${yr}</span>` : ''}
+          <div class="cv-item-head" style="display:flex;justify-content:flex-start;align-items:baseline;gap:6px;flex-wrap:wrap;">
+            ${deg ? `<span class="cv-item-role cv-degree-title" style="font-weight:700;font-size:1.02em;color:#0f172a;">${tplEsc(deg)}</span>` : ''}
+            ${yr ? `<span class="cv-item-date" style="font-weight:700;font-size:0.88em;color:#475569;unicode-bidi:isolate;">${deg ? '(' : ''}<bdi>${tplEsc(yr)}</bdi>${deg ? ')' : ''}</span>` : ''}
           </div>` : ''}
-        ${sch ? `<div class="cv-item-org cv-school-name" style="font-weight:500;font-size:0.95em;color:#334155;margin-top:2px;">${tplEsc(sch)}${gpa ? ' · ' + gpa : ''}</div>` : (gpa ? `<div class="cv-sub" style="font-weight:400;">${gpa}</div>` : '')}
+        ${subParts.length > 0 ? `<div class="cv-item-org cv-school-name" style="font-weight:500;font-size:0.95em;color:#334155;margin-top:2px;">${subParts.join(' · ')}</div>` : ''}
       </div>`;
     }).join('');
   }
 
   if (kind === 'timeline') {
-    return items.map(it => {
+    return items.filter(it => {
       const role = v(it, 'roleAr', 'roleEn');
       const org = v(it, 'orgAr', 'orgEn');
-      const dRange = dateRange(it, lang);
+      const dTxt = dateRangeText(it, lang);
       const desc = v(it, 'descAr', 'descEn');
+      return Boolean((role && !_tplIsOrphanCal(role)) || org || dTxt || desc);
+    }).map(it => {
+      const role = v(it, 'roleAr', 'roleEn');
+      const org = v(it, 'orgAr', 'orgEn');
+      const dTxt = dateRangeText(it, lang);
+      const desc = v(it, 'descAr', 'descEn');
+      const dateInlineHtml = dTxt ? `<span class="cv-item-date" style="font-weight:700;font-size:0.88em;color:#475569;unicode-bidi:isolate;">(<bdi>${tplEsc(dTxt)}</bdi>)</span>` : '';
       return `
       <div class="cv-item cv-exp-item" style="margin-bottom:12px;">
-        <div class="cv-item-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+        <div class="cv-item-head" style="display:flex;justify-content:flex-start;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
           <span class="cv-item-role" style="font-weight:700;font-size:1.02em;color:#0f172a;">${tplEsc(role)}</span>
-          ${dRange}
+          ${org ? `<span class="cv-item-org" style="font-weight:600;font-size:0.94em;color:#475569;">— ${tplEsc(org)}</span>` : ''}
+          ${dateInlineHtml}
         </div>
-        ${org ? `<div class="cv-item-org" style="font-weight:600;font-size:0.93em;color:#475569;margin-bottom:4px;">${tplEsc(org)}</div>` : ''}
         ${desc ? `<div class="cv-item-desc" style="font-weight:400;margin-top:3px;">${renderBulletList(desc)}</div>` : ''}
       </div>`;
     }).join('');
@@ -362,12 +448,20 @@ function renderSectionBody(sec, lang, tpl, cust = {}) {
 
   // --- Courses / Certifications Section Layouts ---
   if (kind === 'certs') {
+    const fmtCourseLabel = (it) => {
+      const nm = v(it, 'nameAr', 'nameEn') || '';
+      const iss = v(it, 'issuerAr', 'issuerEn') || v(it, 'orgAr', 'orgEn') || '';
+      const yr = formatItemYear(it, lang);
+      const withIss = tplEsc(nm) + (iss && !nm.includes(iss) ? ' — ' + tplEsc(iss) : '');
+      return withIss + (yr && !nm.includes(yr) ? ` (<bdi>${tplEsc(yr)}</bdi>)` : '');
+    };
+
     if (courseLayout === 'chips') {
       return `
         <div class="cv-chips-wrap" style="display:flex;flex-wrap:wrap;gap:6px;">
           ${items.map(it => `
             <span class="cv-chip-pill" style="display:inline-flex;align-items:center;gap:5px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:20px;padding:4px 12px;font-size:0.88em;font-weight:600;color:#1e293b;">
-              <i class="fas fa-certificate text-[10px] text-sky-600"></i>${tplEsc(v(it, 'nameAr', 'nameEn'))}${(it.issuerAr || it.issuerEn) ? ' — ' + tplEsc(v(it, 'issuerAr', 'issuerEn')) : ''}
+              <i class="fas fa-certificate text-[10px] text-sky-600"></i><span>${fmtCourseLabel(it)}</span>
             </span>
           `).join('')}
         </div>
@@ -379,7 +473,7 @@ function renderSectionBody(sec, lang, tpl, cust = {}) {
         <div class="cv-columns-clean" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px 20px;">
           ${items.map(it => `
             <div class="cv-col-item" style="padding:4px 0;border-bottom:1px dashed #cbd5e1;font-weight:600;font-size:0.9em;color:#0f172a;display:flex;align-items:center;justify-content:space-between;">
-              <span>${tplEsc(v(it, 'nameAr', 'nameEn'))}${(it.issuerAr || it.issuerEn) ? ' — ' + tplEsc(v(it, 'issuerAr', 'issuerEn')) : ''}</span>
+              <span>${fmtCourseLabel(it)}</span>
               <span style="color:#0284c7;font-weight:bold;font-size:0.85em;">✓</span>
             </div>
           `).join('')}
@@ -390,23 +484,29 @@ function renderSectionBody(sec, lang, tpl, cust = {}) {
     if (courseLayout === 'org_badge') {
       return `
         <div class="cv-org-badge-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px 12px;">
-          ${items.map(it => `
+          ${items.map(it => {
+            const nm = v(it, 'nameAr', 'nameEn') || '';
+            const rawIss = v(it, 'issuerAr', 'issuerEn') || v(it, 'orgAr', 'orgEn') || '';
+            const iss = rawIss && !nm.includes(rawIss) ? rawIss : '';
+            const yr = formatItemYear(it, lang);
+            return `
             <div class="cv-org-badge-card" style="background:rgba(241,245,249,0.9);border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;">
-              <div style="font-weight:700;font-size:0.92em;color:#0f172a;">${tplEsc(v(it, 'nameAr', 'nameEn'))}</div>
-              ${(it.issuerAr || it.issuerEn || it.year) ? `<div style="font-size:0.82em;color:#64748b;margin-top:2px;">${tplEsc(v(it, 'issuerAr', 'issuerEn'))}${it.year ? ' (' + tplEsc(it.year) + ')' : ''}</div>` : ''}
+              <div style="font-weight:700;font-size:0.92em;color:#0f172a;">${tplEsc(nm)}${!iss && yr && !nm.includes(yr) ? ` (<bdi>${tplEsc(yr)}</bdi>)` : ''}</div>
+              ${iss ? `<div style="font-size:0.82em;color:#64748b;margin-top:2px;">${tplEsc(iss)}${yr && !nm.includes(yr) ? ` (<bdi>${tplEsc(yr)}</bdi>)` : ''}</div>` : ''}
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       `;
     }
 
-    if (courseLayout === 'bullets') {
+    if (courseLayout === 'bullets' || courseLayout === 'list_classic') {
       return `
         <div class="cv-bullet-list" style="display:flex;flex-direction:column;gap:5px;">
           ${items.map(it => `
             <div class="cv-bullet-item" style="display:flex;align-items:center;gap:8px;line-height:1.5;margin:2px 0;">
               <span class="cv-bullet-dot" style="display:inline-block;width:5.5px;height:5.5px;min-width:5.5px;min-height:5.5px;border-radius:50%!important;background-color:currentColor!important;flex-shrink:0;"></span>
-              <span style="font-weight:600;font-size:0.92em;color:inherit;">${tplEsc(v(it, 'nameAr', 'nameEn'))}${(it.issuerAr || it.issuerEn) ? ' — ' + tplEsc(v(it, 'issuerAr', 'issuerEn')) : ''}${it.year ? ' (' + tplEsc(it.year) + ')' : ''}</span>
+              <span style="font-weight:600;font-size:0.92em;color:inherit;">${fmtCourseLabel(it)}</span>
             </div>
           `).join('')}
         </div>
@@ -419,7 +519,7 @@ function renderSectionBody(sec, lang, tpl, cust = {}) {
           ${items.map(it => `
             <div class="cv-bullet-item" style="display:flex;align-items:center;gap:8px;line-height:1.5;margin:2px 0;">
               <span class="cv-bullet-dot" style="display:inline-block;width:5.5px;height:5.5px;min-width:5.5px;min-height:5.5px;border-radius:50%!important;background-color:currentColor!important;flex-shrink:0;"></span>
-              <span style="font-weight:600;font-size:0.92em;color:inherit;">${tplEsc(v(it, 'nameAr', 'nameEn'))}${(it.issuerAr || it.issuerEn) ? ' — ' + tplEsc(v(it, 'issuerAr', 'issuerEn')) : ''}</span>
+              <span style="font-weight:600;font-size:0.92em;color:inherit;">${fmtCourseLabel(it)}</span>
             </div>
           `).join('')}
         </div>
@@ -432,7 +532,7 @@ function renderSectionBody(sec, lang, tpl, cust = {}) {
         ${items.map(it => `
           <div class="cv-card-plus" style="display:flex;align-items:center;gap:8px;background:rgba(241,245,249,0.85);border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;font-size:0.9em;font-weight:600;color:#1e293b;">
             <span class="cv-plus-icon" style="color:#0284c7;font-weight:900;font-size:1.1em;line-height:1;">+</span>
-            <span>${tplEsc(v(it, 'nameAr', 'nameEn'))}${(it.issuerAr || it.issuerEn) ? ' — ' + tplEsc(v(it, 'issuerAr', 'issuerEn')) : ''}</span>
+            <span>${fmtCourseLabel(it)}</span>
           </div>
         `).join('')}
       </div>
@@ -736,21 +836,25 @@ function renderArabicColumn(arResume) {
   const p = arResume.personal || {};
   const eduHtml = (arResume.education || []).map(it => {
     const showDetails = it.details && it.details !== it.institution ? it.details : '';
+    const yr = _tplNormArDate(it.year || '');
     return `
       <div class="cv-ar-edu-item">
-        <div style="font-weight:700;">${tplEsc(it.degree || '')}</div>
+        <div style="font-weight:700;">${tplEsc(it.degree || '')}${yr ? ` (<bdi>${tplEsc(yr)}</bdi>)` : ''}</div>
         ${it.institution ? `<div style="font-weight:500;">${tplEsc(it.institution)}</div>` : ''}
         ${showDetails ? `<div style="font-weight:400;">${tplEsc(showDetails)}</div>` : ''}
       </div>
     `;
   }).join('');
 
-  const expHtml = (arResume.experience || []).map(it => `
+  const expHtml = (arResume.experience || []).map(it => {
+    const dts = _tplNormArDate(it.dates || '');
+    return `
     <div class="cv-ar-exp-item">
-      <div style="font-weight:700;">${tplEsc(it.title || '')}${it.company ? ' - ' + tplEsc(it.company) : ''}</div>
+      <div style="font-weight:700;">${tplEsc(it.title || '')}${it.company ? ' - ' + tplEsc(it.company) : ''}${dts ? ` (<bdi>${tplEsc(dts)}</bdi>)` : ''}</div>
       ${(it.bullets || []).map(b => `<div class="cv-bullet-item">• ${tplEsc(b)}</div>`).join('')}
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   const coursesHtml = (arResume.courses || []).map(c => `<div class="cv-ar-course-item">• ${tplEsc(c)}</div>`).join('');
   const skillsHtml = (arResume.skills || []).map((s, i) => `<div class="cv-ar-skill-item">${String(i + 1).padStart(2, '0')}. ${tplEsc(s)}</div>`).join('');
@@ -786,21 +890,25 @@ function renderEnglishColumn(enResume, sourceResume) {
   const p = enResume.personal || {};
   const eduHtml = (enResume.education || []).map(it => {
     const showDetails = it.details && it.details !== it.institution ? it.details : '';
+    const yr = _tplNormEnDate(it.year || '');
     return `
       <div class="cv-en-edu-item">
-        <div style="font-weight:700;">${tplEsc(it.degree || '')}</div>
+        <div style="font-weight:700;">${tplEsc(it.degree || '')}${yr ? ` (<bdi>${tplEsc(yr)}</bdi>)` : ''}</div>
         ${it.institution ? `<div style="font-weight:500;">${tplEsc(it.institution)}</div>` : ''}
         ${showDetails ? `<div style="font-weight:400;">${tplEsc(showDetails)}</div>` : ''}
       </div>
     `;
   }).join('');
 
-  const expHtml = (enResume.experience || []).map(it => `
+  const expHtml = (enResume.experience || []).map(it => {
+    const dts = _tplNormEnDate(it.dates || '');
+    return `
     <div class="cv-en-exp-item">
-      <div style="font-weight:700;">${tplEsc(it.title || '')}${it.company ? ' - ' + tplEsc(it.company) : ''}</div>
+      <div style="font-weight:700;">${tplEsc(it.title || '')}${it.company ? ' - ' + tplEsc(it.company) : ''}${dts ? ` (<bdi>${tplEsc(dts)}</bdi>)` : ''}</div>
       ${(it.bullets || []).map(b => `<div class="cv-bullet-item">• ${tplEsc(b)}</div>`).join('')}
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   const coursesHtml = (enResume.courses || []).map(c => `<div class="cv-en-course-item">• ${tplEsc(c)}</div>`).join('');
   const skillsHtml = (enResume.skills || []).map((s, i) => `<div class="cv-en-skill-item">${String(i + 1).padStart(2, '0')}. ${tplEsc(s)}</div>`).join('');
@@ -1022,10 +1130,10 @@ function renderTemplate(templateId, inputData, cust, language) {
         const txt = v(s, 'textAr', 'textEn') || (items[0] && v(items[0], 'textAr', 'textEn')) || '';
         bodyHtml = `<div style="text-align:justify;line-height:1.65;font-size:0.92em;font-weight:500;color:#000000;">${tplEsc(txt).replace(/\n/g, '<br>')}</div>`;
       } else if (isEdu) {
-        bodyHtml = items.map(it => {
+        bodyHtml = items.filter(it => Boolean(v(it, 'degreeAr', 'degreeEn') || v(it, 'schoolAr', 'schoolEn') || formatItemYear(it, lang))).map(it => {
           const deg = v(it, 'degreeAr', 'degreeEn') || '';
           const sch = v(it, 'schoolAr', 'schoolEn') || '';
-          const yr = it.year ? tplEsc(String(it.year)) : '';
+          const yr = formatItemYear(it, lang);
           let gpa = '';
           if (lang === 'en') {
             gpa = it.gpaEn || (it.gpa && !/[\u0600-\u06FF]/.test(it.gpa) ? it.gpa : (typeof translateTextToEnglish === 'function' ? translateTextToEnglish(it.gpaAr || it.gpa || '') : (it.gpaEn || it.gpa || '')));
@@ -1040,7 +1148,7 @@ function renderTemplate(templateId, inputData, cust, language) {
           return `
             <div style="display:flex;align-items:baseline;gap:8px;font-size:0.92em;line-height:1.55;margin-bottom:5px;color:#000000;">
               <span style="font-weight:900;font-size:1.15em;line-height:1;flex-shrink:0;">•</span>
-              <span><strong style="font-weight:700;">${tplEsc(deg)}</strong>${sch ? ' - ' + tplEsc(sch) : ''}${gpa ? ` (${gpaLabel}: ${tplEsc(gpa)})` : ''}${yr ? ' · ' + yr : ''}</span>
+              <span><strong style="font-weight:700;">${tplEsc(deg)}</strong>${sch ? ' - ' + tplEsc(sch) : ''}${gpa ? ` (${gpaLabel}: ${tplEsc(gpa)})` : ''}${yr ? ` (<bdi>${tplEsc(yr)}</bdi>)` : ''}</span>
             </div>
           `;
         }).join('');
@@ -1050,7 +1158,7 @@ function renderTemplate(templateId, inputData, cust, language) {
           const org = v(it, 'orgAr', 'orgEn') || '';
           const dRange = dateRange(it, lang);
           const desc = v(it, 'descAr', 'descEn');
-          const bulletLines = desc ? desc.split(/\r?\n/).map(l => l.replace(/^[•\-\*\d+\.]+\s*/, '').trim()).filter(Boolean) : [];
+          const bulletLines = desc ? desc.split(/\r?\n/).map(l => l.replace(/^(?:[•\-\*▪🔹■]+\s*|[\d\u0660-\u0669]{1,2}[\.\)\-]\s+)/, '').trim()).filter(l => Boolean(l) && !_tplIsOrphanCal(l)) : [];
           return `
             <div style="margin-bottom:10px;font-size:0.92em;color:#000000;">
               <div style="display:flex;align-items:baseline;gap:8px;line-height:1.55;">
@@ -1075,12 +1183,12 @@ function renderTemplate(templateId, inputData, cust, language) {
           <div style="display:flex;flex-direction:column;gap:5px;font-size:0.92em;color:#000000;">
             ${items.map(it => {
               const name = v(it, 'nameAr', 'nameEn') || '';
-              const issuer = v(it, 'issuerAr', 'issuerEn') || '';
-              const yr = it.year ? tplEsc(String(it.year)) : '';
+              const issuer = v(it, 'issuerAr', 'issuerEn') || v(it, 'orgAr', 'orgEn') || '';
+              const yr = formatItemYear(it, lang);
               return `
                 <div style="display:flex;align-items:baseline;gap:8px;line-height:1.55;">
                   <span style="font-weight:900;font-size:1.15em;line-height:1;flex-shrink:0;">•</span>
-                  <span><strong style="font-weight:700;">${tplEsc(name)}</strong>${issuer ? ' - ' + tplEsc(issuer) : ''}${yr ? ' (' + yr + ')' : ''}</span>
+                  <span><strong style="font-weight:700;">${tplEsc(name)}</strong>${issuer && !name.includes(issuer) ? ' - ' + tplEsc(issuer) : ''}${yr && !name.includes(yr) ? ` (<bdi>${tplEsc(yr)}</bdi>)` : ''}</span>
                 </div>
               `;
             }).join('')}
@@ -1149,7 +1257,7 @@ function renderTemplate(templateId, inputData, cust, language) {
     const p = data.personal || {};
     const eduSection = (data.sections || []).find(s => s.type === 'education');
     const firstEdu = eduSection?.items?.[0] || {};
-    const gradYear = firstEdu.year || '';
+    const gradYear = formatItemYear(firstEdu, lang);
     const degreeTitle = (lang === 'en' ? firstEdu.degreeEn : firstEdu.degreeAr) || '';
     const university = (lang === 'en' ? firstEdu.schoolEn : firstEdu.schoolAr) || '';
     const targetJob = (lang === 'en' ? p.titleEn : p.titleAr) || '';
@@ -1280,13 +1388,15 @@ function renderTemplate(templateId, inputData, cust, language) {
           degree: it.degreeAr || '',
           institution: it.schoolAr || '',
           details: it.detailsAr || it.gpaAr || it.gpa || '',
+          year: _tplNormArDate(it.yearAr || it.year || ''),
           gpa: it.gpaAr || it.gpa || ''
         }));
-        arContent = eduArList.filter(it => it.degree || it.institution || it.details).map(it => {
+        arContent = eduArList.filter(it => it.degree || it.institution || it.details || it.year).map(it => {
+          const yrAr = _tplNormArDate(it.year || '');
           const subLine = [it.institution, (it.details && it.details !== it.institution) ? it.details : (it.gpa ? `المعدل: ${it.gpa}` : '')].filter(Boolean).join(' · ');
           return `
           <div style="border:1px solid #e2e8f0;border-right:3.5px solid #475569;padding:2.5px 6px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
-            <div>${tplEsc(it.degree || '')}</div>
+            <div>${tplEsc(it.degree || '')}${yrAr ? ` <span style="color:#475569;font-weight:700;unicode-bidi:isolate;">(<bdi>${tplEsc(yrAr)}</bdi>)</span>` : ''}</div>
             ${subLine ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(subLine)}</div>` : ''}
           </div>
         `;
@@ -1319,16 +1429,18 @@ function renderTemplate(templateId, inputData, cust, language) {
         const expArList = Array.isArray(arObj.experience) ? arObj.experience : (s.items || []).map(it => ({
           title: it.roleAr || '',
           company: it.orgAr || '',
+          dates: dateRangeText(it, 'ar'),
           bullets: it.descAr ? String(it.descAr).split(/\r?\n/).filter(Boolean) : []
         }));
-        arContent = expArList.filter(it => it.title || (it.bullets && it.bullets.length > 0)).map(it => {
+        arContent = expArList.filter(it => it.title || it.dates || (it.bullets && it.bullets.length > 0)).map(it => {
           const role = it.title || '';
           const org = it.company || '';
+          const dts = _tplNormArDate(it.dates || '');
           const desc = (it.bullets || []).join('\n');
           return `
             <div style="margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);">
               <div style="font-weight:700;color:#0f172a;line-height:1.3;font-size:calc(var(--cv-fs, 10.5px) * 1.02);margin-bottom:1px;">
-                ${tplEsc(role)}${org ? ' - ' + tplEsc(org) : ''}
+                ${tplEsc(role)}${org ? ' - ' + tplEsc(org) : ''}${dts ? ` <span style="color:#475569;font-weight:700;unicode-bidi:isolate;">(<bdi>${tplEsc(dts)}</bdi>)</span>` : ''}
               </div>
               ${desc ? `<div style="padding-inline-start:2px;margin-top:1px;font-weight:400;color:#334155;font-size:calc(var(--cv-fs, 10.5px) * 0.95);line-height:var(--cv-lh, 1.28);">${renderBulletList(desc)}</div>` : ''}
             </div>
@@ -1346,13 +1458,15 @@ function renderTemplate(templateId, inputData, cust, language) {
           degree: it.degreeEn || '',
           institution: it.schoolEn || '',
           details: it.detailsEn || it.gpaEn || '',
+          year: _tplNormEnDate(it.yearEn || it.yearAr || it.year || ''),
           gpa: it.gpaEn || ''
         }));
-        enContent = eduEnList.filter(it => it.degree || it.institution || it.details).map(it => {
+        enContent = eduEnList.filter(it => it.degree || it.institution || it.details || it.year).map(it => {
+          const yrEn = _tplNormEnDate(it.year || '');
           const subLine = [it.institution, (it.details && it.details !== it.institution) ? it.details : (it.gpa ? `GPA: ${it.gpa}` : '')].filter(Boolean).join(' · ');
           return `
           <div style="border:1px solid #e2e8f0;border-left:3.5px solid #475569;padding:2.5px 6px;background:#f8fafc;margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);font-weight:700;color:#0f172a;border-radius:2px;box-sizing:border-box;">
-            <div>${tplEsc(it.degree || '')}</div>
+            <div>${tplEsc(it.degree || '')}${yrEn ? ` <span style="color:#475569;font-weight:700;unicode-bidi:isolate;">(<bdi>${tplEsc(yrEn)}</bdi>)</span>` : ''}</div>
             ${subLine ? `<div style="font-weight:500;color:#475569;font-size:calc(var(--cv-fs, 10.5px) * 0.9);margin-top:1px;">${tplEsc(subLine)}</div>` : ''}
           </div>
         `;
@@ -1385,16 +1499,18 @@ function renderTemplate(templateId, inputData, cust, language) {
         const expEnList = Array.isArray(enObj.experience) ? enObj.experience : (s.items || []).map(it => ({
           title: it.roleEn || '',
           company: it.orgEn || '',
+          dates: dateRangeText(it, 'en'),
           bullets: it.descEn ? String(it.descEn).split(/\r?\n/).filter(Boolean) : []
         }));
-        enContent = expEnList.filter(it => it.title || (it.bullets && it.bullets.length > 0)).map(it => {
+        enContent = expEnList.filter(it => it.title || it.dates || (it.bullets && it.bullets.length > 0)).map(it => {
           const role = it.title || '';
           const org = it.company || '';
+          const dts = _tplNormEnDate(it.dates || '');
           const desc = (it.bullets || []).join('\n');
           return `
             <div style="margin-bottom:var(--cv-item-gap, 2px);font-size:var(--cv-fs, 10.5px);">
               <div style="font-weight:700;color:#0f172a;line-height:1.3;font-size:calc(var(--cv-fs, 10.5px) * 1.02);margin-bottom:1px;">
-                ${tplEsc(role)}${org ? ' - ' + tplEsc(org) : ''}
+                ${tplEsc(role)}${org ? ' - ' + tplEsc(org) : ''}${dts ? ` <span style="color:#475569;font-weight:700;unicode-bidi:isolate;">(<bdi>${tplEsc(dts)}</bdi>)</span>` : ''}
               </div>
               ${desc ? `<div style="padding-inline-start:2px;margin-top:1px;font-weight:400;color:#334155;font-size:calc(var(--cv-fs, 10.5px) * 0.95);line-height:var(--cv-lh, 1.28);">${renderBulletList(desc)}</div>` : ''}
             </div>
@@ -1553,17 +1669,18 @@ function renderTemplate(templateId, inputData, cust, language) {
           ${items.map(it => {
             const role = v(it, 'roleAr', 'roleEn') || v(it, 'degreeAr', 'degreeEn') || v(it, 'nameAr', 'nameEn') || '';
             let org = v(it, 'orgAr', 'orgEn') || v(it, 'schoolAr', 'schoolEn') || v(it, 'detailsAr', 'detailsEn') || '';
-            const dRange = dateRange(it, lang) || (it.year ? String(it.year) : '');
+            const dTxt = dateRangeText(it, lang) || formatItemYear(it, lang);
             const desc = v(it, 'descAr', 'descEn');
             const eduGpa = s.type === 'education' ? v(it, 'gpaAr', 'gpaEn') : '';
+            if (!role && !org && !dTxt && !desc) return '';
             return `
-              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;">
-                <div style="width:78%;text-align:${dir === 'rtl' ? 'right' : 'left'};">
-                  <div style="font-weight:800;font-size:12.5px;color:var(--cv-color);">${tplEsc(role)}</div>
-                  ${(org || eduGpa) ? `<div style="font-weight:700;font-size:11.5px;color:#334155;margin-top:1px;">${tplEsc(org)}${eduGpa ? (org ? ' · ' : '') + tplEsc(eduGpa) : ''}</div>` : ''}
-                  ${desc ? `<div style="margin-top:3px;font-size:11px;color:#1e293b;">${renderBulletList(desc)}</div>` : ''}
+              <div style="margin-bottom:10px;text-align:${dir === 'rtl' ? 'right' : 'left'};">
+                <div style="display:flex;justify-content:flex-start;align-items:baseline;gap:6px;flex-wrap:wrap;">
+                  <span style="font-weight:800;font-size:12.5px;color:var(--cv-color);">${tplEsc(role)}</span>
+                  ${dTxt ? `<span class="cv-item-date" style="font-weight:700;font-size:11.5px;color:#475569;unicode-bidi:isolate;">(<bdi>${tplEsc(dTxt)}</bdi>)</span>` : ''}
                 </div>
-                ${dRange ? `<div style="width:20%;text-align:${dir === 'rtl' ? 'left' : 'right'};font-weight:800;font-size:11.5px;color:var(--cv-color);direction:ltr;flex-shrink:0;">${dRange}</div>` : ''}
+                ${(org || eduGpa) ? `<div style="font-weight:700;font-size:11.5px;color:#334155;margin-top:1px;">${tplEsc(org)}${eduGpa ? (org ? ' · ' : '') + tplEsc(eduGpa) : ''}</div>` : ''}
+                ${desc ? `<div style="margin-top:3px;font-size:11px;color:#1e293b;">${renderBulletList(desc)}</div>` : ''}
               </div>
             `;
           }).join('')}
@@ -1591,7 +1708,8 @@ function renderTemplate(templateId, inputData, cust, language) {
                     const name = v(it, 'nameAr', 'nameEn') || '';
                     const level = v(it, 'levelAr', 'levelEn') || '';
                     const issuer = v(it, 'issuerAr', 'issuerEn') || '';
-                    return `<div style="margin-bottom:4px;">${tplEsc(name)}${level ? ': ' + tplEsc(level) : ''}${issuer ? ' (' + tplEsc(issuer) + ')' : ''}</div>`;
+                    const yr = formatItemYear(it, lang);
+                    return `<div style="margin-bottom:4px;">${tplEsc(name)}${level ? ': ' + tplEsc(level) : ''}${issuer && !name.includes(issuer) ? ' (' + tplEsc(issuer) + ')' : ''}${yr && !name.includes(yr) ? ` (<bdi>${tplEsc(yr)}</bdi>)` : ''}</div>`;
                   }).join('')}
                 </div>
               `;
@@ -1774,18 +1892,16 @@ function renderTemplate(templateId, inputData, cust, language) {
         bodyHtml = items.map(it => {
           const role = v(it, 'roleAr', 'roleEn') || '';
           const org = v(it, 'orgAr', 'orgEn') || '';
-          const dRange = dateRange(it, lang);
+          const dTxt = dateRangeText(it, lang);
           const desc = v(it, 'descAr', 'descEn');
           return `
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:16px;direction:${dir};">
-              <div style="width:35%;text-align:${dir === 'rtl' ? 'right' : 'left'};flex-shrink:0;">
-                <div style="font-weight:900;font-size:13px;color:#000;">${tplEsc(role)}</div>
-                ${org ? `<div style="font-weight:700;font-size:11.5px;color:#1e293b;margin-top:1px;">${tplEsc(org)}</div>` : ''}
-                ${dRange ? `<div style="font-weight:700;font-size:11px;color:#334155;margin-top:2px;">${dRange}</div>` : ''}
+            <div style="margin-bottom:10px;direction:${dir};text-align:${dir === 'rtl' ? 'right' : 'left'};">
+              <div style="display:flex;justify-content:flex-start;align-items:baseline;gap:6px;flex-wrap:wrap;">
+                <span style="font-weight:900;font-size:13px;color:#000;">${tplEsc(role)}</span>
+                ${org ? `<span style="font-weight:700;font-size:11.5px;color:#1e293b;">— ${tplEsc(org)}</span>` : ''}
+                ${dTxt ? `<span class="cv-item-date" style="font-weight:700;font-size:11px;color:#334155;unicode-bidi:isolate;">(<bdi>${tplEsc(dTxt)}</bdi>)</span>` : ''}
               </div>
-              <div style="width:63%;font-size:11.5px;line-height:1.55;color:#111827;font-weight:600;text-align:${dir === 'rtl' ? 'right' : 'left'};">
-                ${desc ? renderBulletList(desc) : ''}
-              </div>
+              ${desc ? `<div style="margin-top:3px;font-size:11.5px;line-height:1.55;color:#111827;font-weight:600;">${renderBulletList(desc)}</div>` : ''}
             </div>
           `;
         }).join('');
@@ -1793,15 +1909,16 @@ function renderTemplate(templateId, inputData, cust, language) {
         bodyHtml = items.map(it => {
           const deg = v(it, 'degreeAr', 'degreeEn') || '';
           const sch = v(it, 'schoolAr', 'schoolEn') || v(it, 'detailsAr', 'detailsEn') || '';
-          const yr = it.year ? tplEsc(String(it.year)) : '';
+          const yr = formatItemYear(it, lang);
           const eduGpa = v(it, 'gpaAr', 'gpaEn');
+          if (!deg && !sch && !yr) return '';
           return `
-            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;direction:${dir};">
-              <div style="text-align:${dir === 'rtl' ? 'right' : 'left'};">
-                <div style="font-weight:900;font-size:13px;color:#000;">${tplEsc(deg)}</div>
-                ${(sch || eduGpa) ? `<div style="font-weight:700;font-size:11.5px;color:#1e293b;margin-top:1px;">${tplEsc(sch)}${eduGpa ? (sch ? ' · ' : '') + tplEsc(eduGpa) : ''}</div>` : ''}
+            <div style="margin-bottom:8px;direction:${dir};text-align:${dir === 'rtl' ? 'right' : 'left'};">
+              <div style="display:flex;justify-content:flex-start;align-items:baseline;gap:6px;flex-wrap:wrap;">
+                <span style="font-weight:900;font-size:13px;color:#000;">${tplEsc(deg)}</span>
+                ${yr ? `<span class="cv-item-date" style="font-size:11.5px;font-weight:700;color:#334155;unicode-bidi:isolate;">(<bdi>${tplEsc(yr)}</bdi>)</span>` : ''}
               </div>
-              ${yr ? `<div style="font-size:11px;font-weight:700;color:#334155;flex-shrink:0;">${yr}</div>` : ''}
+              ${(sch || eduGpa) ? `<div style="font-weight:700;font-size:11.5px;color:#1e293b;margin-top:1px;">${tplEsc(sch)}${eduGpa ? (sch ? ' · ' : '') + tplEsc(eduGpa) : ''}</div>` : ''}
             </div>
           `;
         }).join('');
@@ -1896,18 +2013,16 @@ function renderTemplate(templateId, inputData, cust, language) {
         contentHtml = items.map(it => {
           const role = v(it, 'roleAr', 'roleEn') || '';
           const org = v(it, 'orgAr', 'orgEn') || '';
-          const dRange = dateRange(it, lang);
+          const dTxt = dateRangeText(it, lang);
           const desc = v(it, 'descAr', 'descEn');
           return `
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:var(--cv-item-gap, 8px);gap:14px;padding:2px 4px;">
-              <div style="width:68%;font-size:var(--cv-fs, 12px);line-height:var(--cv-lh, 1.5);color:#1e293b;font-weight:500;">
-                ${desc ? renderBulletList(desc) : ''}
+            <div style="margin-bottom:var(--cv-item-gap, 8px);padding:2px 4px;text-align:${dir === 'rtl' ? 'right' : 'left'};">
+              <div style="display:flex;justify-content:flex-start;align-items:baseline;gap:6px;flex-wrap:wrap;">
+                <span style="font-weight:800;font-size:calc(var(--cv-fs, 12px) * 1.05);color:#1e293b;">${tplEsc(role)}</span>
+                ${org ? `<span style="font-weight:700;font-size:calc(var(--cv-fs, 12px) * 0.95);color:#475569;">— ${tplEsc(org)}</span>` : ''}
+                ${dTxt ? `<span class="cv-item-date" style="font-weight:700;font-size:calc(var(--cv-fs, 12px) * 0.9);color:#64748b;unicode-bidi:isolate;">(<bdi>${tplEsc(dTxt)}</bdi>)</span>` : ''}
               </div>
-              <div style="width:30%;text-align:${dir === 'rtl' ? 'right' : 'left'};">
-                <div style="font-weight:800;font-size:calc(var(--cv-fs, 12px) * 1.05);color:#1e293b;">${tplEsc(role)}</div>
-                ${org ? `<div style="font-weight:700;font-size:calc(var(--cv-fs, 12px) * 0.95);color:#475569;margin-top:1px;">${tplEsc(org)}</div>` : ''}
-                ${dRange ? `<div style="font-weight:700;font-size:calc(var(--cv-fs, 12px) * 0.9);color:#64748b;margin-top:2px;">${dRange}</div>` : ''}
-              </div>
+              ${desc ? `<div style="margin-top:2px;font-size:var(--cv-fs, 12px);line-height:var(--cv-lh, 1.5);color:#1e293b;font-weight:500;">${renderBulletList(desc)}</div>` : ''}
             </div>
           `;
         }).join('');
@@ -1915,15 +2030,16 @@ function renderTemplate(templateId, inputData, cust, language) {
         contentHtml = items.map(it => {
           const deg = v(it, 'degreeAr', 'degreeEn') || '';
           const sch = v(it, 'schoolAr', 'schoolEn') || v(it, 'detailsAr', 'detailsEn') || '';
-          const yr = it.year ? tplEsc(String(it.year)) : '';
+          const yr = formatItemYear(it, lang);
           const eduGpa = v(it, 'gpaAr', 'gpaEn');
+          if (!deg && !sch && !yr) return '';
           return `
-            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--cv-item-gap, 6px);padding:2px 4px;">
-              <div style="font-size:calc(var(--cv-fs, 12px) * 0.95);font-weight:700;color:#64748b;">${yr}</div>
-              <div style="text-align:${dir === 'rtl' ? 'right' : 'left'};">
-                <div style="font-weight:800;font-size:calc(var(--cv-fs, 12px) * 1.05);color:#1e293b;">${tplEsc(deg)}</div>
-                ${(sch || eduGpa) ? `<div style="font-weight:600;font-size:calc(var(--cv-fs, 12px) * 0.95);color:#475569;margin-top:1px;">${tplEsc(sch)}${eduGpa ? (sch ? ' · ' : '') + tplEsc(eduGpa) : ''}</div>` : ''}
+            <div style="margin-bottom:var(--cv-item-gap, 6px);padding:2px 4px;text-align:${dir === 'rtl' ? 'right' : 'left'};">
+              <div style="display:flex;justify-content:flex-start;align-items:baseline;gap:6px;flex-wrap:wrap;">
+                <span style="font-weight:800;font-size:calc(var(--cv-fs, 12px) * 1.05);color:#1e293b;">${tplEsc(deg)}</span>
+                ${yr ? `<span class="cv-item-date" style="font-size:calc(var(--cv-fs, 12px) * 0.95);font-weight:700;color:#64748b;unicode-bidi:isolate;">(<bdi>${tplEsc(yr)}</bdi>)</span>` : ''}
               </div>
+              ${(sch || eduGpa) ? `<div style="font-weight:600;font-size:calc(var(--cv-fs, 12px) * 0.95);color:#475569;margin-top:1px;">${tplEsc(sch)}${eduGpa ? (sch ? ' · ' : '') + tplEsc(eduGpa) : ''}</div>` : ''}
             </div>
           `;
         }).join('');
