@@ -1,11 +1,11 @@
 /* ===== Ehab ATS — CV template styles ===== */
 .cv-page, [data-pdf-root="true"] { 
-  font-family: var(--cv-font, var(--cv-font-ar, 'Cairo')), sans-serif !important; 
+  font-family: var(--cv-font, var(--cv-font-ar, 'Cairo', sans-serif)) !important; 
   font-size: var(--cv-fs, 14px); 
   line-height: var(--cv-lh, 1.55); 
 }
 .cv-page[dir="ltr"], [data-pdf-root="true"][dir="ltr"] { 
-  font-family: var(--cv-font, var(--cv-font-en, 'Inter')), 'Times New Roman', Times, serif, sans-serif !important; 
+  font-family: var(--cv-font, var(--cv-font-en, 'Inter', sans-serif)) !important; 
 }
 .cv-page *:not(i):not(.fa):not(.fas):not(.far):not(.fab):not([class*="fa-"]),
 [data-pdf-root="true"] *:not(i):not(.fa):not(.fas):not(.far):not(.fab):not([class*="fa-"]) {
@@ -127,8 +127,8 @@
 }
 .cv-main-col { flex: 1; padding: 30px 26px; box-sizing: border-box; overflow: hidden; }
 
-.cv-serif .cv-name, .cv-serif .cv-sec-title { font-family: var(--cv-font-ar, 'Amiri'), 'Georgia', serif; }
-.cv-page[dir="ltr"].cv-serif .cv-name, .cv-page[dir="ltr"].cv-serif .cv-sec-title { font-family: var(--cv-font-en, 'Georgia'), serif; }
+.cv-serif .cv-name, .cv-serif .cv-sec-title { font-family: var(--cv-font-ar, 'Amiri', 'Georgia', serif); }
+.cv-page[dir="ltr"].cv-serif .cv-name, .cv-page[dir="ltr"].cv-serif .cv-sec-title { font-family: var(--cv-font-en, 'Times New Roman', 'Tinos', 'Georgia', serif); }
 
 .cv-signature-wrap { margin-top: 28px; display: flex; justify-content: flex-end; }
 .cv-signature { max-height: 64px; max-width: 180px; object-fit: contain; }
@@ -136,7 +136,7 @@
 .cv-qr { width: 72px; height: 72px; }
 .cv-qr-label { font-size: 9px; color: #94a3b8; margin-top: 2px; }
 
-.cv-bilingual-sub { display: block; font-size: .82em; color: #64748b; font-weight: 400; font-family: var(--cv-font-en, 'Inter'), sans-serif; direction: ltr; text-align: inherit; }
+.cv-bilingual-sub { display: block; font-size: .82em; color: #64748b; font-weight: 400; font-family: var(--cv-font-en, 'Inter', sans-serif); direction: ltr; text-align: inherit; }
 .cv-refs-note { font-size: .9em; color: #64748b; font-style: italic; }
 
 
@@ -164,7 +164,7 @@
   font-weight: 800;
   margin: 0;
   color: var(--cv-color, #0f172a);
-  font-family: var(--cv-font-ar, 'Cairo'), sans-serif !important;
+  font-family: var(--cv-font-ar, 'Cairo', sans-serif) !important;
   line-height: 1.2;
 }
 
@@ -173,7 +173,7 @@
   font-weight: 700;
   margin: 2px 0 0;
   color: var(--cv-accent, #334155);
-  font-family: var(--cv-font-en, 'Inter'), sans-serif !important;
+  font-family: var(--cv-font-en, 'Inter', sans-serif) !important;
   direction: ltr;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -212,7 +212,7 @@
   text-align: right;
   padding-left: 12px;
   vertical-align: top;
-  font-family: var(--cv-font-ar, 'Cairo'), sans-serif !important;
+  font-family: var(--cv-font-ar, 'Cairo', sans-serif) !important;
 }
 
 .column-divider {
@@ -230,7 +230,7 @@
   text-align: left;
   padding-right: 12px;
   vertical-align: top;
-  font-family: var(--cv-font-en, 'Inter'), sans-serif !important;
+  font-family: var(--cv-font-en, 'Inter', sans-serif) !important;
 }
 
 /* عناوين الأقسام بنمط أنيق ومحاذاة تامة */
@@ -384,8 +384,11 @@
 
 /* ===== Template: رسمي احترافي (Professional Formal) ===== */
 .cv-formal-pro {
-  font-family: var(--cv-font, var(--cv-font-ar, 'Cairo')), sans-serif !important;
+  font-family: var(--cv-font, var(--cv-font-ar, 'Cairo', sans-serif)) !important;
   color: #0f172a;
+}
+.cv-formal-pro[dir="ltr"] {
+  font-family: var(--cv-font, var(--cv-font-en, 'Inter', sans-serif)) !important;
 }
 .cv-formal-pro .cv-header-formal {
   text-align: center;
@@ -396,14 +399,17 @@
   font-weight: 800;
   margin: 0;
   color: #000;
-  font-family: var(--cv-font-ar, 'Cairo'), sans-serif !important;
+  font-family: var(--cv-font-ar, 'Cairo', sans-serif) !important;
   line-height: 1.2;
+}
+.cv-formal-pro[dir="ltr"] .cv-name-ar {
+  font-family: var(--cv-font, var(--cv-font-en, 'Inter', sans-serif)) !important;
 }
 .cv-formal-pro .cv-name-en {
   font-size: 0.9em;
   font-weight: 600;
   color: #64748b;
-  font-family: var(--cv-font-en, 'Inter'), sans-serif !important;
+  font-family: var(--cv-font-en, 'Inter', sans-serif) !important;
   text-transform: uppercase;
   letter-spacing: 2px;
   margin-top: 4px;
@@ -501,17 +507,17 @@
 .cv-merged-bilingual-page {
   background: #ffffff !important;
   color: #0f172a;
-  font-family: var(--cv-font, var(--cv-font-ar, 'Cairo')), sans-serif !important;
+  font-family: var(--cv-font, var(--cv-font-ar, 'Cairo', sans-serif)) !important;
 }
 .cv-merged-bilingual-page .cv-merged-col-ar,
 .cv-merged-bilingual-page .cv-merged-ar-title,
 .cv-merged-bilingual-page .cv-name {
-  font-family: var(--cv-font-ar, 'Cairo'), sans-serif !important;
+  font-family: var(--cv-font-ar, 'Cairo', sans-serif) !important;
 }
 .cv-merged-bilingual-page .cv-merged-col-en,
 .cv-merged-bilingual-page .cv-merged-en-title,
 .cv-merged-bilingual-page .cv-name-en {
-  font-family: var(--cv-font-en, 'Inter'), sans-serif !important;
+  font-family: var(--cv-font-en, 'Inter', sans-serif) !important;
 }
 .cv-merged-bilingual-page .cv-merged-section-block {
   margin-top: 1px !important;
@@ -564,10 +570,10 @@
 .cv-ruled-modern-page {
   background: #ffffff !important;
   color: #000000 !important;
-  font-family: var(--cv-font, var(--cv-font-ar, 'Cairo')), sans-serif !important;
+  font-family: var(--cv-font, var(--cv-font-ar, 'Cairo', sans-serif)) !important;
 }
 .cv-ruled-modern-page[dir="ltr"] {
-  font-family: var(--cv-font, var(--cv-font-en, 'Inter')), sans-serif !important;
+  font-family: var(--cv-font, var(--cv-font-en, 'Inter', sans-serif)) !important;
 }
 .cv-ruled-modern-page .cv-inner {
   padding: 28px 36px;

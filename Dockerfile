@@ -11,9 +11,12 @@ ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
     PORT=3000 \
     HOST=0.0.0.0
 
-# Install Chromium, required system dependencies, and essential Arabic/international fonts
+# Install Chromium, required system dependencies, and essential Arabic/international + metric-compatible Times New Roman (Tinos & Liberation Serif) fonts
 RUN apt-get update && apt-get install -y --no-install-recommends \
     chromium \
+    fonts-liberation \
+    fonts-liberation2 \
+    fonts-croscore \
     fonts-kacst \
     fonts-noto \
     fonts-noto-cjk \

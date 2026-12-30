@@ -126,7 +126,7 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
     const googleFontsLink = isTestEnv ? '' : `
       <link rel="preconnect" href="https://fonts.googleapis.com">
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-      <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700;800;900&family=Almarai:wght@300;400;700;800&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@300;400;600;700;800;900&family=Changa:wght@400;600;700;800&family=El+Messiri:wght@400;600;700&family=Fira+Sans:wght@300;400;500;700&family=IBM+Plex+Sans+Arabic:wght@300;400;600;700&family=Inter:wght@300;400;600;700;800&family=Kufam:wght@400;600;700;800&family=Lateef:wght@400;700&family=Lato:wght@300;400;700;900&family=Lemonada:wght@400;600;700&family=Mada:wght@400;600;700;800&family=Marhey:wght@400;600;700&family=Merriweather:wght@300;400;700;900&family=Montserrat:wght@300;400;600;700;800;900&family=Noto+Kufi+Arabic:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@300;400;600;700;800&family=Open+Sans:wght@300;400;600;700;800&family=Oswald:wght@400;600;700&family=Outfit:wght@300;400;600;700;800&family=Playfair+Display:wght@400;600;700;900&family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=Poppins:wght@300;400;500;600;700;800&family=Raleway:wght@300;400;600;700;800&family=Readex+Pro:wght@300;400;600;700&family=Reem+Kufi:wght@400;600;700&family=Roboto:wght@300;400;500;700;900&family=Rubik:wght@300;400;500;700;800&family=Scheherazade+New:wght@400;700&family=Space+Grotesk:wght@400;600;700&family=Tajawal:wght@300;400;500;700;800;900&family=Work+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+      <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700;800;900&family=Almarai:wght@300;400;700;800&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@300;400;600;700;800;900&family=Changa:wght@400;600;700;800&family=El+Messiri:wght@400;600;700&family=Fira+Sans:wght@300;400;500;700&family=IBM+Plex+Sans+Arabic:wght@300;400;600;700&family=Inter:wght@300;400;600;700;800&family=Kufam:wght@400;600;700;800&family=Lateef:wght@400;700&family=Lato:wght@300;400;700;900&family=Lemonada:wght@400;600;700&family=Mada:wght@400;600;700;800&family=Marhey:wght@400;600;700&family=Merriweather:wght@300;400;700;900&family=Montserrat:wght@300;400;600;700;800;900&family=Noto+Kufi+Arabic:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@300;400;600;700;800&family=Open+Sans:wght@300;400;600;700;800&family=Oswald:wght@400;600;700&family=Outfit:wght@300;400;600;700;800&family=Playfair+Display:wght@400;600;700;900&family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=Poppins:wght@300;400;500;600;700;800&family=Raleway:wght@300;400;600;700;800&family=Readex+Pro:wght@300;400;600;700&family=Reem+Kufi:wght@400;600;700&family=Roboto:wght@300;400;500;700;900&family=Rubik:wght@300;400;500;700;800&family=Scheherazade+New:wght@400;700&family=Space+Grotesk:wght@400;600;700&family=Tajawal:wght@300;400;500;700;800;900&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=Work+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     `
 
@@ -154,12 +154,13 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
         }
 
         .cv-page, [data-pdf-root="true"] {
-          font-family: var(--cv-font, var(--cv-font-ar, 'Cairo')), sans-serif !important;
+          font-family: var(--cv-font, var(--cv-font-ar, 'Cairo', sans-serif)) !important;
         }
         .cv-page[dir="ltr"], [data-pdf-root="true"][dir="ltr"] {
-          font-family: var(--cv-font, var(--cv-font-en, 'Inter')), 'Times New Roman', sans-serif !important;
+          font-family: var(--cv-font, var(--cv-font-en, 'Inter', sans-serif)) !important;
         }
-        .cv-page *, [data-pdf-root="true"] * {
+        .cv-page *:not(i):not(.fa):not(.fas):not(.far):not(.fab):not([class*="fa-"]),
+        [data-pdf-root="true"] *:not(i):not(.fa):not(.fas):not(.far):not(.fab):not([class*="fa-"]) {
           font-family: inherit;
         }
 
@@ -178,9 +179,10 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
         .cv-contact, .cv-merged-contact-box {
           display: flex !important;
           flex-direction: row !important;
-          flex-wrap: nowrap !important;
-          justify-content: space-around !important;
+          flex-wrap: wrap !important;
+          justify-content: center !important;
           align-items: center !important;
+          gap: 8px 12px !important;
         }
 
         .cv-contact span, .cv-contact a, .cv-merged-contact-box span, .cv-merged-contact-box a {
@@ -212,20 +214,46 @@ export async function renderPdfFromHtml(html: string): Promise<Uint8Array> {
       fullHtml = inlineOverrides + fullHtml
     }
 
-    // 2. Set content with domcontentloaded & 30s timeout
-    await page.setContent(fullHtml, {
-      waitUntil: 'domcontentloaded',
-      timeout: 30000
-    })
+    // 2. Set content — wait for network/stylesheets in production so Google Fonts (e.g. Tinos / Times New Roman twin) finish loading
+    if (isTestEnv) {
+      await page.setContent(fullHtml, {
+        waitUntil: 'domcontentloaded',
+        timeout: 30000
+      })
+    } else {
+      try {
+        await page.setContent(fullHtml, {
+          waitUntil: 'networkidle0',
+          timeout: 15000
+        })
+      } catch {
+        await page.setContent(fullHtml, {
+          waitUntil: 'domcontentloaded',
+          timeout: 15000
+        })
+      }
+    }
 
     // 3. Emulate screen media type to preserve exact preview styling
     await page.emulateMediaType('screen')
 
-    // 4. Ensure fonts are fully loaded (with 1.5s fallback if offline)
+    // 4. Ensure external stylesheet links & web fonts are fully loaded before generating PDF
     try {
       await Promise.race([
-        page.evaluateHandle('document.fonts.ready'),
-        new Promise((r) => setTimeout(r, 1500).unref())
+        page.evaluate(async () => {
+          const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]')) as HTMLLinkElement[]
+          await Promise.all(links.map((lnk) => {
+            if (lnk.sheet) return Promise.resolve()
+            return new Promise<void>((res) => {
+              lnk.addEventListener('load', () => res(), { once: true })
+              lnk.addEventListener('error', () => res(), { once: true })
+            })
+          }))
+          if (document.fonts && document.fonts.ready) {
+            await document.fonts.ready
+          }
+        }),
+        new Promise((r) => setTimeout(r, isTestEnv ? 1200 : 5000).unref())
       ])
     } catch {}
 

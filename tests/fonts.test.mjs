@@ -94,15 +94,26 @@ test('Font Test 2: ENGLISH_FONTS list contains 16 distinct fonts', () => {
 test('Font Test 3: Every Arabic font is correctly applied in renderTemplate variables', () => {
   ARABIC_FONTS.forEach(f => {
     const html = renderTemplate('ats1', SAMPLE_RESUME, { fontAr: f.name }, 'ar');
-    assert.ok(html.includes(`--cv-font:'${f.name}', sans-serif`) || html.includes(`--cv-font-ar:'${f.name}', sans-serif`), `Font ${f.name} missing in variables`);
+    assert.ok(html.includes(`--cv-font:'${f.name}'`) && html.includes(`--cv-font-ar:'${f.name}'`), `Font ${f.name} missing in variables`);
   });
 });
 
-test('Font Test 4: Every English font is correctly applied in renderTemplate variables for English CV', () => {
+test('Font Test 4: Every English font (including Times New Roman serif stack) is correctly applied for Preview, Print & PDF', () => {
   ENGLISH_FONTS.forEach(f => {
     const html = renderTemplate('ats1', SAMPLE_RESUME, { fontEn: f.name }, 'en');
-    assert.ok(html.includes(`--cv-font:'${f.name}', sans-serif`) || html.includes(`--cv-font-en:'${f.name}', sans-serif`), `Font ${f.name} missing in variables`);
+    assert.ok(html.includes(`--cv-font:'${f.name}'`) && html.includes(`--cv-font-en:'${f.name}'`), `Font ${f.name} missing in variables`);
   });
+
+  // Verify Times New Roman uses true metric-compatible serif stack ('Tinos', 'Liberation Serif', serif) and NEVER falls back to sans-serif
+  const tnrHtml = renderTemplate('ats1', SAMPLE_RESUME, { fontEn: 'Times New Roman' }, 'en');
+  assert.ok(
+    tnrHtml.includes(`--cv-font:'Times New Roman', 'Tinos', 'Liberation Serif', Times, 'Nimbus Roman', Georgia, serif`),
+    'Times New Roman must use metric-compatible serif stack for identical Windows & Linux PDF/print rendering'
+  );
+  assert.ok(
+    !tnrHtml.includes(`--cv-font:'Times New Roman', sans-serif`),
+    'Times New Roman must never fall back directly to sans-serif'
+  );
 });
 
 test('Font Test 5: Bilingual templates include both Arabic and English font custom properties', () => {

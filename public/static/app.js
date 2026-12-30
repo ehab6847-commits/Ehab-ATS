@@ -230,7 +230,7 @@ function renderLogin() {
   <div class="min-h-screen flex items-center justify-center p-4 bg-[#F7F5F0]">
     <div class="glass-strong rounded-3xl p-8 w-full max-w-md text-center border border-[#E6E1D6]" dir="rtl">
       <div class="w-24 h-24 mx-auto rounded-2xl p-1.5 bg-[#FAF8F4] border border-[#E6E1D6] mb-4 shadow-md overflow-hidden">
-        <img src="/static/logo.png" class="w-full h-full object-cover rounded-xl" alt="CV-ATS Logo">
+        <img src="/static/logo.png?v=202612300440" class="w-full h-full object-cover rounded-xl" alt="CV-ATS Logo">
       </div>
       <h1 class="text-3xl font-black text-[#242722] tracking-tight mb-1">CV-ATS <span class="text-[#7D9B76]">PRO</span></h1>
       <p class="text-[#6B6860] text-xs mb-6">ATS-Friendly Resume Builder — منصة السيرة الذاتية الذكية</p>
@@ -336,7 +336,7 @@ function renderApp() {
     <aside id="sidebar" class="bg-white w-64 shrink-0 flex flex-col p-4 gap-1.5 fixed md:static inset-y-0 right-0 z-40 shadow-sm border-l border-[#E6E1D6]">
       <div class="flex items-center gap-3 px-2 py-3 mb-2 border-b border-[#E6E1D6] pb-3.5">
         <div class="w-11 h-11 rounded-xl bg-[#FAF8F4] shadow-sm shrink-0 overflow-hidden border border-[#E6E1D6] flex items-center justify-center p-1">
-          <img src="/static/logo.png" class="w-full h-full object-cover rounded-lg" alt="CV-ATS Logo" onerror="this.outerHTML='<i class=\\'fas fa-file-invoice text-[#7D9B76] text-xl\\'></i>'">
+          <img src="/static/logo.png?v=202612300440" class="w-full h-full object-cover rounded-lg" alt="CV-ATS Logo" onerror="this.outerHTML='<i class=\\'fas fa-file-invoice text-[#7D9B76] text-xl\\'></i>'">
         </div>
         <div>
           <div class="font-black text-sm text-[#242722]">CV-ATS <span class="text-[#7D9B76]">PRO</span></div>
@@ -1589,9 +1589,10 @@ async function exportDocx(id) {
     if (typeof repairBilingualResume === 'function') data = repairBilingualResume(data);
     const cust = JSON.parse(r.customization || '{}');
     const html = renderTemplate(safeResolveTpl(r.template), data, cust, r.language);
+    const chosenDocFont = (r.language === 'en' ? cust.fontEn : cust.fontAr) || (r.language === 'en' ? 'Times New Roman' : 'Cairo');
     const doc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
 <head><meta charset="utf-8"><title>${esc(r.title)}</title>
-<style>body{font-family:Arial,sans-serif;direction:${r.language === 'en' ? 'ltr' : 'rtl'}}</style></head>
+<style>body{font-family:'${esc(chosenDocFont)}',serif,sans-serif;direction:${r.language === 'en' ? 'ltr' : 'rtl'}}</style></head>
 <body>${html}</body></html>`;
     const blob = new Blob(['\ufeff' + doc], { type: 'application/msword' });
     const a = document.createElement('a');
@@ -2204,7 +2205,7 @@ async function renderPublicResumeView(slug) {
   <div dir="${lang === 'en' ? 'ltr' : 'rtl'}" class="min-h-screen flex flex-col bg-[#F7F5F0] text-[#242722]">
     <header class="bg-white/95 backdrop-blur-md sticky top-0 z-30 flex items-center justify-between px-4 md:px-6 py-2.5 border-b border-[#E6E1D6] flex-wrap gap-2 shadow-sm">
       <div class="flex items-center gap-3">
-        <img src="/static/favicon.png" alt="CV-ATS" class="w-8 h-8 rounded-xl shadow-sm border border-[#E6E1D6]">
+        <img src="/static/favicon.png?v=202612300440" alt="CV-ATS" class="w-8 h-8 rounded-xl shadow-sm border border-[#E6E1D6]">
         <div>
           <h1 class="font-bold text-sm text-[#242722]">${esc(candName)}</h1>
           <div class="flex items-center gap-1.5 text-[11px] text-[#7D9B76] font-semibold">
@@ -2265,7 +2266,7 @@ async function renderPublicResumeView(slug) {
   <title>${esc(name || 'Resume')} - ATS CV</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700&family=Almarai:wght@300;400;700&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@300;400;600;700;800&family=Changa:wght@400;600;700&family=El+Messiri:wght@400;600;700&family=Fira+Sans:wght@300;400;500;700&family=IBM+Plex+Sans+Arabic:wght@300;400;600;700&family=Inter:wght@300;400;600;700&family=Kufam:wght@400;600;700&family=Lateef:wght@400;700&family=Lato:wght@300;400;700&family=Lemonada:wght@400;600;700&family=Mada:wght@400;600;700&family=Marhey:wght@400;600;700&family=Merriweather:wght@300;400;700&family=Montserrat:wght@300;400;600;700&family=Noto+Kufi+Arabic:wght@400;600;700&family=Noto+Sans+Arabic:wght@300;400;600;700&family=Open+Sans:wght@300;400;600;700&family=Oswald:wght@400;600;700&family=Outfit:wght@300;400;600;700&family=Playfair+Display:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;600;700&family=Poppins:wght@300;400;500;600;700&family=Raleway:wght@300;400;600;700&family=Readex+Pro:wght@300;400;600;700&family=Reem+Kufi:wght@400;600;700&family=Roboto:wght@300;400;500;700&family=Rubik:wght@300;400;500;700&family=Scheherazade+New:wght@400;700&family=Space+Grotesk:wght@400;600;700&family=Tajawal:wght@300;400;500;700&family=Work+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;600;700&family=Almarai:wght@300;400;700&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@300;400;600;700;800&family=Changa:wght@400;600;700&family=El+Messiri:wght@400;600;700&family=Fira+Sans:wght@300;400;500;700&family=IBM+Plex+Sans+Arabic:wght@300;400;600;700&family=Inter:wght@300;400;600;700&family=Kufam:wght@400;600;700&family=Lateef:wght@400;700&family=Lato:wght@300;400;700&family=Lemonada:wght@400;600;700&family=Mada:wght@400;600;700&family=Marhey:wght@400;600;700&family=Merriweather:wght@300;400;700&family=Montserrat:wght@300;400;600;700&family=Noto+Kufi+Arabic:wght@400;600;700&family=Noto+Sans+Arabic:wght@300;400;600;700&family=Open+Sans:wght@300;400;600;700&family=Oswald:wght@400;600;700&family=Outfit:wght@300;400;600;700&family=Playfair+Display:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;600;700&family=Poppins:wght@300;400;500;600;700&family=Raleway:wght@300;400;600;700&family=Readex+Pro:wght@300;400;600;700&family=Reem+Kufi:wght@400;600;700&family=Roboto:wght@300;400;500;700&family=Rubik:wght@300;400;500;700&family=Scheherazade+New:wght@400;700&family=Space+Grotesk:wght@400;600;700&family=Tajawal:wght@300;400;500;700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=Work+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/templates.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -2321,7 +2322,7 @@ async function renderPublicResumeView(slug) {
       const stylesArr = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
         .map(el => (el.tagName.toLowerCase() === 'link' && el.href) ? `<link rel="stylesheet" href="${el.href}">` : el.outerHTML)
         .join('\n');
-      const fullHtml = `<!DOCTYPE html><html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><base href="${window.location.origin}/"><meta name="viewport" content="width=794, initial-scale=1"><title>${esc(candName || 'Resume')}</title>${stylesArr}<style>@page{size:A4 portrait;margin:0;}html,body{width:210mm;min-width:210mm;margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}</style></head><body class="font-cairo">${targetEl.outerHTML}</body></html>`;
+      const fullHtml = `<!DOCTYPE html><html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><base href="${window.location.origin}/"><meta name="viewport" content="width=794, initial-scale=1"><title>${esc(candName || 'Resume')}</title>${stylesArr}<style>@page{size:A4 portrait;margin:0;}html,body{width:210mm;min-width:210mm;margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}</style></head><body>${targetEl.outerHTML}</body></html>`;
       const response = await fetch('/api/generate-pdf', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -2416,7 +2417,7 @@ async function renderPrintView(idOrSlug) {
       const stylesArr = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
         .map(el => (el.tagName.toLowerCase() === 'link' && el.href) ? `<link rel="stylesheet" href="${el.href}">` : el.outerHTML)
         .join('\n');
-      const fullHtml = `<!DOCTYPE html><html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><base href="${window.location.origin}/"><meta name="viewport" content="width=794, initial-scale=1"><title>${esc(name || 'Resume')}</title>${stylesArr}<style>@page{size:A4 portrait;margin:0;}html,body{width:210mm;min-width:210mm;margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}</style></head><body class="font-cairo">${targetEl.outerHTML}</body></html>`;
+      const fullHtml = `<!DOCTYPE html><html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${lang === 'en' ? 'ltr' : 'rtl'}"><head><meta charset="utf-8"><base href="${window.location.origin}/"><meta name="viewport" content="width=794, initial-scale=1"><title>${esc(name || 'Resume')}</title>${stylesArr}<style>@page{size:A4 portrait;margin:0;}html,body{width:210mm;min-width:210mm;margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}</style></head><body>${targetEl.outerHTML}</body></html>`;
       const response = await fetch('/api/generate-pdf', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

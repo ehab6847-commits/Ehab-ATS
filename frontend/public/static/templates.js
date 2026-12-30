@@ -1060,6 +1060,28 @@ function ensureEnglishData(data) {
   }
 }
 
+const SERIF_FONT_NAMES = new Set([
+  'Times New Roman',
+  'Playfair Display',
+  'Merriweather',
+  'Georgia',
+  'Amiri',
+  'Scheherazade New',
+  'Lateef',
+  'Aref Ruqaa'
+]);
+
+function buildCvFontStack(fontName, fallbackLang) {
+  const f = String(fontName || (fallbackLang === 'en' ? 'Inter' : 'Cairo')).trim();
+  if (f === 'Times New Roman') {
+    return `'Times New Roman', 'Tinos', 'Liberation Serif', Times, 'Nimbus Roman', Georgia, serif`;
+  }
+  if (SERIF_FONT_NAMES.has(f)) {
+    return `'${f}', 'Tinos', 'Liberation Serif', Georgia, serif`;
+  }
+  return `'${f}', sans-serif`;
+}
+
 function renderTemplate(templateId, inputData, cust, language) {
   templateId = resolveTemplateId(templateId);
   const tpl = TEMPLATE_DEFS[templateId] || TEMPLATE_DEFS.ats1;
@@ -1128,16 +1150,19 @@ function renderTemplate(templateId, inputData, cust, language) {
   const secGap = cust.secGap != null ? cust.secGap : 24;
   const itemGap = cust.itemGap != null ? cust.itemGap : 14;
   const selectedFont = lang === 'en' ? (cust.fontEn || 'Inter') : (cust.fontAr || 'Cairo');
+  const selectedFontStack = buildCvFontStack(selectedFont, lang === 'en' ? 'en' : 'ar');
+  const arFontStack = buildCvFontStack(cust.fontAr || 'Cairo', 'ar');
+  const enFontStack = buildCvFontStack(cust.fontEn || 'Inter', 'en');
   const vars = [
     `--cv-color:${color}`, `--cv-accent:${accent}`,
     `--cv-line:${tpl.line || '2px solid ' + color}`,
     `--cv-fs:${cust.fontSize || 14}px`, `--cv-lh:${cust.lineHeight || 1.55}`,
     `--cv-margin:${cust.margin != null ? cust.margin : 40}px`,
     `--cv-sec-gap:${secGap}px`, `--cv-item-gap:${itemGap}px`,
-    `--cv-font:'${selectedFont}', sans-serif`,
-    `--cv-font-ar:'${cust.fontAr || 'Cairo'}', sans-serif`,
-    `--cv-font-en:'${cust.fontEn || 'Inter'}', 'Times New Roman', sans-serif`,
-    `font-family:'${selectedFont}', sans-serif !important`
+    `--cv-font:${selectedFontStack}`,
+    `--cv-font-ar:${arFontStack}`,
+    `--cv-font-en:${enFontStack}`,
+    `font-family:${selectedFontStack} !important`
   ];
   if (tpl.bandBg) vars.push(`--cv-band-bg:${cust.themeColor || tpl.bandBg}`);
   if (tpl.sideBg) vars.push(`--cv-side-bg:${cust.themeColor || tpl.sideBg}`);
@@ -2451,6 +2476,7 @@ function defaultResumeData() {
 if (typeof window !== 'undefined') {
   window.TEMPLATE_DEFS = TEMPLATE_DEFS;
   window.resolveTemplateId = resolveTemplateId;
+  window.buildCvFontStack = buildCvFontStack;
   window.SECTION_TYPES = SECTION_TYPES;
   window.renderTemplate = renderTemplate;
   window.renderSectionBody = renderSectionBody;
@@ -2464,6 +2490,7 @@ if (typeof window !== 'undefined') {
 if (typeof globalThis !== 'undefined') {
   globalThis.TEMPLATE_DEFS = TEMPLATE_DEFS;
   globalThis.resolveTemplateId = resolveTemplateId;
+  globalThis.buildCvFontStack = buildCvFontStack;
   globalThis.SECTION_TYPES = SECTION_TYPES;
   globalThis.renderTemplate = renderTemplate;
   globalThis.renderSectionBody = renderSectionBody;
