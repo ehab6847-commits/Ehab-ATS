@@ -751,7 +751,6 @@ function bItemCard(sec, i, it, j) {
       + F('year', 'سنة / تاريخ التخرج (مثال: 1445هـ أو 2023م)', it.year, 'auto') + F('gpa', 'المعدل GPA', it.gpa, 'auto');
   } else if (kind === 'skills') {
     fields = F('nameAr', 'المهارة (عربي)', it.nameAr) + F('nameEn', 'Skill (En)', it.nameEn, 'ltr')
-      + F('categoryAr', 'التصنيف الفرعي (اختياري - مثل: مهارات إبداعية)', it.categoryAr) + F('categoryEn', 'Sub-Category (En - optional)', it.categoryEn, 'ltr')
       + `<div class="col-span-2"><label class="fld">المستوى: <span id="lv-${i}-${j}">${it.level || 4}</span>/5</label><input type="range" min="1" max="5" value="${it.level || 4}" class="w-full" oninput="document.getElementById('lv-${i}-${j}').textContent=this.value; bItemField(${i},${j},'level',+this.value)"></div>`;
   } else if (kind === 'languages') {
     fields = F('nameAr', 'اللغة (عربي)', it.nameAr) + F('nameEn', 'Language (En)', it.nameEn, 'ltr')

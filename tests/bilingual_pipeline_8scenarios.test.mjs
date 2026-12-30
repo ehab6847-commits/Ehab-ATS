@@ -965,15 +965,13 @@ test('12. 5-Pillar Overhaul Verification — Deleted Templates Fallback, Contact
   const eduSec = built.sections.find(s => s.type === 'education');
   assert.equal(eduSec.items.length, 1, 'Education section must not absorb experience items');
 
-  // Verify skill sub-categories differentiated into organized sub-groups
+  // Verify skills are preserved verbatim as entered without artificial sub-headers
   const skillSec = built.sections.find(s => s.type === 'skills');
-  assert.ok(skillSec && skillSec.items.length === 4, 'Expected 4 categorized skill items');
-  assert.equal(skillSec.items[0].categoryAr, 'مهارات إبداعية');
-  assert.equal(skillSec.items[0].categoryEn, 'Creative Skills');
-  assert.equal(skillSec.items[2].categoryAr, 'مهارات عملية');
-  assert.equal(skillSec.items[2].categoryEn, 'Practical Skills');
-  assert.ok(Array.isArray(built.ar.skillGroups) && built.ar.skillGroups.length === 2, 'ar.skillGroups must have 2 sub-groups');
-  assert.ok(Array.isArray(built.en.skillGroups) && built.en.skillGroups.length === 2, 'en.skillGroups must have 2 sub-groups');
+  assert.ok(skillSec && skillSec.items.length >= 4, 'Expected verbatim skill lines preserved');
+  assert.ok(built.ar.skills.includes('كتابة المحتوى الإبداعي'));
+  assert.ok(built.ar.skills.includes('التصميم البصري'));
+  assert.ok(built.ar.skills.includes('التنظيم وإدارة الوقت وتحديد الأولويات'));
+  assert.ok(built.ar.skills.includes('العمل ضمن فريق وتحمل ضغط العمل'));
 
   // Verify all 5 languages translated with valid Latin letters (zero TranslationIncompleteError on en.languages[2..4].name)
   assert.equal(built.en.languages.length, 5);
@@ -985,7 +983,7 @@ test('12. 5-Pillar Overhaul Verification — Deleted Templates Fallback, Contact
   // Pillar 2: Contact info bar SVG icons, balanced `|` separators (never trailing), and unified flex spacing
   const htmlAts = renderTemplate('ats1', built, {}, 'ar');
   assert.ok(htmlAts.includes('الخبرات العملية والتدريبية'), 'Rendered ATS template must show preserved compound heading');
-  assert.ok(htmlAts.includes('مهارات إبداعية') && htmlAts.includes('مهارات عملية'), 'Rendered ATS template must display skill sub-group headings');
+  assert.ok(!htmlAts.includes('مهارات عامة'), 'Rendered ATS template must NOT invent "مهارات عامة" sub-heading');
   assert.ok(htmlAts.includes('class="cv-contact"') && htmlAts.includes('gap:8px 12px'), 'Contact bar must use unified gap:8px 12px');
   assert.ok(htmlAts.includes('<svg') && htmlAts.includes('class="cv-contact-sep"'), 'Contact bar must include inline SVG icons and pipe separators');
   // 3 contact items (phone, email, city) => exactly 2 pipe separators
@@ -1000,4 +998,72 @@ test('12. 5-Pillar Overhaul Verification — Deleted Templates Fallback, Contact
   const htmlArchived = renderTemplate('green', archivedCorrupted, {}, 'bilingual');
   assert.ok(htmlArchived.includes('cv-template-ats1'), 'Archived CV with deleted template "green" must render using fallback ats1');
   assert.ok(htmlArchived.includes('Turkish') && htmlArchived.includes('French') && htmlArchived.includes('Urdu'), 'Archived CV with untranslated languages[2..4] must auto-repair cleanly');
+});
+
+test('13. Verbatim Technical & Laboratory Skills Preservation (Zero Phonetic Gibberish, Zero Shattered Slashes/Parens, Zero Invented Sub-Headers)', () => {
+  const ruyufArabicCV = `
+ريوف عرنان السبيعي
+الرياض، المملكة العربية السعودية
+رقم الجوال: 0551234567
+البريد الإلكتروني: ruyuf@example.com
+
+الهدف المهني
+أسعى إلى الحصول على فرصة وظيفية في بيئة عمل احترافية لتوظيف مهاراتي العلمية والمخبرية والمساهمة في تحقيق أهداف المنشأة.
+
+المؤهلات التعليمية
+بكالوريوس أحياء
+جامعة الأميرة نورة - 1445هـ
+
+الخبرات العملية
+أخصائية مختبر - مختبرات الجودة (2023م - حتى الآن)
+• فحص العينات وتطبيق معايير الجودة والسلامة المخبرية.
+
+الدورات التدريبية
+• شهادة OSHA (30 ساعة) في الصناعات العامة
+• معيار ISO 14001: نظام الإدارة البيئية
+• شهادة NCBI
+• الإنعاش القلبي الرئوي (CPR)
+• برنامج مهارات الإسعافات الأولية الأساسية
+• سلسلة دورات Biology Everywhere (دورات متنوعة)
+
+المهارات
+• الجودة والامتثال: ضمان ومراقبة الجودة (QA/QC)، الممارسات المخبرية الجيدة (GLP)، إجراءات التشغيل القياسية (SOP)، التدقيق الداخلي، إدارة المخاطر، السلامة المخبرية
+• المهارات المخبرية: جمع ومعالجة العينات، استخلاص DNA، التقنيات النسيجية، Microtomy، الطرد المركزي، تشغيل المجاهر والأجهزة المخبرية المتقدمة
+• المهارات التقنية: Microsoft Office (Word, Excel, PowerPoint, Outlook)، التوثيق المخبري، تحليل البيانات وإعداد التقارير
+• المهارات الشخصية: العمل الجماعي، حل المشكلات، التفكير النقدي، إدارة الوقت، الدقة والانتباه للتفاصيل
+• Microtomy
+• QA/QC
+
+اللغات
+• العربية: اللغة الأم
+• الإنجليزية: جيد جداً
+`.trim();
+
+  const built = generateForFixture(ruyufArabicCV, {
+    sourceLanguage: 'ar',
+    targetLanguage: 'ar'
+  });
+
+  const htmlAr = renderTemplate('ats1', built, {}, 'ar');
+
+  // 1. Forbidden phonetic gibberish MUST NEVER appear anywhere
+  for (const forbidden of ['قك', 'ميكرتمي', 'ميكرسفت', 'ففيك', 'xكل', 'بوربينت', 'وتلوك', 'مهارات عامة']) {
+    assert.equal(htmlAr.includes(forbidden), false, `Arabic CV output must NEVER contain gibberish or invented header "${forbidden}"`);
+  }
+
+  // 2. User-entered skill lines (including slashes, parentheses, colons, and English technical terms) MUST be preserved verbatim
+  assert.ok(htmlAr.includes('ضمان ومراقبة الجودة (QA/QC)'), 'QA/QC inside parentheses must remain intact and never split on "/"');
+  assert.ok(htmlAr.includes('الممارسات المخبرية الجيدة (GLP)'), 'GLP must remain intact');
+  assert.ok(htmlAr.includes('إجراءات التشغيل القياسية (SOP)'), 'SOP must remain intact');
+  assert.ok(htmlAr.includes('Microtomy'), 'English technical term Microtomy must be preserved verbatim');
+  assert.ok(htmlAr.includes('المهارات التقنية: Microsoft Office (Word, Excel, PowerPoint, Outlook)، التوثيق المخبري، تحليل البيانات وإعداد التقارير'), 'Technical skills line with Microsoft Office (...) must remain intact verbatim as entered');
+  assert.ok(htmlAr.includes('سلسلة دورات Biology Everywhere (دورات متنوعة)'), 'Mixed Arabic+English course title must remain intact verbatim');
+
+  // 3. Switching to English and Bilingual modes also renders cleanly without errors
+  const htmlEn = renderTemplate('ats1', built, {}, 'en');
+  assert.ok(htmlEn.includes('QA/QC') && htmlEn.includes('Microtomy') && htmlEn.includes('Microsoft Office (Word, Excel, PowerPoint, Outlook)'));
+  assert.equal(/[\u0600-\u06FF]/.test(htmlEn.replace(/<[^>]+>/g, ' ')), false, 'English mode must not leak Arabic characters');
+
+  const htmlBi = renderTemplate('ats_merged_bilingual', built, {}, 'bilingual');
+  assert.ok(htmlBi.includes('QA/QC') && htmlBi.includes('Microtomy'));
 });

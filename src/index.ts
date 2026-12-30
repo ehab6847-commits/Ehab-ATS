@@ -1452,10 +1452,15 @@ Rules:
 9. Keep courses in courses and languages in languages. Never move "English" into courses.
 10. Do not omit objective, education.details, experience.bullets, courses, skills, or languages.
 11. Recognize compound headings such as "الخبرات العملية والتدريبية" as an independent experience section and preserve the user's exact heading in titleAr ("الخبرات العملية والتدريبية") and translated titleEn ("Work & Training Experience").
-12. Differentiate skill sub-categories (such as "مهارات إبداعية" / "Creative Skills" and "مهارات عملية" / "Practical Skills") by including optional categoryAr and categoryEn on each categorized skill item.
+12. Preserve each user-entered skill line in the skills section verbatim as entered in nameAr (do NOT split slashes like QA/QC, do NOT shatter parentheses like Microsoft Office (Word, Excel, PowerPoint, Outlook), and NEVER phonetically transliterate English technical terms/software into gibberish Arabic letters).
 13. Always return strict valid JSON matching:
-{"personal":{"nameAr":"","nameEn":"","titleAr":"","titleEn":"","email":"","phone":"","cityAr":"","cityEn":""},"sections":[{"id":"s1","type":"summary","titleAr":"","titleEn":"","visible":true,"textAr":"","textEn":""},{"id":"s2","type":"education","titleAr":"","titleEn":"","visible":true,"items":[{"id":"edu-1","degreeAr":"","degreeEn":"","schoolAr":"","schoolEn":"","year":"","gpa":""}]},{"id":"s3","type":"experience","titleAr":"","titleEn":"","visible":true,"items":[{"id":"exp-1","roleAr":"","roleEn":"","orgAr":"","orgEn":"","descAr":"","descEn":""}]},{"id":"s4","type":"training","titleAr":"","titleEn":"","visible":true,"items":[{"id":"course-1","nameAr":"","nameEn":"","issuerAr":"","issuerEn":"","year":""}]},{"id":"s5","type":"skills","titleAr":"","titleEn":"","visible":true,"items":[{"id":"skill-1","nameAr":"","nameEn":"","categoryAr":"","categoryEn":""}]},{"id":"s6","type":"languages","titleAr":"","titleEn":"","visible":true,"items":[{"id":"lang-1","nameAr":"","nameEn":"","levelAr":"","levelEn":""}]}]}`
-    : 'أنت خبير كتابة سير ذاتية محترف متخصص في السوق السعودي وأنظمة ATS العالمية. أنشئ سيرة ذاتية متكاملة واحترافية. تعرف على العناوين المركبة مثل "الخبرات العملية والتدريبية" كأقسام مستقلة مع الاحتفاظ بعنوانها كما أدخله المستخدم، وفرّق بين التصنيفات الفرعية للمهارات مثل "مهارات إبداعية" و"مهارات عملية" عبر حقلي categoryAr و categoryEn.')).slice(0, 3800)
+{"personal":{"nameAr":"","nameEn":"","titleAr":"","titleEn":"","email":"","phone":"","cityAr":"","cityEn":""},"sections":[{"id":"s1","type":"summary","titleAr":"","titleEn":"","visible":true,"textAr":"","textEn":""},{"id":"s2","type":"education","titleAr":"","titleEn":"","visible":true,"items":[{"id":"edu-1","degreeAr":"","degreeEn":"","schoolAr":"","schoolEn":"","year":"","gpa":""}]},{"id":"s3","type":"experience","titleAr":"","titleEn":"","visible":true,"items":[{"id":"exp-1","roleAr":"","roleEn":"","orgAr":"","orgEn":"","descAr":"","descEn":""}]},{"id":"s4","type":"training","titleAr":"","titleEn":"","visible":true,"items":[{"id":"course-1","nameAr":"","nameEn":"","issuerAr":"","issuerEn":"","year":""}]},{"id":"s5","type":"skills","titleAr":"","titleEn":"","visible":true,"items":[{"id":"skill-1","nameAr":"","nameEn":""}]},{"id":"s6","type":"languages","titleAr":"","titleEn":"","visible":true,"items":[{"id":"lang-1","nameAr":"","nameEn":"","levelAr":"","levelEn":""}]}]}`
+    : `أنت خبير كتابة سير ذاتية محترف متخصص في السوق السعودي وأنظمة ATS العالمية. أنشئ سيرة ذاتية متكاملة واحترافية بصيغة JSON فقط بدون أي نص خارجي.
+القواعد الإلزامية:
+1. تعرف على العناوين المركبة مثل "الخبرات العملية والتدريبية" كأقسام مستقلة مع الاحتفاظ بعنوانها كما أدخله المستخدم.
+2. في قسم المهارات (skills)، اكتب المهارات في nameAr كما أدخلها المستخدم حرفياً سطراً بسطر دون تقسيم الأقواس مثل Microsoft Office (Word, Excel, PowerPoint, Outlook) ودون فصل علامات مثل (QA/QC)، واحتفظ بالمصطلحات التقنية الإنجليزية كما هي دون تحويل حروفها صوتياً إلى حروف عربية عشوائية.
+3. أرجع JSON صالح فقط مطابقاً للهيكل التالي:
+{"personal":{"nameAr":"","nameEn":"","titleAr":"","titleEn":"","email":"","phone":"","cityAr":"","cityEn":""},"sections":[{"id":"s1","type":"summary","titleAr":"","titleEn":"","visible":true,"textAr":"","textEn":""},{"id":"s2","type":"education","titleAr":"","titleEn":"","visible":true,"items":[{"id":"edu-1","degreeAr":"","degreeEn":"","schoolAr":"","schoolEn":"","year":"","gpa":""}]},{"id":"s3","type":"experience","titleAr":"","titleEn":"","visible":true,"items":[{"id":"exp-1","roleAr":"","roleEn":"","orgAr":"","orgEn":"","descAr":"","descEn":""}]},{"id":"s4","type":"training","titleAr":"","titleEn":"","visible":true,"items":[{"id":"course-1","nameAr":"","nameEn":"","issuerAr":"","issuerEn":"","year":""}]},{"id":"s5","type":"skills","titleAr":"","titleEn":"","visible":true,"items":[{"id":"skill-1","nameAr":"","nameEn":""}]},{"id":"s6","type":"languages","titleAr":"","titleEn":"","visible":true,"items":[{"id":"lang-1","nameAr":"","nameEn":"","levelAr":"","levelEn":""}]}]}`)).slice(0, 3800)
 
   const settingsRows = await db.prepare('SELECT key,value FROM settings').all<any>().catch(() => ({ results: [] }))
   const dbSettings: Record<string, string> = {}
@@ -1549,6 +1554,22 @@ Rules:
             targetLanguage: lang,
             templateId: b.template
           });
+          // If the user explicitly provided a Skills section in the raw CV text, preserve their exact verbatim parsed skill items
+          // so Cloud LLMs never split "(QA/QC)" or "Microsoft Office (...)" or phonetically mangle technical terms!
+          if (prompt && prompt.length > 80) {
+            try {
+              const rawCanonical = parseToCanonicalResume(prompt);
+              const rawSkillSec = (rawCanonical.sections || []).find((s: any) => s.type === 'skills');
+              if (rawSkillSec && Array.isArray(rawSkillSec.items) && rawSkillSec.items.length > 0 && Array.isArray(parsed.sections)) {
+                const aiSkillSec = parsed.sections.find((s: any) => s.type === 'skills' || s.type === 'techskills' || s.type === 'softskills');
+                if (aiSkillSec) {
+                  aiSkillSec.items = rawSkillSec.items;
+                } else {
+                  parsed.sections.push(rawSkillSec);
+                }
+              }
+            } catch {}
+          }
           let sanitized = buildBilingualResume(parsed, reqId, { targetLanguage: lang as any, templateId: b.template });
           if (lang === 'bilingual' || lang === 'en') {
             sanitized = await ensureBilingualResumeAsync(sanitized, lang as any);

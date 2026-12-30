@@ -267,40 +267,8 @@ function renderBulletList(desc) {
   }).filter(Boolean).join('');
 }
 
-function extractSkillSubGroups(items, lang, vFn) {
-  if (!Array.isArray(items) || items.length === 0) return null;
-  const v = vFn || mkPick(lang);
-  const hasAnyCat = items.some(it => it && ((it.categoryAr && String(it.categoryAr).trim()) || (it.categoryEn && String(it.categoryEn).trim())));
-  if (!hasAnyCat) return null;
-
-  const groups = [];
-  const map = new Map();
-  items.forEach(it => {
-    if (!it) return;
-    let cat = '';
-    if (lang === 'en') {
-      cat = (it.categoryEn && !/[\u0600-\u06FF]/.test(it.categoryEn) ? it.categoryEn : '') ||
-            (it.categoryAr && typeof translateTextToEnglish === 'function' ? translateTextToEnglish(it.categoryAr) : '') ||
-            it.categoryEn || it.categoryAr || 'General Skills';
-    } else if (lang === 'bilingual') {
-      const cAr = (it.categoryAr || '').trim();
-      const cEn = (it.categoryEn && !/[\u0600-\u06FF]/.test(it.categoryEn) ? it.categoryEn.trim() : (cAr && typeof translateTextToEnglish === 'function' ? translateTextToEnglish(cAr) : ''));
-      cat = (cAr && cEn && cAr !== cEn) ? `${cAr} | ${cEn}` : (cAr || cEn || 'مهارات عامة | General Skills');
-    } else {
-      cat = (it.categoryAr || it.categoryEn || 'مهارات عامة').trim();
-    }
-    const key = cat.toLowerCase();
-    if (!map.has(key)) {
-      const grp = { category: cat, items: [] };
-      map.set(key, grp);
-      groups.push(grp);
-    }
-    map.get(key).items.push(it);
-  });
-  return groups.length > 0 ? groups : null;
-}
-
 function renderSkillItemsWithLayout(items, skillLayout, v) {
+  const isWideSkill = (txt) => String(txt || '').length > 62;
   if (skillLayout === 'chips') {
     return `
       <div class="cv-chips-wrap" style="display:flex;flex-wrap:wrap;gap:6px;">
@@ -352,8 +320,8 @@ function renderSkillItemsWithLayout(items, skillLayout, v) {
     return `
       <div class="cv-list-classic" style="display:flex;flex-direction:column;gap:3px;">
         ${items.map(it => `
-          <div class="cv-bullet-item" style="display:flex;align-items:center;gap:8px;line-height:1.5;margin:2px 0;">
-            <span class="cv-bullet-dot" style="display:inline-block;width:5.5px;height:5.5px;min-width:5.5px;min-height:5.5px;border-radius:50%!important;background-color:#000000!important;flex-shrink:0;"></span>
+          <div class="cv-bullet-item" style="display:flex;align-items:flex-start;gap:8px;line-height:1.5;margin:2px 0;">
+            <span class="cv-bullet-dot" style="display:inline-block;width:5.5px;height:5.5px;min-width:5.5px;min-height:5.5px;border-radius:50%!important;background-color:#000000!important;flex-shrink:0;margin-top:0.52em;"></span>
             <span style="font-weight:600;font-size:0.92em;color:#0f172a;">${tplEsc(v(it, 'nameAr', 'nameEn'))}</span>
           </div>
         `).join('')}
@@ -364,12 +332,16 @@ function renderSkillItemsWithLayout(items, skillLayout, v) {
   if (skillLayout === 'grid_dots') {
     return `
       <div class="cv-grid-2col" style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px 20px;">
-        ${items.map(it => `
-          <div class="cv-bullet-item" style="display:flex;align-items:center;gap:8px;line-height:1.5;margin:2px 0;">
-            <span class="cv-bullet-dot" style="display:inline-block;width:5.5px;height:5.5px;min-width:5.5px;min-height:5.5px;border-radius:50%!important;background-color:#000000!important;flex-shrink:0;"></span>
-            <span style="font-weight:600;font-size:0.92em;color:#0f172a;">${tplEsc(v(it, 'nameAr', 'nameEn'))}</span>
+        ${items.map(it => {
+          const txt = v(it, 'nameAr', 'nameEn') || '';
+          const spanStyle = isWideSkill(txt) ? 'grid-column:1 / -1;' : '';
+          return `
+          <div class="cv-bullet-item" style="${spanStyle}display:flex;align-items:flex-start;gap:8px;line-height:1.5;margin:2px 0;">
+            <span class="cv-bullet-dot" style="display:inline-block;width:5.5px;height:5.5px;min-width:5.5px;min-height:5.5px;border-radius:50%!important;background-color:#000000!important;flex-shrink:0;margin-top:0.52em;"></span>
+            <span style="font-weight:600;font-size:0.92em;color:#0f172a;">${tplEsc(txt)}</span>
           </div>
-        `).join('')}
+        `;
+        }).join('')}
       </div>
     `;
   }
@@ -403,12 +375,16 @@ function renderSkillItemsWithLayout(items, skillLayout, v) {
   // Default: cards_plus
   return `
     <div class="cv-cards-plus-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px;">
-      ${items.map(it => `
-        <div class="cv-card-plus" style="display:flex;align-items:center;gap:8px;background:rgba(241,245,249,0.85);border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;font-size:0.9em;font-weight:600;color:#1e293b;">
-          <span class="cv-plus-icon" style="color:#0284c7;font-weight:900;font-size:1.1em;line-height:1;">+</span>
-          <span>${tplEsc(v(it, 'nameAr', 'nameEn'))}</span>
+      ${items.map(it => {
+        const txt = v(it, 'nameAr', 'nameEn') || '';
+        const spanStyle = isWideSkill(txt) ? 'grid-column:1 / -1;' : '';
+        return `
+        <div class="cv-card-plus" style="${spanStyle}display:flex;align-items:flex-start;gap:8px;background:rgba(241,245,249,0.85);border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;font-size:0.9em;font-weight:600;color:#1e293b;">
+          <span class="cv-plus-icon" style="color:#0284c7;font-weight:900;font-size:1.1em;line-height:1.25;">+</span>
+          <span>${tplEsc(txt)}</span>
         </div>
-      `).join('')}
+      `;
+      }).join('')}
     </div>
   `;
 }
@@ -496,21 +472,8 @@ function renderSectionBody(sec, lang, tpl, cust = {}) {
     }).join('');
   }
 
-  // --- Skills Section Layouts (Supports Categorized Sub-Groups) ---
+  // --- Skills Section Layouts ---
   if (kind === 'skills') {
-    const subGroups = extractSkillSubGroups(items, lang, v);
-    if (subGroups) {
-      return `
-        <div class="cv-skill-subgroups" style="display:flex;flex-direction:column;gap:10px;">
-          ${subGroups.map(grp => `
-            <div class="cv-skill-subgroup">
-              <div class="cv-skill-cat-title" style="font-weight:700;font-size:0.93em;color:var(--cv-color,#0f172a);margin-bottom:5px;padding-bottom:2px;border-bottom:1px dashed rgba(100,116,139,0.35);">${tplEsc(grp.category)}</div>
-              ${renderSkillItemsWithLayout(grp.items, skillLayout, v)}
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
     return renderSkillItemsWithLayout(items, skillLayout, v);
   }
 
@@ -947,14 +910,7 @@ function renderArabicColumn(arResume) {
   }).join('');
 
   const coursesHtml = (arResume.courses || []).map(c => `<div class="cv-ar-course-item">• ${tplEsc(c)}</div>`).join('');
-  const skillsHtml = Array.isArray(arResume.skillGroups) && arResume.skillGroups.length > 0
-    ? arResume.skillGroups.map(grp => `
-        <div class="cv-ar-skill-group" style="margin-bottom:6px;">
-          <div style="font-weight:700;margin-bottom:2px;">${tplEsc(grp.category)}:</div>
-          ${(grp.items || []).map((s, i) => `<div class="cv-ar-skill-item">${String(i + 1).padStart(2, '0')}. ${tplEsc(s)}</div>`).join('')}
-        </div>
-      `).join('')
-    : (arResume.skills || []).map((s, i) => `<div class="cv-ar-skill-item">${String(i + 1).padStart(2, '0')}. ${tplEsc(s)}</div>`).join('');
+  const skillsHtml = (arResume.skills || []).map((s, i) => `<div class="cv-ar-skill-item">${String(i + 1).padStart(2, '0')}. ${tplEsc(s)}</div>`).join('');
   const langsHtml = (arResume.languages || []).map(l => `<div class="cv-ar-lang-item"><span>${tplEsc(l.name || '')}</span>: <span>${tplEsc(l.level || '')}</span></div>`).join('');
 
   return `
@@ -1016,14 +972,7 @@ function renderEnglishColumn(enResume, sourceResume) {
   }).join('');
 
   const coursesHtml = (enResume.courses || []).map(c => `<div class="cv-en-course-item">• ${tplEsc(c)}</div>`).join('');
-  const skillsHtml = Array.isArray(enResume.skillGroups) && enResume.skillGroups.length > 0
-    ? enResume.skillGroups.map(grp => `
-        <div class="cv-en-skill-group" style="margin-bottom:6px;">
-          <div style="font-weight:700;margin-bottom:2px;">${tplEsc(grp.category)}:</div>
-          ${(grp.items || []).map((s, i) => `<div class="cv-en-skill-item">${String(i + 1).padStart(2, '0')}. ${tplEsc(s)}</div>`).join('')}
-        </div>
-      `).join('')
-    : (enResume.skills || []).map((s, i) => `<div class="cv-en-skill-item">${String(i + 1).padStart(2, '0')}. ${tplEsc(s)}</div>`).join('');
+  const skillsHtml = (enResume.skills || []).map((s, i) => `<div class="cv-en-skill-item">${String(i + 1).padStart(2, '0')}. ${tplEsc(s)}</div>`).join('');
   const langsHtml = (enResume.languages || []).map(l => `<div class="cv-en-lang-item"><span>${tplEsc(l.name || '')}</span>: <span>${tplEsc(l.level || '')}</span></div>`).join('');
 
   return `
@@ -1345,41 +1294,20 @@ function renderTemplate(templateId, inputData, cust, language) {
           </div>
         `;
       } else if (isSkills) {
-        // 2-Column Numbered Skills Grid (with sub-group support when categorized)
-        const subGroups = extractSkillSubGroups(items, lang, v);
-        if (subGroups) {
-          bodyHtml = `
-            <div style="display:flex;flex-direction:column;gap:8px;font-size:0.92em;color:#000000;">
-              ${subGroups.map(grp => `
-                <div>
-                  <div style="font-weight:800;margin-bottom:3px;color:#000000;">${tplEsc(grp.category)}:</div>
-                  <div class="cv-ruled-skills-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;">
-                    ${grp.items.map((it, idx) => `
-                      <div style="display:flex;align-items:baseline;gap:6px;line-height:1.55;">
-                        <span style="font-weight:700;min-width:18px;flex-shrink:0;">${idx + 1}.</span>
-                        <span>${tplEsc(v(it, 'nameAr', 'nameEn') || '')}.</span>
-                      </div>
-                    `).join('')}
-                  </div>
+        bodyHtml = `
+          <div class="cv-ruled-skills-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;font-size:0.92em;color:#000000;">
+            ${items.map((it, idx) => {
+              const skillName = v(it, 'nameAr', 'nameEn') || '';
+              const spanStyle = skillName.length > 62 ? 'grid-column:1 / -1;' : '';
+              return `
+                <div style="${spanStyle}display:flex;align-items:baseline;gap:6px;line-height:1.55;">
+                  <span style="font-weight:700;min-width:18px;flex-shrink:0;">${idx + 1}.</span>
+                  <span>${tplEsc(skillName)}</span>
                 </div>
-              `).join('')}
-            </div>
-          `;
-        } else {
-          bodyHtml = `
-            <div class="cv-ruled-skills-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;font-size:0.92em;color:#000000;">
-              ${items.map((it, idx) => {
-                const skillName = v(it, 'nameAr', 'nameEn') || '';
-                return `
-                  <div style="display:flex;align-items:baseline;gap:6px;line-height:1.55;">
-                    <span style="font-weight:700;min-width:18px;flex-shrink:0;">${idx + 1}.</span>
-                    <span>${tplEsc(skillName)}.</span>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          `;
-        }
+              `;
+            }).join('')}
+          </div>
+        `;
       } else if (isLangs) {
         bodyHtml = `
           <div style="display:flex;flex-direction:column;gap:5px;font-size:0.92em;color:#000000;">
@@ -1573,28 +1501,13 @@ function renderTemplate(templateId, inputData, cust, language) {
         `;
         }).join('');
       } else if (isSkills) {
-        const subGroupsAr = extractSkillSubGroups(s.items || [], 'ar');
-        if (subGroupsAr) {
-          arContent = subGroupsAr.map(grp => `
-            <div style="margin-bottom:4px;">
-              <div style="font-weight:800;font-size:var(--cv-fs, 10.5px);color:#0f172a;margin-bottom:2px;">${tplEsc(grp.category)}:</div>
-              ${grp.items.map((it, idx) => `
-                <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
-                  <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
-                  <span style="font-weight:600;">${tplEsc(it.nameAr || '')}</span>
-                </div>
-              `).join('')}
-            </div>
-          `).join('');
-        } else {
-          const skillsArList = Array.isArray(arObj.skills) ? arObj.skills : (s.items || []).map(it => it.nameAr).filter(Boolean);
-          arContent = skillsArList.map((skillName, idx) => `
-            <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
-              <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
-              <span style="font-weight:600;">${tplEsc(skillName || '')}</span>
-            </div>
-          `).join('');
-        }
+        const skillsArList = Array.isArray(arObj.skills) ? arObj.skills : (s.items || []).map(it => it.nameAr).filter(Boolean);
+        arContent = skillsArList.map((skillName, idx) => `
+          <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
+            <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
+            <span style="font-weight:600;">${tplEsc(skillName || '')}</span>
+          </div>
+        `).join('');
       } else if (isLangs) {
         const langArList = Array.isArray(arObj.languages) ? arObj.languages : (s.items || []).map(it => ({ name: it.nameAr, level: it.levelAr }));
         arContent = langArList.filter(it => it.name).map(it => `
@@ -1658,28 +1571,13 @@ function renderTemplate(templateId, inputData, cust, language) {
         `;
         }).join('');
       } else if (isSkills) {
-        const subGroupsEn = extractSkillSubGroups(s.items || [], 'en');
-        if (subGroupsEn) {
-          enContent = subGroupsEn.map(grp => `
-            <div style="margin-bottom:4px;">
-              <div style="font-weight:800;font-size:var(--cv-fs, 10.5px);color:#0f172a;margin-bottom:2px;">${tplEsc(grp.category)}:</div>
-              ${grp.items.map((it, idx) => `
-                <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
-                  <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
-                  <span style="font-weight:600;">${tplEsc(it.nameEn || '')}</span>
-                </div>
-              `).join('')}
-            </div>
-          `).join('');
-        } else {
-          const skillsEnList = Array.isArray(enObj.skills) ? enObj.skills : (s.items || []).map(it => it.nameEn).filter(Boolean);
-          enContent = skillsEnList.map((skillName, idx) => `
-            <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
-              <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
-              <span style="font-weight:600;">${tplEsc(skillName || '')}</span>
-            </div>
-          `).join('');
-        }
+        const skillsEnList = Array.isArray(enObj.skills) ? enObj.skills : (s.items || []).map(it => it.nameEn).filter(Boolean);
+        enContent = skillsEnList.map((skillName, idx) => `
+          <div style="display:flex;align-items:baseline;gap:4px;font-size:var(--cv-fs, 10.5px);line-height:var(--cv-lh, 1.28);margin-bottom:calc(var(--cv-item-gap, 2px) * 0.5);color:#0f172a;">
+            <span style="font-weight:800;color:#475569;flex-shrink:0;min-width:16px;">${String(idx + 1).padStart(2, '0')}.</span>
+            <span style="font-weight:600;">${tplEsc(skillName || '')}</span>
+          </div>
+        `).join('');
       } else if (isLangs) {
         const langEnList = Array.isArray(enObj.languages) ? enObj.languages : (s.items || []).map(it => ({ name: it.nameEn, level: it.levelEn }));
         enContent = langEnList.filter(it => it.name).map(it => `
@@ -1845,24 +1743,6 @@ function renderTemplate(templateId, inputData, cust, language) {
       const items = s.items || [];
 
       if (isSkills) {
-        const subGroups = extractSkillSubGroups(items, lang, v);
-        if (subGroups) {
-          return `
-            <div class="cv-canva-section" style="margin-bottom:14px;">
-              <div style="font-weight:800;font-size:14px;color:var(--cv-color);margin-bottom:4px;">${tplEsc(title)}</div>
-              <div style="display:flex;flex-direction:column;gap:6px;">
-                ${subGroups.map(grp => `
-                  <div style="background:var(--cv-color);color:#ffffff;padding:7px 14px;font-size:11.5px;border-radius:0;">
-                    <div style="font-weight:800;opacity:0.9;margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.25);padding-bottom:2px;">${tplEsc(grp.category)}</div>
-                    <div style="display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px 14px;font-weight:700;">
-                      ${grp.items.map(it => `<span>• ${tplEsc(v(it, 'nameAr', 'nameEn'))}</span>`).join('')}
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          `;
-        }
         return `
           <div class="cv-canva-section" style="margin-bottom:14px;">
             <div style="font-weight:800;font-size:14px;color:var(--cv-color);margin-bottom:4px;">${tplEsc(title)}</div>
@@ -2146,19 +2026,9 @@ function renderTemplate(templateId, inputData, cust, language) {
           `;
         }).join('');
       } else if (isSkills) {
-        const subGroups = extractSkillSubGroups(items, lang, v);
-        bodyHtml = subGroups
-          ? `<div style="display:flex;flex-direction:column;gap:8px;font-size:11.5px;font-weight:700;color:#000;line-height:1.5;">
-              ${subGroups.map(grp => `
-                <div>
-                  <div style="font-weight:900;margin-bottom:2px;text-decoration:underline;">${tplEsc(grp.category)}:</div>
-                  ${grp.items.map(it => `<div>• ${tplEsc(v(it, 'nameAr', 'nameEn'))}.</div>`).join('')}
-                </div>
-              `).join('')}
-            </div>`
-          : `<div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#000;line-height:1.5;">
-              ${items.map(it => `<div>${tplEsc(v(it, 'nameAr', 'nameEn'))}.</div>`).join('')}
-            </div>`;
+        bodyHtml = `<div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#000;line-height:1.5;">
+          ${items.map(it => `<div>${tplEsc(v(it, 'nameAr', 'nameEn'))}</div>`).join('')}
+        </div>`;
       } else if (isLangs) {
         bodyHtml = `
           <div style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:#000;">
@@ -2279,31 +2149,18 @@ function renderTemplate(templateId, inputData, cust, language) {
           `;
         }).join('');
       } else if (isSkills) {
-        const subGroups = extractSkillSubGroups(items, lang, v);
-        contentHtml = subGroups
-          ? `<div style="display:flex;flex-direction:column;gap:8px;padding:2px 4px;">
-              ${subGroups.map(grp => `
-                <div>
-                  <div style="font-weight:800;font-size:var(--cv-fs, 12px);color:#4d5b53;margin-bottom:3px;">${tplEsc(grp.category)}:</div>
-                  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px 20px;">
-                    ${grp.items.map(it => `
-                      <div class="cv-bullet-item" style="display:flex;align-items:center;gap:8px;line-height:1.5;margin:2px 0;">
-                        <span class="cv-bullet-dot" style="display:inline-block;width:5px;height:5px;min-width:5px;min-height:5px;border-radius:50%!important;background-color:#4d5b53!important;flex-shrink:0;margin:0;"></span>
-                        <span style="font-weight:700;font-size:var(--cv-fs, 12px);color:#1e293b;">${tplEsc(v(it, 'nameAr', 'nameEn'))}.</span>
-                      </div>
-                    `).join('')}
-                  </div>
-                </div>
-              `).join('')}
-            </div>`
-          : `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px 20px;padding:2px 4px;">
-              ${items.map(it => `
-                <div class="cv-bullet-item" style="display:flex;align-items:center;gap:8px;line-height:1.5;margin:2px 0;">
-                  <span class="cv-bullet-dot" style="display:inline-block;width:5px;height:5px;min-width:5px;min-height:5px;border-radius:50%!important;background-color:#4d5b53!important;flex-shrink:0;margin:0;"></span>
-                  <span style="font-weight:700;font-size:var(--cv-fs, 12px);color:#1e293b;">${tplEsc(v(it, 'nameAr', 'nameEn'))}.</span>
-                </div>
-              `).join('')}
-            </div>`;
+        contentHtml = `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px 20px;padding:2px 4px;">
+          ${items.map(it => {
+            const txt = v(it, 'nameAr', 'nameEn') || '';
+            const spanStyle = txt.length > 62 ? 'grid-column:1 / -1;' : '';
+            return `
+            <div class="cv-bullet-item" style="${spanStyle}display:flex;align-items:flex-start;gap:8px;line-height:1.5;margin:2px 0;">
+              <span class="cv-bullet-dot" style="display:inline-block;width:5px;height:5px;min-width:5px;min-height:5px;border-radius:50%!important;background-color:#4d5b53!important;flex-shrink:0;margin:0.52em 0 0;"></span>
+              <span style="font-weight:700;font-size:var(--cv-fs, 12px);color:#1e293b;">${tplEsc(txt)}</span>
+            </div>
+          `;
+          }).join('')}
+        </div>`;
       } else if (isLangs) {
         contentHtml = `
           <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px 30px;padding:2px 4px;">
