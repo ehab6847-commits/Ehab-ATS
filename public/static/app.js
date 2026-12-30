@@ -5,9 +5,18 @@ const S = {
   name: '',
   view: 'dashboard',
   viewParam: null,
-  dark: localStorage.getItem('ehab_dark') === '1'
+  dark: false
 };
-if (S.dark) document.documentElement.classList.add('dark');
+document.documentElement.classList.remove('dark');
+try { localStorage.removeItem('ehab_dark'); } catch (_e) {}
+
+function getTemplatesCount() {
+  return typeof TEMPLATE_DEFS !== 'undefined' ? Object.keys(TEMPLATE_DEFS).length : 28;
+}
+function safeResolveTpl(tplId) {
+  if (typeof resolveTemplateId === 'function') return resolveTemplateId(tplId);
+  return (typeof TEMPLATE_DEFS !== 'undefined' && TEMPLATE_DEFS[tplId]) ? tplId : 'ats1';
+}
 
 const api = axios.create({
   baseURL: '/api',
@@ -140,19 +149,19 @@ function esc(s) { return (s == null ? '' : String(s)).replace(/[&<>"']/g, c => (
 function toast(msg, type) {
   let wrap = el('toasts');
   if (!wrap) { wrap = h('<div id="toasts"></div>'); document.body.appendChild(wrap); }
-  const icons = { ok: 'fa-circle-check text-emerald-400', err: 'fa-circle-xmark text-rose-400', info: 'fa-circle-info text-sky-400' };
-  const t = h(`<div class="toast"><i class="fas ${icons[type || 'ok']}"></i><span>${esc(msg)}</span></div>`);
+  const icons = { ok: 'fa-circle-check text-[#A5C89E]', err: 'fa-circle-xmark text-rose-400', info: 'fa-circle-info text-[#D4C3AA]', warning: 'fa-triangle-exclamation text-amber-300' };
+  const t = h(`<div class="toast"><i class="fas ${icons[type || 'ok'] || icons.ok}"></i><span>${esc(msg)}</span></div>`);
   wrap.appendChild(t);
   setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 400); }, 3200);
 }
 function renderAccessDenied() {
   el('main').innerHTML = `
-    <div class="glass rounded-3xl p-10 text-center max-w-md mx-auto my-12 border border-rose-500/30 shadow-2xl">
-      <div class="w-16 h-16 rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center mx-auto mb-4 text-2xl border border-rose-500/30">
+    <div class="glass rounded-3xl p-10 text-center max-w-md mx-auto my-12 border border-[#E6E1D6] shadow-lg">
+      <div class="w-16 h-16 rounded-2xl bg-[#FDF2F2] text-[#C53030] flex items-center justify-center mx-auto mb-4 text-2xl border border-[#F5C6C6]">
         <i class="fas fa-lock"></i>
       </div>
-      <h3 class="text-xl font-bold mb-2">غير مصرح لك بالوصول</h3>
-      <p class="text-slate-400 text-xs mb-6">هذا القسم خاص بالمدير العام فقط (Super Admin). تم حجب إدارة المستخدمين والبيانات الحساسة.</p>
+      <h3 class="text-xl font-bold text-[#242722] mb-2">غير مصرح لك بالوصول</h3>
+      <p class="text-[#6B6860] text-xs mb-6">هذا القسم خاص بالمدير العام فقط (Super Admin). تم حجب إدارة المستخدمين والبيانات الحساسة.</p>
       <button class="btn-primary" onclick="nav('dashboard')"><i class="fas fa-gauge-high ml-2"></i>العودة للوحة التحكم</button>
     </div>`;
 }
@@ -178,16 +187,24 @@ function fmtDate(s) {
   try { return new Date(s.includes('T') || s.includes('Z') ? s : s + 'Z').toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return s; }
 }
 function langBadge(l) {
-  const m = { ar: ['عربي', 'bg-emerald-500/15 text-emerald-500'], en: ['English', 'bg-sky-500/15 text-sky-500'], bilingual: ['ثنائي اللغة', 'bg-violet-500/15 text-violet-500'] };
+  const m = {
+    ar: ['عربي', 'bg-[#7D9B76]/15 text-[#526B4C] border border-[#7D9B76]/25'],
+    en: ['English', 'bg-[#9B886F]/15 text-[#7A6850] border border-[#9B886F]/25'],
+    bilingual: ['ثنائي اللغة', 'bg-[#242722]/10 text-[#242722] border border-[#E6E1D6]']
+  };
   const x = m[l] || m.ar;
   return `<span class="tag ${x[1]}">${x[0]}</span>`;
 }
 function statusBadge(st) {
-  const m = { draft: ['مسودة', 'bg-amber-500/15 text-amber-500'], final: ['نهائي', 'bg-emerald-500/15 text-emerald-500'], archived: ['مؤرشف', 'bg-slate-500/15 text-slate-400'] };
+  const m = {
+    draft: ['مسودة', 'bg-amber-50 text-amber-800 border border-amber-200'],
+    final: ['نهائي', 'bg-[#7D9B76]/15 text-[#526B4C] border border-[#7D9B76]/25'],
+    archived: ['مؤرشف', 'bg-[#F4F1EA] text-[#6B6860] border border-[#E6E1D6]']
+  };
   const x = m[st] || m.draft;
   return `<span class="tag ${x[1]}">${x[0]}</span>`;
 }
-function scoreColor(sc) { return sc >= 75 ? '#10b981' : sc >= 50 ? '#f59e0b' : '#ef4444'; }
+function scoreColor(sc) { return sc >= 75 ? '#7D9B76' : sc >= 50 ? '#C08A3E' : '#C53030'; }
 const _loadedScripts = {};
 function loadScript(src) {
   if (_loadedScripts[src]) return _loadedScripts[src];
@@ -202,28 +219,27 @@ function downloadText(name, content, mime) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function toggleDark() {
-  S.dark = !S.dark;
-  localStorage.setItem('ehab_dark', S.dark ? '1' : '0');
-  document.documentElement.classList.toggle('dark', S.dark);
+  S.dark = false;
+  document.documentElement.classList.remove('dark');
   renderApp();
 }
 
 /* ---------- login ---------- */
 function renderLogin() {
   el('root').innerHTML = `
-  <div class="min-h-screen flex items-center justify-center p-4" style="background:radial-gradient(ellipse at top, #1e293b, #0f172a)">
-    <div class="glass-strong rounded-3xl p-8 w-full max-w-md text-center" dir="rtl">
-      <div class="w-24 h-24 mx-auto rounded-2xl p-1 bg-slate-900 border border-cyan-500/30 mb-4 shadow-2xl shadow-cyan-500/20 overflow-hidden">
+  <div class="min-h-screen flex items-center justify-center p-4 bg-[#F7F5F0]">
+    <div class="glass-strong rounded-3xl p-8 w-full max-w-md text-center border border-[#E6E1D6]" dir="rtl">
+      <div class="w-24 h-24 mx-auto rounded-2xl p-1.5 bg-[#FAF8F4] border border-[#E6E1D6] mb-4 shadow-md overflow-hidden">
         <img src="/static/logo.png" class="w-full h-full object-cover rounded-xl" alt="CV-ATS Logo">
       </div>
-      <h1 class="text-3xl font-black bg-gradient-to-r from-sky-400 via-teal-300 to-indigo-300 bg-clip-text text-transparent mb-1">CV-ATS</h1>
-      <p class="text-slate-400 text-xs mb-6">ATS-Friendly Resume Builder — منصة السيرة الذاتية الذكية</p>
+      <h1 class="text-3xl font-black text-[#242722] tracking-tight mb-1">CV-ATS <span class="text-[#7D9B76]">PRO</span></h1>
+      <p class="text-[#6B6860] text-xs mb-6">ATS-Friendly Resume Builder — منصة السيرة الذاتية الذكية</p>
       <input id="login-key" type="password" class="input-field mb-4 text-center" placeholder="مفتاح الدخول لـ إيهاب شحيطير أو المختصين" onkeydown="if(event.key==='Enter')doLogin()">
-      <button id="login-btn" class="btn-primary w-full !bg-gradient-to-r !from-sky-500 !to-indigo-600 shadow-lg font-bold" onclick="doLogin()"><i class="fas fa-lock-open ml-2"></i>دخول بالنظام الكامل</button>
-      <p id="login-err" class="text-rose-400 text-sm mt-3 hidden">المفتاح غير صحيح، يرجى المحاولة مجدداً</p>
+      <button id="login-btn" class="btn-primary w-full justify-center !py-3 font-bold" onclick="doLogin()"><i class="fas fa-lock-open ml-2"></i>دخول بالنظام الكامل</button>
+      <p id="login-err" class="text-[#C53030] text-sm mt-3 hidden">المفتاح غير صحيح، يرجى المحاولة مجدداً</p>
 
-      <div class="mt-5 pt-4 border-t border-slate-700/60">
-        <button class="btn-ghost w-full !py-2 text-xs text-cyan-400 hover:bg-cyan-500/10 border border-cyan-500/30 font-bold" onclick="triggerPWAInstall()"><i class="fas fa-mobile-screen-button ml-2"></i>تثبيت كـ تطبيق على الجوال 📲</button>
+      <div class="mt-5 pt-4 border-t border-[#E6E1D6]">
+        <button class="btn-ghost w-full justify-center !py-2.5 text-xs text-[#6B6860] hover:text-[#242722] font-bold" onclick="triggerPWAInstall()"><i class="fas fa-mobile-screen-button ml-2 text-[#9B886F]"></i>تثبيت كـ تطبيق على الجوال 📲</button>
       </div>
     </div>
   </div>`;
@@ -272,11 +288,11 @@ async function doLogout() {
 
 /* ---------- nav / shell ---------- */
 const NAV = [
-  { id: 'dashboard', icon: 'fa-shield-halved', label: 'لوحة التحكم (للأدمن)', adminOnly: true },
-  { id: 'create_cv', icon: 'fa-wand-magic-sparkles', label: 'إنشاء سيرة ذاتية' },
-  { id: 'resumes', icon: 'fa-folder-open', label: 'أرشيف السير السابقة' },
-  { id: 'templates', icon: 'fa-swatchbook', label: 'قوالب السيرة (35 قالب)' },
-  { id: 'ats', icon: 'fa-magnifying-glass-chart', label: 'فاحص ATS' }
+  { id: 'dashboard', icon: 'fa-shield-halved', label: () => 'لوحة التحكم (للأدمن)', adminOnly: true },
+  { id: 'create_cv', icon: 'fa-wand-magic-sparkles', label: () => 'إنشاء سيرة ذاتية' },
+  { id: 'resumes', icon: 'fa-folder-open', label: () => 'أرشيف السير السابقة' },
+  { id: 'templates', icon: 'fa-swatchbook', label: () => `قوالب السيرة (${getTemplatesCount()} قالب)` },
+  { id: 'ats', icon: 'fa-magnifying-glass-chart', label: () => 'فاحص ATS' }
 ];
 
 function nav(view, param) {
@@ -300,55 +316,56 @@ function renderApp() {
   if (!S.user) return renderLogin();
   const isAdmin = isSuperAdmin();
 
-  // If standard user lands on an admin page, redirect to create_cv
   if (!isAdmin && ['dashboard', 'team', 'settings', 'activity'].includes(S.view)) {
     S.view = 'create_cv';
   }
 
   const allowedNav = NAV.filter(n => !n.adminOnly || isAdmin);
-  const navHtml = allowedNav.map(n => `
+  const navHtml = allowedNav.map(n => {
+    const lbl = typeof n.label === 'function' ? n.label() : n.label;
+    return `
     <button class="nav-item ${S.view === n.id ? 'active' : ''}" onclick="nav('${n.id}')">
-      <i class="fas ${n.icon} w-5 text-center"></i><span>${n.label}</span>
-    </button>`).join('');
+      <i class="fas ${n.icon} w-5 text-center ${S.view === n.id ? 'text-white' : 'text-[#9B886F]'}"></i><span>${lbl}</span>
+    </button>`;
+  }).join('');
 
   const displayName = isAdmin ? 'إيهاب شحيطير (Super Admin)' : (S.name || 'مختص معتمد');
 
   el('root').innerHTML = `
-  <div dir="rtl" class="min-h-screen flex bg-slate-950 text-slate-100">
-    <aside id="sidebar" class="glass-strong w-64 shrink-0 flex flex-col p-4 gap-1.5 fixed md:static inset-y-0 right-0 z-40 shadow-2xl border-l border-slate-800">
-      <div class="flex items-center gap-3 px-2 py-3 mb-2 border-b border-slate-800 pb-3">
-        <div class="w-11 h-11 rounded-xl bg-slate-900 shadow-md shrink-0 overflow-hidden border border-cyan-500/30 flex items-center justify-center">
-          <img src="/static/logo.png" class="w-full h-full object-cover" alt="CV-ATS Logo" onerror="this.outerHTML='<i class=\\'fas fa-file-invoice text-sky-400 text-xl\\'></i>'">
+  <div dir="rtl" class="min-h-screen flex bg-[#F7F5F0] text-[#242722]">
+    <aside id="sidebar" class="bg-white w-64 shrink-0 flex flex-col p-4 gap-1.5 fixed md:static inset-y-0 right-0 z-40 shadow-sm border-l border-[#E6E1D6]">
+      <div class="flex items-center gap-3 px-2 py-3 mb-2 border-b border-[#E6E1D6] pb-3.5">
+        <div class="w-11 h-11 rounded-xl bg-[#FAF8F4] shadow-sm shrink-0 overflow-hidden border border-[#E6E1D6] flex items-center justify-center p-1">
+          <img src="/static/logo.png" class="w-full h-full object-cover rounded-lg" alt="CV-ATS Logo" onerror="this.outerHTML='<i class=\\'fas fa-file-invoice text-[#7D9B76] text-xl\\'></i>'">
         </div>
         <div>
-          <div class="font-black text-sm bg-gradient-to-r from-sky-400 via-teal-300 to-indigo-300 bg-clip-text text-transparent">CV-ATS PRO</div>
-          <div class="text-[11px] text-slate-400 font-bold truncate max-w-[150px]">${esc(displayName)}</div>
+          <div class="font-black text-sm text-[#242722]">CV-ATS <span class="text-[#7D9B76]">PRO</span></div>
+          <div class="text-[11px] text-[#6B6860] font-bold truncate max-w-[150px]">${esc(displayName)}</div>
         </div>
       </div>
       
-      <div class="text-[11px] font-bold text-slate-500 px-3 py-1 uppercase tracking-wider">القائمة الرئيسية</div>
+      <div class="text-[11px] font-bold text-[#9B886F] px-3 py-1 uppercase tracking-wider">القائمة الرئيسية</div>
       ${navHtml}
       
-      <div class="mt-auto pt-3 border-t border-slate-800 space-y-1.5">
-        <button class="nav-item text-emerald-400 hover:text-emerald-300 font-bold bg-emerald-500/10 border border-emerald-500/20" onclick="triggerPWAInstall()"><i class="fas fa-mobile-screen-button w-5 text-center"></i><span>تثبيت كـ تطبيق 📲</span></button>
-        <button class="nav-item text-rose-400 hover:text-rose-300" onclick="doLogout()"><i class="fas fa-right-from-bracket w-5 text-center"></i><span>تسجيل الخروج</span></button>
+      <div class="mt-auto pt-3 border-t border-[#E6E1D6] space-y-1.5">
+        <button class="nav-item !text-[#526B4C] !bg-[#7D9B76]/10 !border !border-[#7D9B76]/25 hover:!bg-[#7D9B76]/20 font-bold" onclick="triggerPWAInstall()"><i class="fas fa-mobile-screen-button w-5 text-center text-[#7D9B76]"></i><span>تثبيت كـ تطبيق 📲</span></button>
+        <button class="nav-item !text-[#C53030] hover:!bg-[#FDF2F2]" onclick="doLogout()"><i class="fas fa-right-from-bracket w-5 text-center"></i><span>تسجيل الخروج</span></button>
       </div>
     </aside>
     <div class="flex-1 min-w-0 flex flex-col">
-      <header class="glass sticky top-0 z-30 flex items-center gap-3 px-4 py-2.5 border-b border-slate-800/80" style="min-height:58px">
+      <header class="bg-white/95 backdrop-blur-md sticky top-0 z-30 flex items-center gap-3 px-4 md:px-6 py-2.5 border-b border-[#E6E1D6]" style="min-height:60px">
         <button class="md:hidden btn-ghost !px-3" onclick="el('sidebar').classList.toggle('open')"><i class="fas fa-bars"></i></button>
-        <button class="md:hidden btn-ghost !px-2.5 text-xs text-emerald-400 border border-emerald-500/30" onclick="triggerPWAInstall()" title="تثبيت التطبيق على الجوال"><i class="fas fa-download ml-1"></i>تثبيت</button>
+        <button class="md:hidden btn-ghost !px-2.5 text-xs text-[#526B4C]" onclick="triggerPWAInstall()" title="تثبيت التطبيق على الجوال"><i class="fas fa-download ml-1"></i>تثبيت</button>
         <div class="relative flex-1 max-w-md">
-          <i class="fas fa-search absolute top-1/2 -translate-y-1/2 right-3 text-slate-400 text-sm"></i>
-          <input id="global-search" class="input-field !py-2 !pr-9" placeholder="ابحث في السير الذاتية بالأرشيف..." onkeydown="if(event.key==='Enter')nav('resumes',{q:this.value})">
+          <i class="fas fa-search absolute top-1/2 -translate-y-1/2 right-3.5 text-[#9B886F] text-sm"></i>
+          <input id="global-search" class="input-field !py-2 !pr-10 !bg-[#FAF8F4]" placeholder="ابحث في السير الذاتية بالأرشيف..." onkeydown="if(event.key==='Enter')nav('resumes',{q:this.value})">
         </div>
-        <div class="flex items-center gap-2 mr-auto">
-          <span class="hidden sm:inline-block text-xs font-bold px-2.5 py-1 rounded-full ${isAdmin ? 'bg-amber-500/10 text-amber-300 border border-amber-500/20' : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20'}"><i class="fas ${isAdmin ? 'fa-crown text-amber-400' : 'fa-user-check text-emerald-400'} ml-1"></i>${esc(displayName)}</span>
-          <button class="btn-ghost !px-3" onclick="toggleDark()" title="الوضع الليلي"><i class="fas ${S.dark ? 'fa-sun' : 'fa-moon'}"></i></button>
-          <button class="btn-primary !py-2" onclick="nav('create_cv')"><i class="fas fa-plus ml-1"></i>إنشاء سيرة ذاتية</button>
+        <div class="flex items-center gap-2.5 mr-auto">
+          <span class="hidden sm:inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-full bg-[#FAF8F4] text-[#242722] border border-[#E6E1D6]"><i class="fas ${isAdmin ? 'fa-crown text-[#9B886F]' : 'fa-user-check text-[#7D9B76]'} ml-1.5"></i>${esc(displayName)}</span>
+          <button class="btn-primary !py-2 !px-4 text-xs" onclick="nav('create_cv')"><i class="fas fa-plus ml-1"></i>إنشاء سيرة ذاتية</button>
         </div>
       </header>
-      <main id="main" class="flex-1 p-4 md:p-6 overflow-x-hidden"></main>
+      <main id="main" class="flex-1 p-4 md:p-7 overflow-x-hidden"></main>
     </div>
   </div>`;
   renderView();
@@ -412,15 +429,15 @@ async function viewDashboard() {
   });
 
   const cards = [
-    ['fa-folder-open', 'السير بالأرشيف', st.resumes || resumesList.length, 'from-indigo-500 to-violet-600'],
-    ['fa-user-shield', 'المستخدمين المعتمدين', specialists.filter(s => s.status === 'active').length + ' نشطين', 'from-emerald-500 to-teal-600'],
-    ['fa-file-pdf', 'جاهزة للتصدير والطباعة', st.finals || resumesList.length, 'from-sky-500 to-blue-600'],
-    ['fa-wand-magic-sparkles', 'استدعاءات AI', st.ai_calls || activityList.length, 'from-purple-500 to-pink-600']
+    ['fa-folder-open', 'السير بالأرشيف', st.resumes || resumesList.length, 'bg-[#7D9B76]'],
+    ['fa-user-shield', 'المستخدمين المعتمدين', specialists.filter(s => s.status === 'active').length + ' نشطين', 'bg-[#9B886F]'],
+    ['fa-file-pdf', 'جاهزة للتصدير والطباعة', st.finals || resumesList.length, 'bg-[#688561]'],
+    ['fa-wand-magic-sparkles', 'استدعاءات AI', st.ai_calls || activityList.length, 'bg-[#242722]']
   ].map(c => `
-    <div class="glass rounded-2xl p-4 card-hover border border-slate-800">
+    <div class="glass rounded-2xl p-4 card-hover border border-[#E6E1D6]">
       <div class="flex items-center gap-3">
-        <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${c[3]} flex items-center justify-center shadow-lg"><i class="fas ${c[0]} text-white text-lg"></i></div>
-        <div><div class="text-2xl font-black text-white">${c[2]}</div><div class="text-xs text-slate-400 font-semibold">${c[1]}</div></div>
+        <div class="w-12 h-12 rounded-xl ${c[3]} flex items-center justify-center shadow-sm"><i class="fas ${c[0]} text-white text-lg"></i></div>
+        <div><div class="text-2xl font-black text-[#242722]">${c[2]}</div><div class="text-xs text-[#6B6860] font-semibold">${c[1]}</div></div>
       </div>
     </div>`).join('');
 
@@ -431,38 +448,38 @@ async function viewDashboard() {
     const directLink = `${origin}/?user=${encodeURIComponent(sp.username || ('user_' + sp.id))}&key=${encodeURIComponent(sp.access_key || '')}`;
     
     return `
-      <tr class="border-b border-slate-800/60 hover:bg-slate-800/30 transition-colors">
+      <tr class="border-b border-[#E6E1D6] hover:bg-[#FAF8F4] transition-colors">
         <td class="py-3 px-4">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl ${isVacant ? 'bg-slate-800 text-slate-500 border border-dashed border-slate-600' : 'bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-md'} flex items-center justify-center font-bold text-sm shrink-0">
+            <div class="w-9 h-9 rounded-xl ${isVacant ? 'bg-[#FAF8F4] text-[#6B6860] border border-dashed border-[#D5CEC0]' : 'bg-[#7D9B76] text-white shadow-sm'} flex items-center justify-center font-bold text-sm shrink-0">
               ${isVacant ? '<i class="fas fa-user-plus text-xs"></i>' : esc(sp.name.charAt(0))}
             </div>
             <div>
-              <div class="font-bold text-sm ${isVacant ? 'text-slate-400 italic' : 'text-white'}">${esc(sp.name)}</div>
-              <div class="text-xs text-slate-400 font-mono">${esc(sp.username || '—')}</div>
+              <div class="font-bold text-sm ${isVacant ? 'text-[#6B6860] italic' : 'text-[#242722]'}">${esc(sp.name)}</div>
+              <div class="text-xs text-[#6B6860] font-mono">${esc(sp.username || '—')}</div>
             </div>
           </div>
         </td>
         <td class="py-3 px-4">
-          <span class="text-xs px-2.5 py-1 rounded-full font-bold ${sp.id === 1 ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : (isVacant ? 'bg-slate-800 text-slate-400 border border-slate-700' : 'bg-sky-500/15 text-sky-300 border border-sky-500/30')}">
+          <span class="text-xs px-2.5 py-1 rounded-full font-bold ${sp.id === 1 ? 'bg-[#9B886F]/15 text-[#7A6850] border border-[#9B886F]/30' : (isVacant ? 'bg-[#F4F1EA] text-[#6B6860] border border-[#E6E1D6]' : 'bg-[#7D9B76]/15 text-[#526B4C] border border-[#7D9B76]/30')}">
             ${esc(sp.role || (isVacant ? 'شاغر' : 'مختص سير ذاتية'))}
           </span>
         </td>
-        <td class="py-3 px-4 text-xs font-mono text-slate-300">
-          ${isVacant ? '<span class="text-slate-500">—</span>' : `<span class="bg-slate-900 px-2 py-1 rounded border border-slate-700 select-all">${esc(sp.access_key)}</span>`}
+        <td class="py-3 px-4 text-xs font-mono text-[#242722]">
+          ${isVacant ? '<span class="text-[#6B6860]">—</span>' : `<span class="bg-[#FAF8F4] px-2.5 py-1 rounded-lg border border-[#E6E1D6] select-all">${esc(sp.access_key)}</span>`}
         </td>
         <td class="py-3 px-4">
-          <div class="text-center font-black text-sm ${sp.resumesCount > 0 ? 'text-emerald-400' : 'text-slate-500'}">
+          <div class="text-center font-black text-sm ${sp.resumesCount > 0 ? 'text-[#7D9B76]' : 'text-[#6B6860]'}">
             ${isVacant ? '—' : `${sp.resumesCount || 0} سيرة`}
           </div>
         </td>
         <td class="py-3 px-4 text-left">
           ${isVacant ? `
-            <button class="btn-primary !py-1.5 !px-3 text-xs !bg-gradient-to-r !from-indigo-600 !to-cyan-600 shadow-sm" onclick="activateVacantUserModal(${sp.id})"><i class="fas fa-plus ml-1"></i>تفعيل المقعد</button>
+            <button class="btn-primary !py-1.5 !px-3 text-xs shadow-sm" onclick="activateVacantUserModal(${sp.id})"><i class="fas fa-plus ml-1"></i>تفعيل المقعد</button>
           ` : `
             <div class="flex items-center gap-1.5 justify-end">
-              <button class="btn-ghost !py-1 !px-2.5 text-xs text-sky-300 border border-sky-500/30 hover:!bg-slate-800" onclick="copyDirectUserLink('${directLink}')" title="نسخ رابط الدخول المباشر لهذا المستخدم"><i class="fas fa-link ml-1"></i>نسخ الرابط</button>
-              <button class="btn-ghost !py-1 !px-2 text-xs text-amber-400 border border-amber-500/30 hover:!bg-slate-800" onclick="editUserKeyModal(${sp.id})" title="تعديل كود الدخول"><i class="fas fa-key"></i></button>
+              <button class="btn-ghost !py-1 !px-2.5 text-xs text-[#242722]" onclick="copyDirectUserLink('${directLink}')" title="نسخ رابط الدخول المباشر لهذا المستخدم"><i class="fas fa-link ml-1 text-[#7D9B76]"></i>نسخ الرابط</button>
+              <button class="btn-ghost !py-1 !px-2 text-xs text-[#9B886F]" onclick="editUserKeyModal(${sp.id})" title="تعديل كود الدخول"><i class="fas fa-key"></i></button>
             </div>
           `}
         </td>
@@ -472,24 +489,24 @@ async function viewDashboard() {
 
   // Activity Log Rows
   const actRows = (activityList.slice(0, 8)).map(a => `
-    <div class="flex items-center gap-3 py-2 border-b border-slate-800/40 last:border-0 text-xs">
-      <div class="w-7 h-7 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-400 shrink-0"><i class="fas fa-history text-[10px]"></i></div>
+    <div class="flex items-center gap-3 py-2.5 border-b border-[#E6E1D6]/70 last:border-0 text-xs">
+      <div class="w-7 h-7 rounded-lg bg-[#FAF8F4] border border-[#E6E1D6] flex items-center justify-center text-[#9B886F] shrink-0"><i class="fas fa-history text-[10px]"></i></div>
       <div class="flex-1 min-w-0">
-        <div class="font-semibold text-slate-200 truncate"><span class="text-sky-400 font-bold">${esc(a.user_name || 'مستخدم')}</span>: ${esc(a.details || a.action || 'نشاط في النظام')}</div>
-        <div class="text-[10px] text-slate-500">${fmtDate(a.created_at)}</div>
+        <div class="font-semibold text-[#242722] truncate"><span class="text-[#7D9B76] font-bold">${esc(a.user_name || 'مستخدم')}</span>: ${esc(a.details || a.action || 'نشاط في النظام')}</div>
+        <div class="text-[10px] text-[#6B6860]">${fmtDate(a.created_at)}</div>
       </div>
     </div>
-  `).join('') || '<div class="text-center py-6 text-slate-500 text-xs">لا يوجد نشاطات مسجلة حديثاً</div>';
+  `).join('') || '<div class="text-center py-6 text-[#6B6860] text-xs">لا يوجد نشاطات مسجلة حديثاً</div>';
 
   el('main').innerHTML = `
     <div class="space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E1D6] pb-4">
         <div>
-          <h2 class="text-xl font-black text-white flex items-center gap-2.5"><i class="fas fa-shield-halved text-amber-400"></i>لوحة التحكم والأمان (خاص بالأدمن)</h2>
-          <p class="text-xs text-slate-400 mt-1">إدارة المستخدمين الأربعة والمقعد الشاغر، إحصائيات السير المنشأة، وروابط الدخول المباشرة</p>
+          <h2 class="text-xl font-black text-[#242722] flex items-center gap-2.5"><i class="fas fa-shield-halved text-[#9B886F]"></i>لوحة التحكم والأمان (خاص بالأدمن)</h2>
+          <p class="text-xs text-[#6B6860] mt-1">إدارة المستخدمين المعتمدين، إحصائيات السير المنشأة، وروابط الدخول المباشرة</p>
         </div>
         <div class="flex items-center gap-2">
-          <button class="btn-primary !py-2 !px-4 text-xs font-bold shadow-lg" onclick="nav('create_cv')"><i class="fas fa-plus ml-1.5"></i>إنشاء سيرة جديدة</button>
+          <button class="btn-primary !py-2 !px-4 text-xs font-bold" onclick="nav('create_cv')"><i class="fas fa-plus ml-1.5"></i>إنشاء سيرة جديدة</button>
           <button class="btn-ghost !py-2 !px-3 text-xs" onclick="viewDashboard()" title="تحديث البيانات"><i class="fas fa-rotate"></i></button>
         </div>
       </div>
@@ -497,18 +514,18 @@ async function viewDashboard() {
       <!-- Quick KPI Metrics -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">${cards}</div>
 
-      <!-- Users Management Table (The 4 Users + 1 Vacant Slot) -->
-      <div class="glass rounded-2xl p-5 border border-slate-800 shadow-xl">
+      <!-- Users Management Table -->
+      <div class="glass rounded-2xl p-5 border border-[#E6E1D6]">
         <div class="flex items-center justify-between mb-4">
           <div>
-            <h3 class="font-black text-base text-white flex items-center gap-2"><i class="fas fa-users-gear text-sky-400"></i>المستخدمون المعتمدون وروابط الدخول المخصصة</h3>
-            <p class="text-xs text-slate-400 mt-0.5">يمكنك نسخ الرابط المباشر لكل مستخدم لتسجيل دخوله فوراً بدون كلمة سر</p>
+            <h3 class="font-black text-base text-[#242722] flex items-center gap-2"><i class="fas fa-users-gear text-[#7D9B76]"></i>المستخدمون المعتمدون وروابط الدخول المخصصة</h3>
+            <p class="text-xs text-[#6B6860] mt-0.5">يمكنك نسخ الرابط المباشر لكل مستخدم لتسجيل دخوله فوراً بدون كلمة سر</p>
           </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-right border-collapse">
             <thead>
-              <tr class="border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              <tr class="border-b border-[#E6E1D6] text-[11px] font-bold text-[#6B6860] uppercase tracking-wider">
                 <th class="py-2.5 px-4">المستخدم</th>
                 <th class="py-2.5 px-4">الصفة / الصلاحية</th>
                 <th class="py-2.5 px-4">كود الدخول (Access Key)</th>
@@ -526,8 +543,8 @@ async function viewDashboard() {
       <!-- System Settings & Security Audit Log -->
       <div class="grid lg:grid-cols-2 gap-4">
         <!-- System & AI Engine Settings -->
-        <div class="glass rounded-2xl p-5 border border-slate-800 shadow-xl space-y-4">
-          <h3 class="font-black text-base text-white flex items-center gap-2"><i class="fas fa-sliders text-emerald-400"></i>إعدادات محركات الذكاء الاصطناعي والأمان</h3>
+        <div class="glass rounded-2xl p-5 border border-[#E6E1D6] space-y-4">
+          <h3 class="font-black text-base text-[#242722] flex items-center gap-2"><i class="fas fa-sliders text-[#7D9B76]"></i>إعدادات محركات الذكاء الاصطناعي والأمان</h3>
           <div>
             <label class="fld">المحرك الافتراضي لتوليد السير والترجمة</label>
             <select id="adm-ai-provider" class="input-field">
@@ -551,12 +568,12 @@ async function viewDashboard() {
               <input id="adm-groq-key" type="password" class="input-field" placeholder="gsk_..." value="${esc(getLocal('adm_groq_key', ''))}">
             </div>
           </div>
-          <button class="btn-primary w-full !py-2.5 font-bold shadow-md" onclick="saveAdminSettings()"><i class="fas fa-save ml-2"></i>حفظ وتفعيل الإعدادات على السيرفر</button>
+          <button class="btn-primary w-full justify-center !py-2.5 font-bold" onclick="saveAdminSettings()"><i class="fas fa-save ml-2"></i>حفظ وتفعيل الإعدادات على السيرفر</button>
         </div>
 
         <!-- Audit Activity Log -->
-        <div class="glass rounded-2xl p-5 border border-slate-800 shadow-xl">
-          <h3 class="font-black text-base text-white flex items-center gap-2 mb-3"><i class="fas fa-clock-rotate-left text-pink-400"></i>سجل النشاط والأمان (Audit Log)</h3>
+        <div class="glass rounded-2xl p-5 border border-[#E6E1D6]">
+          <h3 class="font-black text-base text-[#242722] flex items-center gap-2 mb-3"><i class="fas fa-clock-rotate-left text-[#9B886F]"></i>سجل النشاط والأمان (Audit Log)</h3>
           <div class="space-y-1">
             ${actRows}
           </div>
@@ -695,7 +712,7 @@ async function viewCreateCV() {
   el('main').innerHTML = '<div class="spinner mx-auto mt-20"></div>';
   
   let pre = (S.viewParam && (S.viewParam.importedText || S.viewParam.text)) || '';
-  const selectedTpl = (S.viewParam && S.viewParam.template) || 'ats1';
+  const selectedTpl = safeResolveTpl((S.viewParam && S.viewParam.template) || 'ats1');
   const selectedLang = (S.viewParam && S.viewParam.lang) || 'ar';
 
   const tplOptions = Object.entries(TEMPLATE_DEFS).map(([k, t]) => `
@@ -705,87 +722,87 @@ async function viewCreateCV() {
   el('main').innerHTML = `
     <div class="max-w-4xl mx-auto space-y-5">
       <!-- Hub Header -->
-      <div class="border-b border-slate-800 pb-4 text-center md:text-right">
-        <h2 class="text-2xl font-black text-white flex items-center justify-center md:justify-start gap-2.5">
-          <i class="fas fa-wand-magic-sparkles text-violet-400"></i>
+      <div class="border-b border-[#E6E1D6] pb-4 text-center md:text-right">
+        <h2 class="text-2xl font-black text-[#242722] flex items-center justify-center md:justify-start gap-2.5">
+          <i class="fas fa-wand-magic-sparkles text-[#7D9B76]"></i>
           <span>إنشاء سيرة ذاتية احترافية</span>
         </h2>
-        <p class="text-xs text-slate-400 mt-1">ضع معلومات السيرة في المربع أدناه أو ارفع ملف قديم، ثم اختر نمط التوليد المناسب</p>
+        <p class="text-xs text-[#6B6860] mt-1">ضع معلومات السيرة في المربع أدناه أو ارفع ملف قديم، ثم اختر نمط التوليد المناسب</p>
       </div>
 
       <!-- Main Input Card -->
-      <div class="glass rounded-3xl p-6 border border-slate-800 shadow-2xl space-y-4">
+      <div class="glass rounded-3xl p-6 md:p-7 border border-[#E6E1D6] space-y-5">
         <!-- Raw Textarea Input -->
         <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="fld font-bold text-white text-sm"><i class="fas fa-pen-nib text-sky-400 ml-1.5"></i>بيانات ومعلومات السيرة الذاتية</label>
+          <div class="flex items-center justify-between mb-2">
+            <label class="fld font-bold !text-[#242722] text-sm !mb-0"><i class="fas fa-pen-nib text-[#7D9B76] ml-1.5"></i>بيانات ومعلومات السيرة الذاتية</label>
             <div class="flex items-center gap-2">
-              <span id="cv-lang-badge" class="text-[11px] font-bold py-0.5 px-2 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hidden"></span>
-              <button class="text-xs text-slate-400 hover:text-white" onclick="el('cv-raw-text').value='';el('cv-file-status').textContent='';if(el('cv-gen-lang'))el('cv-gen-lang').dataset.userLocked='';updateLiveLangBadge();"><i class="fas fa-eraser ml-1"></i>مسح النص</button>
+              <span id="cv-lang-badge" class="text-[11px] font-bold py-0.5 px-2.5 rounded-lg bg-[#FAF8F4] text-[#6B6860] border border-[#E6E1D6] hidden"></span>
+              <button class="text-xs text-[#6B6860] hover:text-[#242722] font-semibold" onclick="el('cv-raw-text').value='';el('cv-file-status').textContent='';if(el('cv-gen-lang'))el('cv-gen-lang').dataset.userLocked='';updateLiveLangBadge();"><i class="fas fa-eraser ml-1 text-[#9B886F]"></i>مسح النص</button>
             </div>
           </div>
-          <textarea id="cv-raw-text" class="input-field !py-3 !px-4 text-sm leading-relaxed" rows="10" placeholder="الصق هنا معلومات السيرة المتاحة (الاسم، وسائل التواصل، المدينة، المؤهلات، الخبرات، المهارات، الدورات، اللغات)..." oninput="updateLiveLangBadge()">${esc(pre)}</textarea>
+          <textarea id="cv-raw-text" class="input-field !py-3.5 !px-4 text-sm leading-relaxed !bg-[#FAF8F4] focus:!bg-white" rows="10" placeholder="الصق هنا معلومات السيرة المتاحة (الاسم، وسائل التواصل، المدينة، المؤهلات، الخبرات، المهارات، الدورات، اللغات)..." oninput="updateLiveLangBadge()">${esc(pre)}</textarea>
         </div>
 
-        <!-- File Upload Section (Drag & Drop or Pick) -->
-        <div class="border border-dashed border-slate-700 hover:border-sky-500/50 rounded-2xl p-4 bg-slate-900/40 text-center transition-all">
+        <!-- File Upload Section -->
+        <div class="border border-dashed border-[#D5CEC0] hover:border-[#7D9B76] rounded-2xl p-4 bg-[#FAF8F4] text-center transition-all">
           <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center text-lg shrink-0">
+            <div class="w-10 h-10 rounded-xl bg-[#7D9B76]/15 text-[#7D9B76] flex items-center justify-center text-lg shrink-0">
               <i class="fas fa-cloud-arrow-up"></i>
             </div>
             <div class="text-right flex-1 min-w-0">
-              <div class="text-xs font-bold text-white">أو استورد من ملف CV قديم (PDF / DOCX / TXT / صورة OCR)</div>
-              <div id="cv-file-status" class="text-[11px] text-slate-400 mt-0.5">سيتم استخراج كافة النصوص تلقائياً ووضعها في المربع</div>
+              <div class="text-xs font-bold text-[#242722]">أو استورد من ملف CV قديم (PDF / DOCX / TXT / صورة OCR)</div>
+              <div id="cv-file-status" class="text-[11px] text-[#6B6860] mt-0.5">سيتم استخراج كافة النصوص تلقائياً ووضعها في المربع</div>
             </div>
-            <label class="btn-ghost !py-1.5 !px-3 text-xs cursor-pointer border border-slate-700 shrink-0">
-              <i class="fas fa-folder-open ml-1 text-sky-400"></i>اختر ملف
+            <label class="btn-ghost !bg-white !py-1.5 !px-3.5 text-xs cursor-pointer shrink-0">
+              <i class="fas fa-folder-open ml-1 text-[#9B886F]"></i>اختر ملف
               <input id="cv-file-upload" type="file" class="hidden" accept=".pdf,.docx,.txt,image/*" onchange="handleHubFileUpload(this)">
             </label>
           </div>
         </div>
 
         <!-- Generation Configuration Row -->
-        <div class="grid sm:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80">
+        <div class="grid sm:grid-cols-3 gap-3.5 pt-2 border-t border-[#E6E1D6]">
           <div>
-            <label class="fld font-semibold text-slate-300">لغة السيرة</label>
-            <select id="cv-gen-lang" class="input-field !py-2 text-xs" onchange="this.dataset.userLocked='true'">
+            <label class="fld font-semibold">لغة السيرة</label>
+            <select id="cv-gen-lang" class="input-field !py-2.5 text-xs font-semibold" onchange="this.dataset.userLocked='true'">
               <option value="ar" ${selectedLang === 'ar' ? 'selected' : ''}>🇸🇦 عربي</option>
               <option value="en" ${selectedLang === 'en' ? 'selected' : ''}>🇬🇧 English</option>
               <option value="bilingual" ${selectedLang === 'bilingual' ? 'selected' : ''}>🌐 ثنائي اللغة (عربي + إنجليزي)</option>
             </select>
           </div>
           <div>
-            <label class="fld font-semibold text-slate-300">القالب المختار</label>
-            <select id="cv-gen-tpl" class="input-field !py-2 text-xs">
+            <label class="fld font-semibold">القالب المختار</label>
+            <select id="cv-gen-tpl" class="input-field !py-2.5 text-xs font-semibold">
               ${tplOptions}
             </select>
           </div>
           <div>
-            <label class="fld font-semibold text-slate-300">المسمى الوظيفي (اختياري)</label>
-            <input id="cv-gen-job" class="input-field !py-2 text-xs" placeholder="اتركه فارغاً إذا لا ترغب بمسمى">
+            <label class="fld font-semibold">المسمى الوظيفي (اختياري)</label>
+            <input id="cv-gen-job" class="input-field !py-2.5 text-xs" placeholder="اتركه فارغاً إذا لا ترغب بمسمى">
           </div>
         </div>
 
-        <!-- The 3 Action Generation Buttons -->
+        <!-- The 2 Action Generation Buttons -->
         <div class="pt-3 space-y-2.5">
-          <div class="text-xs font-bold text-slate-400 mb-1">اختر طريقة التوليد المطلوبة:</div>
+          <div class="text-xs font-bold text-[#6B6860] mb-1">اختر طريقة التوليد المطلوبة:</div>
           
-          <div class="grid sm:grid-cols-2 gap-3">
+          <div class="grid sm:grid-cols-2 gap-3.5">
             <!-- Mode 1: AI Enhance & Fill Missing Sections -->
-            <button id="btn-gen-ai" class="btn-primary !bg-gradient-to-r !from-violet-600 !via-indigo-600 !to-purple-600 hover:!from-violet-500 hover:!to-purple-500 !py-3 !px-4 text-xs font-bold shadow-xl flex items-center justify-center gap-2 text-white text-right" onclick="executeHubGeneration('ai_enhance')">
-              <i class="fas fa-wand-magic-sparkles text-amber-300 text-base shrink-0"></i>
+            <button id="btn-gen-ai" class="btn-primary !py-3.5 !px-4 text-xs font-bold flex items-center justify-center gap-3 text-white text-right" onclick="executeHubGeneration('ai_enhance')">
+              <i class="fas fa-wand-magic-sparkles text-[#F7F5F0] text-lg shrink-0"></i>
               <div class="min-w-0">
                 <div class="font-bold text-sm">توليد ذكي متقدم بالـ AI</div>
-                <div class="text-[10px] text-violet-200 font-normal">إكمال الأقسام الناقصة وصياغة ملخص احترافي</div>
+                <div class="text-[11px] text-white/85 font-normal">إكمال الأقسام الناقصة وصياغة ملخص احترافي</div>
               </div>
             </button>
 
             <!-- Mode 2: Exact 1:1 Data Parsing (No Hallucination) -->
-            <button id="btn-gen-exact" class="btn-primary !bg-gradient-to-r !from-emerald-600 !via-teal-600 !to-cyan-600 hover:!from-emerald-500 hover:!to-teal-500 !py-3 !px-4 text-xs font-bold shadow-xl flex items-center justify-center gap-2 text-white text-right" onclick="executeHubGeneration('exact_data')">
-              <i class="fas fa-bullseye text-amber-300 text-base shrink-0"></i>
+            <button id="btn-gen-exact" class="btn-secondary !py-3.5 !px-4 text-xs font-bold flex items-center justify-center gap-3 text-white text-right" onclick="executeHubGeneration('exact_data')">
+              <i class="fas fa-bullseye text-[#F7F5F0] text-lg shrink-0"></i>
               <div class="min-w-0">
                 <div class="font-bold text-sm">توليد من البيانات الموجودة فقط</div>
-                <div class="text-[10px] text-emerald-200 font-normal">استخراج حرفي 1:1 بدون ترجمة أو اختلاق بيانات</div>
+                <div class="text-[11px] text-white/85 font-normal">استخراج حرفي 1:1 بدون اختلاق بيانات</div>
               </div>
             </button>
           </div>
@@ -815,19 +832,19 @@ function updateLiveLangBadge() {
       };
 
   if (langs.isBilingual || (langs.hasArabic && langs.hasEnglish)) {
-    badge.className = 'text-[11px] font-bold py-0.5 px-2 rounded-lg bg-indigo-950 text-indigo-300 border border-indigo-700 flex items-center gap-1.5';
-    badge.innerHTML = '<i class="fas fa-globe text-cyan-400"></i> تم اكتشاف محتوى ثنائي (عربي 🇸🇦 + إنجليزي 🇬🇧)';
+    badge.className = 'text-[11px] font-bold py-0.5 px-2.5 rounded-lg bg-[#242722]/10 text-[#242722] border border-[#E6E1D6] flex items-center gap-1.5';
+    badge.innerHTML = '<i class="fas fa-globe text-[#7D9B76]"></i> تم اكتشاف محتوى ثنائي (عربي 🇸🇦 + إنجليزي 🇬🇧)';
     if (langSelect && !langSelect.dataset.userLocked) {
       langSelect.value = 'bilingual';
     }
   } else if (langs.hasArabic) {
-    badge.className = 'text-[11px] font-bold py-0.5 px-2 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-700 flex items-center gap-1.5';
+    badge.className = 'text-[11px] font-bold py-0.5 px-2.5 rounded-lg bg-[#7D9B76]/15 text-[#526B4C] border border-[#7D9B76]/30 flex items-center gap-1.5';
     badge.innerHTML = '🇸🇦 تم اكتشاف محتوى عربي';
     if (langSelect && !langSelect.dataset.userLocked) {
       langSelect.value = 'ar';
     }
   } else if (langs.hasEnglish) {
-    badge.className = 'text-[11px] font-bold py-0.5 px-2 rounded-lg bg-sky-950 text-sky-300 border border-sky-700 flex items-center gap-1.5';
+    badge.className = 'text-[11px] font-bold py-0.5 px-2.5 rounded-lg bg-[#9B886F]/15 text-[#7A6850] border border-[#9B886F]/30 flex items-center gap-1.5';
     badge.innerHTML = '🇬🇧 English Detected (تم اكتشاف محتوى إنجليزي)';
     if (langSelect && !langSelect.dataset.userLocked) {
       langSelect.value = 'en';
@@ -841,16 +858,16 @@ async function handleHubFileUpload(input) {
   const file = input.files[0];
   if (!file) return;
   const st = el('cv-file-status');
-  st.innerHTML = '<span class="text-amber-300"><i class="fas fa-spinner fa-spin ml-1"></i>جاري استخراج النص من الملف...</span>';
+  st.innerHTML = '<span class="text-[#9B886F] font-semibold"><i class="fas fa-spinner fa-spin ml-1"></i>جاري استخراج النص من الملف...</span>';
   try {
     const text = await extractFileText(file);
     const existing = el('cv-raw-text').value.trim();
     el('cv-raw-text').value = existing ? (existing + '\n\n' + text) : text;
-    st.innerHTML = `<span class="text-emerald-400 font-bold"><i class="fas fa-check-circle ml-1"></i>تم استخراج ${text.length} حرف من الملف بنجاح!</span>`;
+    st.innerHTML = `<span class="text-[#526B4C] font-bold"><i class="fas fa-check-circle ml-1"></i>تم استخراج ${text.length} حرف من الملف بنجاح!</span>`;
     updateLiveLangBadge();
     toast('تم استخراج وقراءة ملف السيرة الذاتية ✅');
   } catch (e) {
-    st.innerHTML = `<span class="text-rose-400 font-bold"><i class="fas fa-circle-xmark ml-1"></i>فشل قراءة الملف: ${esc(e.message || 'خطأ غير معروف')}</span>`;
+    st.innerHTML = `<span class="text-[#C53030] font-bold"><i class="fas fa-circle-xmark ml-1"></i>فشل قراءة الملف: ${esc(e.message || 'خطأ غير معروف')}</span>`;
     toast('فشل استخراج النص من الملف', 'err');
   }
 }
@@ -861,7 +878,7 @@ async function executeHubGeneration(mode) {
   const rawText = el('cv-raw-text').value.trim();
   const jobTitle = el('cv-gen-job').value.trim();
   const lang = el('cv-gen-lang').value || 'ar';
-  const tpl = el('cv-gen-tpl').value || 'ats1';
+  const tpl = safeResolveTpl(el('cv-gen-tpl').value || 'ats1');
 
   if (!rawText && !jobTitle) {
     return toast('يرجى لصق بيانات السيرة أو كتابة معلومات في المربع أولاً', 'err');
@@ -1102,28 +1119,30 @@ function resumeCard(r) {
   const sc = r.ats_score || 0;
   const authorName = r.created_by || r.specialist_name || (r.id === 1 ? 'إيهاب شحيطير (Super Admin)' : 'إيهاب شحيطير');
   const isSuper = authorName.includes('Super') || authorName.includes('إيهاب');
+  const resolvedTpl = safeResolveTpl(r.template);
+  const tplLabel = (typeof TEMPLATE_DEFS !== 'undefined' && TEMPLATE_DEFS[resolvedTpl]?.name) || resolvedTpl;
   return `
-  <div class="glass rounded-2xl p-4 card-hover">
+  <div class="glass rounded-2xl p-4 card-hover border border-[#E6E1D6]">
     <div class="flex items-start gap-3">
       <div class="flex-1 min-w-0 cursor-pointer" onclick="openBuilder(${r.id})">
-        <div class="font-bold truncate mb-1">${esc(r.title)}</div>
+        <div class="font-bold text-[#242722] truncate mb-1.5">${esc(r.title)}</div>
         <div class="flex flex-wrap items-center gap-1.5 mb-2">
           ${langBadge(r.language)} ${statusBadge(r.status)}
-          ${r.client_name ? `<span class="tag bg-sky-500/15 text-sky-400"><i class="fas fa-user ml-1"></i>${esc(r.client_name)}</span>` : ''}
-          <span class="tag ${isSuper ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'}" title="المختص الذي أنشأ هذه السيرة">
+          ${r.client_name ? `<span class="tag bg-[#FAF8F4] text-[#6B6860] border border-[#E6E1D6]"><i class="fas fa-user ml-1 text-[#9B886F]"></i>${esc(r.client_name)}</span>` : ''}
+          <span class="tag ${isSuper ? 'bg-[#9B886F]/15 text-[#7A6850] border border-[#9B886F]/25' : 'bg-[#7D9B76]/15 text-[#526B4C] border border-[#7D9B76]/25'}" title="المختص الذي أنشأ هذه السيرة">
             <i class="fas ${isSuper ? 'fa-crown text-[10px]' : 'fa-user-tie text-[10px]'} ml-1"></i>بواسطة: ${esc(authorName)}
           </span>
         </div>
-        <div class="text-xs text-slate-400">${fmtDate(r.updated_at)} · قالب ${esc(r.template)}</div>
+        <div class="text-xs text-[#6B6860]">${fmtDate(r.updated_at)} · قالب ${esc(tplLabel)}</div>
       </div>
-      <div class="text-center shrink-0">
-        <div class="text-lg font-bold" style="color:${scoreColor(sc)}">${sc}</div>
-        <div class="text-[10px] text-slate-400">ATS</div>
+      <div class="text-center shrink-0 bg-[#FAF8F4] border border-[#E6E1D6] rounded-xl px-2.5 py-1.5">
+        <div class="text-lg font-black leading-tight" style="color:${scoreColor(sc)}">${sc}</div>
+        <div class="text-[10px] text-[#6B6860] font-bold">ATS</div>
       </div>
     </div>
-    <div class="flex gap-1.5 mt-3 pt-3 border-t border-slate-500/10">
+    <div class="flex gap-1.5 mt-3 pt-3 border-t border-[#E6E1D6]">
       <button class="mini-btn" title="فتح المحرر" onclick="openBuilder(${r.id})"><i class="fas fa-pen"></i></button>
-      <button class="mini-btn" title="مفضلة" onclick="toggleFav(${r.id},${r.is_favorite ? 0 : 1})"><i class="${r.is_favorite ? 'fas text-amber-400' : 'far'} fa-star"></i></button>
+      <button class="mini-btn" title="مفضلة" onclick="toggleFav(${r.id},${r.is_favorite ? 0 : 1})"><i class="${r.is_favorite ? 'fas text-[#C08A3E]' : 'far'} fa-star"></i></button>
       <button class="mini-btn" title="نسخ" onclick="duplicateResume(${r.id})"><i class="fas fa-copy"></i></button>
       <button class="mini-btn" title="رابط عام" onclick="window.open('/cv/${r.public_slug}','_blank')"><i class="fas fa-link"></i></button>
       <button class="mini-btn danger mr-auto" title="حذف" onclick="confirmDialog('متأكد من حذف السيرة دي؟', async()=>{await api.delete('/resumes/${r.id}'); toast('اتحذفت'); renderView();})"><i class="fas fa-trash"></i></button>
@@ -1143,20 +1162,20 @@ async function viewResumes() {
   let list = [];
   try { list = (await api.get('/resumes', { params })).data; } catch (e) {}
   const tabs = [['all', 'الكل'], ['draft', 'مسودات'], ['final', 'نهائية'], ['archived', 'مؤرشفة'], ['fav', 'مفضلة']]
-    .map(t => `<button class="tag cursor-pointer ${filter === t[0] ? 'bg-indigo-500 text-white' : 'bg-slate-500/10 text-slate-400'}" onclick="nav('resumes',{filter:'${t[0]}',q:'${esc(p.q || '')}'})">${t[1]}</button>`).join('');
+    .map(t => `<button class="tag cursor-pointer px-3.5 py-1.5 ${filter === t[0] ? 'bg-[#7D9B76] text-white shadow-sm' : 'bg-white text-[#6B6860] border border-[#E6E1D6] hover:border-[#9B886F]'}" onclick="nav('resumes',{filter:'${t[0]}',q:'${esc(p.q || '')}'})">${t[1]}</button>`).join('');
   el('main').innerHTML = `
-    <div class="flex flex-wrap items-center gap-3 mb-4">
+    <div class="flex flex-wrap items-center gap-3 mb-4 border-b border-[#E6E1D6] pb-4">
       <div>
-        <h2 class="text-xl font-black text-white flex items-center gap-2"><i class="fas fa-folder-open text-sky-400"></i>أرشيف السير السابقة <span class="text-xs text-slate-400 font-normal">(${list.length} سيرة)</span></h2>
-        <p class="text-xs text-slate-400 mt-0.5">كافة السير التي تم إنشاؤها وطباعتها سابقاً للرجوع إليها وتعديلها في أي وقت</p>
+        <h2 class="text-xl font-black text-[#242722] flex items-center gap-2"><i class="fas fa-folder-open text-[#7D9B76]"></i>أرشيف السير السابقة <span class="text-xs text-[#6B6860] font-normal">(${list.length} سيرة)</span></h2>
+        <p class="text-xs text-[#6B6860] mt-0.5">كافة السير التي تم إنشاؤها وطباعتها سابقاً للرجوع إليها وتعديلها في أي وقت</p>
       </div>
       <div class="mr-auto flex gap-2">
         <input class="input-field !py-2 w-52 text-xs" placeholder="بحث بالاسم أو التخصص..." value="${esc(p.q || '')}" onkeydown="if(event.key==='Enter')nav('resumes',{q:this.value,filter:'${filter}'})">
         <button class="btn-primary !py-2 text-xs font-bold" onclick="nav('create_cv')"><i class="fas fa-plus ml-1"></i>سيرة جديدة</button>
       </div>
     </div>
-    <div class="flex flex-wrap gap-2 mb-4">${tabs}</div>
-    ${list.length ? `<div class="grid md:grid-cols-2 lg:grid-cols-3 gap-3">${list.map(resumeCard).join('')}</div>` : '<div class="glass rounded-2xl p-10 text-center text-slate-400 border border-slate-800"><i class="fas fa-folder-open text-3xl mb-3 block text-slate-600"></i>الأرشيف فارغ حالياً — ابدأ بإنشاء أول سيرة ذاتية!</div>'}`;
+    <div class="flex flex-wrap gap-2 mb-5">${tabs}</div>
+    ${list.length ? `<div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">${list.map(resumeCard).join('')}</div>` : '<div class="glass rounded-2xl p-10 text-center text-[#6B6860] border border-[#E6E1D6]"><i class="fas fa-folder-open text-3xl mb-3 block text-[#9B886F]"></i>الأرشيف فارغ حالياً — ابدأ بإنشاء أول سيرة ذاتية!</div>'}`;
 }
 function viewDrafts() { S.view = 'resumes'; S.viewParam = { filter: 'draft' }; renderApp(); }
 
@@ -1191,37 +1210,71 @@ const SAMPLE_DATA = {
   ]
 };
 
-/* ---------- templates gallery ---------- */
+/* ---------- templates gallery (100% Full A4 Frame Fit) ---------- */
+let _galleryResizeObserver = null;
+function fitTemplateGalleryThumbs() {
+  document.querySelectorAll('.template-thumb').forEach(thumb => {
+    const w = thumb.clientWidth;
+    if (w > 0) {
+      thumb.style.setProperty('--thumb-scale', (w / 794).toFixed(4));
+    }
+  });
+}
+
 function viewTemplates() {
-  const groups = [['bw', 'قوالب ATS أبيض وأسود المعتمدة', 'fa-file-invoice'], ['color', 'قوالب احترافية ملوّنة وقوالب كانفا', 'fa-palette']];
+  const groups = [
+    [['ats', 'bw'], 'قوالب ATS الرسمية وأبيض وأسود المعتمدة', 'fa-file-invoice'],
+    [['canva', 'color'], 'قوالب احترافية ملوّنة وتصاميم كانفا الحديثة', 'fa-palette']
+  ];
+  const totalCount = getTemplatesCount();
   let html = `
-    <div class="border-b border-slate-800 pb-4 mb-4">
-      <h2 class="text-xl font-black text-white flex items-center gap-2"><i class="fas fa-swatchbook text-violet-400"></i>معرض قوالب السيرة الذاتية <span class="text-xs text-slate-400 font-normal">(${Object.keys(TEMPLATE_DEFS).length} قالب جاهز)</span></h2>
-      <p class="text-xs text-slate-400 mt-1">انقر على أي قالب للبدء الفوري به وتوليد سيرتك الذاتية من البيانات</p>
+    <div class="border-b border-[#E6E1D6] pb-4 mb-5">
+      <h2 class="text-xl font-black text-[#242722] flex items-center gap-2.5"><i class="fas fa-swatchbook text-[#7D9B76]"></i>معرض قوالب السيرة الذاتية <span class="text-xs text-[#6B6860] font-normal">(${totalCount} قالب جاهز)</span></h2>
+      <p class="text-xs text-[#6B6860] mt-1">انقر على أي قالب للبدء الفوري به وتوليد سيرتك الذاتية من البيانات</p>
     </div>
   `;
   groups.forEach(g => {
-    const tpls = Object.entries(TEMPLATE_DEFS).filter(([k, v]) => v.group === g[0]);
-    html += `<h3 class="font-bold text-sm mb-3 mt-6 text-slate-300 flex items-center gap-2"><i class="fas ${g[2]} text-sky-400"></i> ${g[1]} (${tpls.length})</h3>
-      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">`;
+    const matchGroups = g[0];
+    const tpls = Object.entries(TEMPLATE_DEFS).filter(([k, v]) => matchGroups.includes(v.group));
+    if (!tpls.length) return;
+    html += `<h3 class="font-bold text-sm mb-3.5 mt-6 text-[#242722] flex items-center gap-2"><i class="fas ${g[2]} text-[#9B886F]"></i> ${g[1]} <span class="text-xs text-[#6B6860] font-normal">(${tpls.length})</span></h3>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">`;
     tpls.forEach(([id, t]) => {
       html += `
-      <div class="glass rounded-2xl p-3 card-hover cursor-pointer border border-slate-800 hover:border-violet-500/50 transition-all flex flex-col justify-between" onclick="nav('create_cv', { template: '${id}' })" title="استخدام قالب ${esc(t.name)}">
+      <div class="glass rounded-2xl p-3 card-hover cursor-pointer border border-[#E6E1D6] hover:border-[#7D9B76] transition-all flex flex-col justify-between bg-white" onclick="nav('create_cv', { template: '${id}' })" title="استخدام قالب ${esc(t.name)}">
         <div>
-          <div class="template-thumb mb-2.5 rounded-xl overflow-hidden shadow-md border border-slate-700/50"><div class="thumb-inner" id="thumb-${id}"></div></div>
-          <div class="font-bold text-sm text-center text-white truncate">${esc(t.name)}</div>
-          <div class="text-[11px] text-slate-400 text-center truncate">${esc(t.nameEn)}</div>
+          <div class="template-thumb mb-3 rounded-xl overflow-hidden shadow-sm border border-[#E6E1D6]"><div class="thumb-inner" id="thumb-${id}"></div></div>
+          <div class="font-bold text-sm text-center text-[#242722] truncate">${esc(t.name)}</div>
+          <div class="text-[11px] text-[#6B6860] text-center truncate">${esc(t.nameEn)}</div>
         </div>
-        <button class="btn-ghost !py-1 !px-2 text-[11px] font-bold text-violet-300 w-full mt-2 border border-violet-500/30 hover:!bg-violet-600 hover:!text-white"><i class="fas fa-wand-magic-sparkles ml-1"></i>استخدم القالب</button>
+        <button class="btn-ghost !py-1.5 !px-2.5 text-[11.5px] font-bold justify-center text-[#526B4C] !bg-[#7D9B76]/10 !border-[#7D9B76]/30 hover:!bg-[#7D9B76] hover:!text-white w-full mt-2.5"><i class="fas fa-wand-magic-sparkles ml-1"></i>استخدم القالب</button>
       </div>`;
     });
     html += '</div>';
   });
   el('main').innerHTML = html;
+
   Object.keys(TEMPLATE_DEFS).forEach(id => {
     const box = el('thumb-' + id);
-    if (box) { try { box.innerHTML = renderTemplate(id, SAMPLE_DATA, {}, 'ar'); } catch (e) { box.innerHTML = ''; } }
+    if (box) {
+      const sampleLang = (id === 'ats_merged_bilingual' || id === 'bilingual_2col') ? 'bilingual' : 'ar';
+      try { box.innerHTML = renderTemplate(id, SAMPLE_DATA, {}, sampleLang); } catch (e) { box.innerHTML = ''; }
+    }
   });
+
+  fitTemplateGalleryThumbs();
+  requestAnimationFrame(fitTemplateGalleryThumbs);
+  setTimeout(fitTemplateGalleryThumbs, 80);
+
+  if (_galleryResizeObserver) {
+    try { _galleryResizeObserver.disconnect(); } catch (_e) {}
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    _galleryResizeObserver = new ResizeObserver(() => fitTemplateGalleryThumbs());
+    document.querySelectorAll('.template-thumb').forEach(th => _galleryResizeObserver.observe(th));
+  }
+  window.removeEventListener('resize', fitTemplateGalleryThumbs);
+  window.addEventListener('resize', fitTemplateGalleryThumbs);
 }
 
 /* ---------- new resume flow ---------- */
@@ -1272,17 +1325,20 @@ async function viewATS() {
   try { list = (await api.get('/resumes')).data; } catch (e) {}
   const opts = list.map(r => `<option value="${r.id}">${esc(r.title)}</option>`).join('');
   el('main').innerHTML = `
-    <h2 class="text-xl font-bold mb-4"><i class="fas fa-magnifying-glass-chart text-emerald-400 ml-2"></i>فاحص ATS</h2>
-    <div class="grid lg:grid-cols-2 gap-4">
-      <div class="glass rounded-2xl p-5">
-        <label class="fld">اختار السيرة الذاتية</label>
-        <select id="ats-resume" class="input-field mb-3">${opts || '<option value="">مفيش سير ذاتية</option>'}</select>
+    <div class="border-b border-[#E6E1D6] pb-4 mb-5">
+      <h2 class="text-xl font-black text-[#242722] flex items-center gap-2.5"><i class="fas fa-magnifying-glass-chart text-[#7D9B76]"></i>فاحص توافق السيرة مع أنظمة ATS</h2>
+      <p class="text-xs text-[#6B6860] mt-1">قيّم قوة السيرة الذاتية ونسبة مطابقتها مع الوصف الوظيفي المستهدف</p>
+    </div>
+    <div class="grid lg:grid-cols-2 gap-5">
+      <div class="glass rounded-2xl p-6 border border-[#E6E1D6]">
+        <label class="fld">اختر السيرة الذاتية</label>
+        <select id="ats-resume" class="input-field mb-4">${opts || '<option value="">لا توجد سير ذاتية محفوظة</option>'}</select>
         <label class="fld">الوصف الوظيفي (اختياري — لحساب نسبة التطابق)</label>
-        <textarea id="ats-jd" class="input-field mb-4" rows="8" placeholder="الصق هنا الوصف الوظيفي للوظيفة المستهدفة..."></textarea>
-        <button class="btn-primary w-full" onclick="runATSCheck()"><i class="fas fa-bolt ml-2"></i>افحص دلوقتي</button>
+        <textarea id="ats-jd" class="input-field mb-4 !bg-[#FAF8F4] focus:!bg-white" rows="8" placeholder="الصق هنا الوصف الوظيفي للوظيفة المستهدفة..."></textarea>
+        <button class="btn-primary w-full justify-center !py-3" onclick="runATSCheck()"><i class="fas fa-bolt ml-2"></i>افحص السيرة الآن</button>
       </div>
-      <div id="ats-result" class="glass rounded-2xl p-5 flex items-center justify-center text-slate-400">
-        <div class="text-center"><i class="fas fa-chart-pie text-4xl mb-3 block"></i>النتيجة هتظهر هنا</div>
+      <div id="ats-result" class="glass rounded-2xl p-6 border border-[#E6E1D6] flex items-center justify-center text-[#6B6860]">
+        <div class="text-center"><i class="fas fa-chart-pie text-4xl mb-3 block text-[#9B886F]"></i>نتيجة الفحص والتوصيات ستظهر هنا</div>
       </div>
     </div>`;
 }
@@ -1529,9 +1585,10 @@ async function exportTxt(id) {
 async function exportDocx(id) {
   try {
     const r = (await api.get('/resumes/' + id)).data;
-    const data = JSON.parse(r.data || '{}');
+    let data = JSON.parse(r.data || '{}');
+    if (typeof repairBilingualResume === 'function') data = repairBilingualResume(data);
     const cust = JSON.parse(r.customization || '{}');
-    const html = renderTemplate(r.template, data, cust, r.language);
+    const html = renderTemplate(safeResolveTpl(r.template), data, cust, r.language);
     const doc = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
 <head><meta charset="utf-8"><title>${esc(r.title)}</title>
 <style>body{font-family:Arial,sans-serif;direction:${r.language === 'en' ? 'ltr' : 'rtl'}}</style></head>
@@ -1562,26 +1619,26 @@ function renderActivityRow(a) {
   else if (a.action?.includes('duplicate')) { actionIcon = 'fa-copy text-teal-400'; actionBg = 'bg-teal-500/10 border-teal-500/20'; }
 
   return `
-    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-700/50 bg-slate-900/60 hover:bg-slate-800/70 transition text-xs">
+    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-[#E6E1D6] bg-[#FAF8F4] hover:bg-white transition text-xs">
       <div class="flex items-center gap-3 min-w-0 flex-1">
-        <div class="w-9 h-9 rounded-xl flex items-center justify-center border ${actionBg} shrink-0 text-sm shadow-inner">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center border ${actionBg} shrink-0 text-sm">
           <i class="fas ${actionIcon}"></i>
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 flex-wrap mb-1">
-            <span class="font-bold px-2 py-0.5 rounded-lg text-[11px] ${isSuper ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'}">
+            <span class="font-bold px-2 py-0.5 rounded-lg text-[11px] ${isSuper ? 'bg-[#9B886F]/15 text-[#7A6850] border border-[#9B886F]/30' : 'bg-[#7D9B76]/15 text-[#526B4C] border border-[#7D9B76]/30'}">
               <i class="fas ${isSuper ? 'fa-crown text-[10px]' : 'fa-user-tie text-[10px]'} ml-1"></i>${esc(uName)}
             </span>
-            <span class="text-slate-200 font-semibold">${esc(a.details || a.action)}</span>
+            <span class="text-[#242722] font-semibold">${esc(a.details || a.action)}</span>
           </div>
-          <div class="text-[11px] text-slate-400 flex items-center gap-2">
-            <span class="text-slate-300">${esc(uRole)}</span>
+          <div class="text-[11px] text-[#6B6860] flex items-center gap-2">
+            <span class="text-[#6B6860]">${esc(uRole)}</span>
             ${a.entity ? `<span>• الكيان: ${esc(a.entity)} ${a.entity_id ? '#' + a.entity_id : ''}</span>` : ''}
           </div>
         </div>
       </div>
       <div class="text-right shrink-0">
-        <span class="text-slate-300 font-mono text-[11px] block">${fmtDate(a.created_at)}</span>
+        <span class="text-[#6B6860] font-mono text-[11px] block">${fmtDate(a.created_at)}</span>
       </div>
     </div>
   `;
@@ -1839,46 +1896,46 @@ async function viewTeam() {
       const waUrl = `https://api.whatsapp.com/send?text=${waText}`;
 
       return `
-        <div class="glass rounded-2xl p-5 border border-slate-700/60 shadow-xl flex flex-col justify-between transition-all duration-200 hover:border-slate-500/80">
+        <div class="glass rounded-2xl p-5 border border-[#E6E1D6] flex flex-col justify-between transition-all duration-200 hover:border-[#9B886F]">
           <div>
             <!-- Card Header: Avatar & Name & Role -->
             <div class="flex items-center gap-3 mb-3">
-              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${isAdmin ? 'from-amber-500 via-yellow-600 to-indigo-600 border border-amber-400/40' : 'from-indigo-600 to-purple-600 border border-indigo-400/30'} flex items-center justify-center text-white font-bold text-lg shadow-md shrink-0">
-                <i class="fas ${isAdmin ? 'fa-crown text-amber-300' : 'fa-user-tie'}"></i>
+              <div class="w-12 h-12 rounded-2xl ${isAdmin ? 'bg-[#9B886F]' : 'bg-[#7D9B76]'} flex items-center justify-center text-white font-bold text-lg shadow-sm shrink-0">
+                <i class="fas ${isAdmin ? 'fa-crown' : 'fa-user-tie'}"></i>
               </div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-bold text-sm text-white truncate">${esc(sp.name)}</span>
-                  ${isAdmin ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30"><i class="fas fa-crown ml-1"></i>المالك والمدير</span>' : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/20">مختص معتمد</span>'}
+                  <span class="font-bold text-sm text-[#242722] truncate">${esc(sp.name)}</span>
+                  ${isAdmin ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#9B886F]/15 text-[#7A6850] border border-[#9B886F]/30"><i class="fas fa-crown ml-1"></i>المالك والمدير</span>' : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#7D9B76]/15 text-[#526B4C] border border-[#7D9B76]/25">مختص معتمد</span>'}
                 </div>
-                <div class="text-[11px] text-slate-400 truncate mt-0.5">${esc(sp.email || (isAdmin ? 'ehab@ehabats.com' : 'specialist@ehabats.com'))}</div>
+                <div class="text-[11px] text-[#6B6860] truncate mt-0.5">${esc(sp.email || (isAdmin ? 'ehab@ehabats.com' : 'specialist@ehabats.com'))}</div>
               </div>
             </div>
 
             <!-- Stats Grid (3 Columns) -->
-            <div class="grid grid-cols-3 gap-2 bg-slate-900/80 p-2.5 rounded-xl text-center mb-3 border border-slate-800">
+            <div class="grid grid-cols-3 gap-2 bg-[#FAF8F4] p-2.5 rounded-xl text-center mb-3 border border-[#E6E1D6]">
               <div>
-                <div class="text-[10px] text-slate-400 font-semibold">السير الذاتية</div>
-                <div class="text-sm font-black text-sky-400 mt-0.5"><i class="fas fa-file-lines text-[11px] ml-1"></i>${sp.resumesCount}</div>
+                <div class="text-[10px] text-[#6B6860] font-semibold">السير الذاتية</div>
+                <div class="text-sm font-black text-[#7D9B76] mt-0.5"><i class="fas fa-file-lines text-[11px] ml-1"></i>${sp.resumesCount}</div>
               </div>
-              <div class="border-x border-slate-800">
-                <div class="text-[10px] text-slate-400 font-semibold">توليد AI</div>
-                <div class="text-sm font-black text-purple-400 mt-0.5"><i class="fas fa-wand-magic-sparkles text-[11px] ml-1"></i>${sp.aiCallsCount}</div>
+              <div class="border-x border-[#E6E1D6]">
+                <div class="text-[10px] text-[#6B6860] font-semibold">توليد AI</div>
+                <div class="text-sm font-black text-[#9B886F] mt-0.5"><i class="fas fa-wand-magic-sparkles text-[11px] ml-1"></i>${sp.aiCallsCount}</div>
               </div>
               <div>
-                <div class="text-[10px] text-slate-400 font-semibold">إجمالي النشاط</div>
-                <div class="text-sm font-black text-amber-400 mt-0.5"><i class="fas fa-bolt text-[11px] ml-1"></i>${sp.totalActions}</div>
+                <div class="text-[10px] text-[#6B6860] font-semibold">إجمالي النشاط</div>
+                <div class="text-sm font-black text-[#242722] mt-0.5"><i class="fas fa-bolt text-[11px] ml-1"></i>${sp.totalActions}</div>
               </div>
             </div>
 
             <!-- Access Credentials Box -->
-            <div class="bg-slate-950/90 p-3 rounded-xl text-xs space-y-1.5 mb-3 border border-slate-800 font-mono">
+            <div class="bg-[#FAF8F4] p-3 rounded-xl text-xs space-y-1.5 mb-3 border border-[#E6E1D6] font-mono">
               <div class="flex items-center justify-between">
-                <span class="text-slate-400 text-[11px]">مفتاح الدخول: <b class="text-amber-300 font-bold select-all">${esc(accessKey)}</b></span>
-                <span class="px-2 py-0.5 rounded text-[10px] font-sans font-bold ${isAdmin ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'}"><i class="fas fa-shield-halved ml-1"></i>${isAdmin ? 'Super Admin' : 'مختص مصرح'}</span>
+                <span class="text-[#6B6860] text-[11px]">مفتاح الدخول: <b class="text-[#242722] font-bold select-all">${esc(accessKey)}</b></span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-sans font-bold ${isAdmin ? 'bg-[#9B886F]/15 text-[#7A6850]' : 'bg-[#7D9B76]/15 text-[#526B4C]'}"><i class="fas fa-shield-halved ml-1"></i>${isAdmin ? 'Super Admin' : 'مختص مصرح'}</span>
               </div>
-              <div class="text-slate-400 text-[11px] truncate flex items-center justify-between">
-                <span class="truncate">الرابط: <span class="text-sky-300 select-all">${esc(directUrl)}</span></span>
+              <div class="text-[#6B6860] text-[11px] truncate flex items-center justify-between">
+                <span class="truncate">الرابط: <span class="text-[#526B4C] select-all">${esc(directUrl)}</span></span>
               </div>
             </div>
 
@@ -2102,7 +2159,7 @@ async function delSpecialist(id) {
 async function renderPublicResumeView(slug) {
   const root = document.getElementById('root');
   if (!root) return;
-  root.innerHTML = '<div class="min-h-screen flex items-center justify-center p-4 bg-slate-950" style="background:radial-gradient(ellipse at top,#1e293b,#0f172a)"><div class="spinner !w-8 !h-8 ml-3"></div><p class="text-slate-300 font-bold text-sm">جاري تحميل السيرة الذاتية...</p></div>';
+  root.innerHTML = '<div class="min-h-screen flex items-center justify-center p-4 bg-[#F7F5F0]"><div class="spinner !w-8 !h-8 ml-3"></div><p class="text-[#242722] font-bold text-sm">جاري تحميل السيرة الذاتية...</p></div>';
 
   let r = null;
   const rs = getLocal(CLIENT_STORAGE_KEYS.resumes, []);
@@ -2117,39 +2174,40 @@ async function renderPublicResumeView(slug) {
 
   if (!r) {
     root.innerHTML = `
-    <div class="min-h-screen flex flex-col items-center justify-center p-6 text-center" dir="rtl" style="background:radial-gradient(ellipse at top,#1e293b,#0f172a)">
-      <div class="glass-strong p-8 rounded-3xl max-w-md w-full border border-slate-700">
-        <i class="fas fa-file-circle-xmark text-5xl text-rose-400 mb-3"></i>
-        <h2 class="text-xl font-bold text-white mb-2">السيرة الذاتية غير متوفرة</h2>
-        <p class="text-slate-400 text-xs mb-6">يرجى التأكد من صحة الرابط أو طلب ملف الـ PDF مباشرة من صاحب السيرة.</p>
+    <div class="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-[#F7F5F0]" dir="rtl">
+      <div class="glass-strong p-8 rounded-3xl max-w-md w-full border border-[#E6E1D6]">
+        <i class="fas fa-file-circle-xmark text-5xl text-[#C53030] mb-3"></i>
+        <h2 class="text-xl font-bold text-[#242722] mb-2">السيرة الذاتية غير متوفرة</h2>
+        <p class="text-[#6B6860] text-xs mb-6">يرجى التأكد من صحة الرابط أو طلب ملف الـ PDF مباشرة من صاحب السيرة.</p>
         <a href="/" class="btn-primary !py-2 !px-5 text-xs">الصفحة الرئيسية</a>
       </div>
     </div>`;
     return;
   }
 
-  const data = typeof r.data === 'string' ? JSON.parse(r.data || '{}') : (r.data || {});
+  let data = typeof r.data === 'string' ? JSON.parse(r.data || '{}') : (r.data || {});
+  if (typeof repairBilingualResume === 'function') data = repairBilingualResume(data);
   const cust = typeof r.customization === 'string' ? JSON.parse(r.customization || '{}') : (r.customization || {});
   const p = data.personal || {};
   const candName = p.nameAr || p.nameEn || r.title || 'سيرة ذاتية';
   const lang = r.language || 'ar';
-  const tpl = r.template || 'ats1';
+  const tpl = safeResolveTpl(r.template || 'ats1');
 
   let cvHtml = '';
   try {
     cvHtml = renderTemplate(tpl, data, cust, lang);
   } catch(e) {
-    cvHtml = '<p class="p-6 text-rose-400">فشل عرض القالب: ' + esc(e.message) + '</p>';
+    cvHtml = '<p class="p-6 text-[#C53030]">فشل عرض القالب: ' + esc(e.message) + '</p>';
   }
 
   root.innerHTML = `
-  <div dir="${lang === 'en' ? 'ltr' : 'rtl'}" class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
-    <header class="glass-strong sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 border-b border-slate-700/80 flex-wrap gap-2 shadow-lg">
+  <div dir="${lang === 'en' ? 'ltr' : 'rtl'}" class="min-h-screen flex flex-col bg-[#F7F5F0] text-[#242722]">
+    <header class="bg-white/95 backdrop-blur-md sticky top-0 z-30 flex items-center justify-between px-4 md:px-6 py-2.5 border-b border-[#E6E1D6] flex-wrap gap-2 shadow-sm">
       <div class="flex items-center gap-3">
-        <img src="/static/favicon.png" alt="CV-ATS" class="w-8 h-8 rounded-xl shadow border border-sky-500/30">
+        <img src="/static/favicon.png" alt="CV-ATS" class="w-8 h-8 rounded-xl shadow-sm border border-[#E6E1D6]">
         <div>
-          <h1 class="font-bold text-sm text-white">${esc(candName)}</h1>
-          <div class="flex items-center gap-1.5 text-[11px] text-emerald-400 font-semibold">
+          <h1 class="font-bold text-sm text-[#242722]">${esc(candName)}</h1>
+          <div class="flex items-center gap-1.5 text-[11px] text-[#7D9B76] font-semibold">
             <i class="fas fa-circle-check"></i>
             <span>سيرة ذاتية متوافقة مع أنظمة ATS</span>
           </div>
@@ -2157,14 +2215,14 @@ async function renderPublicResumeView(slug) {
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <button class="btn-primary !bg-emerald-600 hover:!bg-emerald-500 !py-1.5 !px-3 text-xs font-bold shadow-md flex items-center gap-1.5 text-white" onclick="sharePublicWhatsApp('${esc(candName)}')"><i class="fab fa-whatsapp text-sm"></i><span>مشاركة واتساب</span></button>
-        <button id="pub-download-btn" class="btn-primary !py-1.5 !px-3.5 text-xs font-bold !bg-gradient-to-r !from-teal-600 !to-emerald-600 shadow-md flex items-center gap-1.5 text-white" onclick="downloadPublicPDF()"><i class="fas fa-download"></i><span>تحميل ملف PDF 📄</span></button>
-        <button class="btn-primary !py-1.5 !px-3 text-xs font-bold !bg-sky-600 hover:!bg-sky-500 text-white shadow-md flex items-center gap-1.5" onclick="printPublicA4('${esc(candName)}')" title="طباعة A4 فورية"><i class="fas fa-print"></i><span>طباعة A4</span></button>
+        <button class="btn-ghost !py-1.5 !px-3 text-xs font-bold text-[#526B4C]" onclick="sharePublicWhatsApp('${esc(candName)}')"><i class="fab fa-whatsapp text-sm text-[#7D9B76]"></i><span>مشاركة واتساب</span></button>
+        <button id="pub-download-btn" class="btn-primary !py-1.5 !px-3.5 text-xs font-bold" onclick="downloadPublicPDF()"><i class="fas fa-download"></i><span>تحميل ملف PDF 📄</span></button>
+        <button class="btn-secondary !py-1.5 !px-3 text-xs font-bold" onclick="printPublicA4('${esc(candName)}')" title="طباعة A4 فورية"><i class="fas fa-print"></i><span>طباعة A4</span></button>
       </div>
     </header>
 
-    <main class="flex-1 flex justify-center p-3 md:p-8 overflow-y-auto bg-slate-900/70">
-      <div id="pub-cv-wrap" class="shadow-2xl rounded-sm overflow-hidden" style="width:794px; min-height:1123px; background:#fff; transform-origin: top center;">
+    <main class="flex-1 flex justify-center p-3 md:p-8 overflow-y-auto bg-[#EFECE4]">
+      <div id="pub-cv-wrap" class="shadow-xl rounded-sm overflow-hidden" style="width:794px; min-height:1123px; background:#fff; transform-origin: top center;">
         ${cvHtml}
       </div>
     </main>
@@ -2293,7 +2351,7 @@ async function renderPublicResumeView(slug) {
 
 async function renderPrintView(idOrSlug) {
   const root = el('root');
-  root.innerHTML = '<div class="min-h-screen bg-slate-900 flex items-center justify-center text-white"><div class="spinner mr-2"></div> جاري تجهيز صفحة الطباعة A4...</div>';
+  root.innerHTML = '<div class="min-h-screen bg-[#F7F5F0] flex items-center justify-center text-[#242722]"><div class="spinner mr-2"></div> جاري تجهيز صفحة الطباعة A4...</div>';
   
   let r = null;
   try {
@@ -2307,15 +2365,16 @@ async function renderPrintView(idOrSlug) {
   }
   
   if (!r) {
-    root.innerHTML = '<div class="p-8 text-center text-rose-400 font-bold">تعذر العثور على السيرة الذاتية أو غير مصرح بعرضها</div>';
+    root.innerHTML = '<div class="p-8 text-center text-[#C53030] font-bold">تعذر العثور على السيرة الذاتية أو غير مصرح بعرضها</div>';
     return;
   }
   
   const rawData = r.data || r.data_json || '{}';
-  const data = typeof rawData === 'object' ? rawData : JSON.parse(rawData);
+  let data = typeof rawData === 'object' ? rawData : JSON.parse(rawData);
+  if (typeof repairBilingualResume === 'function') data = repairBilingualResume(data);
   const rawCust = r.customization || '{}';
   const cust = typeof rawCust === 'object' ? rawCust : JSON.parse(rawCust);
-  const tpl = r.template || r.template_id || 'ats1';
+  const tpl = safeResolveTpl(r.template || r.template_id || 'ats1');
   const lang = r.language || 'ar';
   const candName = data.personal?.nameAr || data.personal?.nameEn || r.title || 'Resume';
   
@@ -2323,26 +2382,26 @@ async function renderPrintView(idOrSlug) {
   document.title = candName + ' - ATS CV';
   
   root.innerHTML = `
-  <div class="print-page-wrapper" dir="${lang === 'en' ? 'ltr' : 'rtl'}" style="background:#0b0f19; min-height:100vh; padding:12px 0 60px 0;">
+  <div class="print-page-wrapper" dir="${lang === 'en' ? 'ltr' : 'rtl'}" style="background:#EFECE4; min-height:100vh; padding:14px 0 60px 0;">
     <!-- Top Floating Action Toolbar (Hidden during Print) -->
     <div class="no-print sticky top-3 z-50 max-w-2xl mx-auto mb-4 px-3">
-      <div class="glass-strong p-3 rounded-2xl border border-slate-700/80 shadow-2xl flex items-center justify-between gap-2 flex-wrap">
+      <div class="glass-strong p-3 rounded-2xl border border-[#E6E1D6] shadow-lg flex items-center justify-between gap-2 flex-wrap bg-white">
         <div class="flex items-center gap-2">
-          <button class="btn-ghost !py-1.5 !px-3 text-xs text-slate-300 font-bold border border-slate-700 hover:bg-slate-800" onclick="window.history.length > 1 ? window.history.back() : window.location.href='/'"><i class="fas fa-arrow-right ml-1"></i>رجوع</button>
-          <span class="font-bold text-xs text-white truncate max-w-[160px]">${esc(candName)}</span>
+          <button class="btn-ghost !py-1.5 !px-3 text-xs font-bold" onclick="window.history.length > 1 ? window.history.back() : window.location.href='/'"><i class="fas fa-arrow-right ml-1"></i>رجوع</button>
+          <span class="font-bold text-xs text-[#242722] truncate max-w-[160px]">${esc(candName)}</span>
         </div>
         
         <div class="flex items-center gap-2 flex-wrap">
-          <button class="btn-primary !bg-emerald-600 hover:!bg-emerald-500 !py-1.5 !px-3 text-xs font-bold shadow-md flex items-center gap-1.5 text-white" onclick="sharePublicWhatsApp('${esc(candName)}')"><i class="fab fa-whatsapp text-sm"></i><span>مشاركة واتساب</span></button>
-          <button id="btn-dl-pdf" class="btn-primary !py-1.5 !px-3.5 text-xs font-bold !bg-gradient-to-r !from-teal-600 !to-emerald-600 shadow-md flex items-center gap-1.5 text-white" onclick="downloadDirectPDFFromPrint('${esc(candName)}')"><i class="fas fa-file-arrow-down text-amber-300"></i><span>تنزيل PDF ⚡</span></button>
-          <button class="btn-primary !py-1.5 !px-3.5 text-xs font-bold !bg-sky-600 hover:!bg-sky-500 shadow-md flex items-center gap-1.5 text-white" onclick="window.print()"><i class="fas fa-print"></i><span>طباعة A4</span></button>
+          <button class="btn-ghost !py-1.5 !px-3 text-xs font-bold text-[#526B4C]" onclick="sharePublicWhatsApp('${esc(candName)}')"><i class="fab fa-whatsapp text-sm text-[#7D9B76]"></i><span>مشاركة واتساب</span></button>
+          <button id="btn-dl-pdf" class="btn-primary !py-1.5 !px-3.5 text-xs font-bold" onclick="downloadDirectPDFFromPrint('${esc(candName)}')"><i class="fas fa-file-arrow-down"></i><span>تنزيل PDF ⚡</span></button>
+          <button class="btn-secondary !py-1.5 !px-3.5 text-xs font-bold" onclick="window.print()"><i class="fas fa-print"></i><span>طباعة A4</span></button>
         </div>
       </div>
     </div>
     
     <!-- Exact A4 Viewport Container -->
     <div class="flex justify-center px-2">
-      <div id="print-cv-container" class="shadow-2xl overflow-hidden bg-white" style="width:794px; min-height:1123px; box-sizing:border-box;">
+      <div id="print-cv-container" class="shadow-xl overflow-hidden bg-white" style="width:794px; min-height:1123px; box-sizing:border-box;">
         ${cvHtml}
       </div>
     </div>

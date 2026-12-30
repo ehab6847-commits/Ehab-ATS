@@ -355,15 +355,15 @@ test('3. Strict Validator Negative Tests — Rejects Incomplete, Arabic-Leaked, 
     (err) => err instanceof TranslationIncompleteError && err.missingFields.includes('en.objective')
   );
 
-  // Case G: Template rendering throws TranslationIncompleteError when en field is corrupted (no silent fallback to ar)
+  // Case G: Template rendering gracefully auto-repairs an archived/corrupted en object without crashing preview
   const brokenBilingual = buildBilingualResume(MANDATORY_ABEER_FIXTURE, 'gen-broken-test', { targetLanguage: 'bilingual' });
   const corruptedEn = structuredClone(brokenBilingual.en);
   corruptedEn.objective = '';
+  corruptedEn.languages.push({ id: 'lang-3', name: '1234', level: '' }, { id: 'lang-4', name: '', level: '' });
   const corruptedResume = Object.assign({}, brokenBilingual, { en: corruptedEn });
-  assert.throws(
-    () => renderTemplate('ats_merged_bilingual', corruptedResume, {}, 'bilingual'),
-    (err) => err && err.name === 'TranslationIncompleteError'
-  );
+  const repairedHtml = renderTemplate('ats_merged_bilingual', corruptedResume, {}, 'bilingual');
+  assert.ok(repairedHtml && repairedHtml.includes('Abeer'), 'Graceful fallback must render preview cleanly without throwing TranslationIncompleteError');
+  assert.ok(!repairedHtml.includes('TranslationIncompleteError'), 'Preview must never display TranslationIncompleteError');
 });
 
 test('4. Ordered 8-Scenario End-to-End Pipeline & Real Selectable PDF Verification', async () => {
@@ -840,7 +840,7 @@ test('10. Hijri & Gregorian Dates (ريم سليم العطوي + Labeled/Standa
   }
 });
 
-test('11. All 33 Templates — Adjacent Inline Date Rendering & Zero Opposite-Margin Separation', () => {
+test('11. All 28 Active Templates — Adjacent Inline Date Rendering & Zero Opposite-Margin Separation', () => {
   const datedFixture = `
 أحمد محمد الحربي
 الرياض، المملكة العربية السعودية
@@ -877,7 +877,7 @@ ahmed@example.com
   });
 
   const allTemplateIds = Object.keys(globalThis.TEMPLATE_DEFS || {});
-  assert.ok(allTemplateIds.length >= 30, 'Expected at least 30 registered templates');
+  assert.equal(allTemplateIds.length, 28, 'Expected exactly 28 active templates after deleting the 5 removed templates');
 
   for (const tplId of allTemplateIds) {
     const isBiTpl = tplId === 'ats_merged_bilingual' || tplId === 'bilingual_2col';
@@ -898,4 +898,106 @@ ahmed@example.com
       assert.equal(/[\u0600-\u06FF]/.test(textOnlyEn), false, `Template "${tplId}" (en) leaked Arabic characters into English HTML`);
     }
   }
+});
+
+test('12. 5-Pillar Overhaul Verification — Deleted Templates Fallback, Contact Strip Pipes/SVGs, World Languages, Compound Headings & Skill Sub-Categories', () => {
+  // Pillar 1: 5 deleted templates are permanently absent and safely fall back to ats1
+  const deletedTemplates = ['green', 'engineering', 'modern', 'minimal', 'elegant'];
+  for (const delId of deletedTemplates) {
+    assert.equal(Boolean(globalThis.TEMPLATE_DEFS[delId]), false, `Deleted template "${delId}" must not exist in TEMPLATE_DEFS`);
+    assert.equal(globalThis.resolveTemplateId(delId), 'ats1', `Deleted template "${delId}" must fall back to ats1`);
+  }
+  assert.equal(globalThis.resolveTemplateId('nonexistent_legacy_tpl'), 'ats1');
+
+  // Pillar 4 & 5: Compound Heading ("الخبرات العملية والتدريبية"), Skill Sub-Categories ("مهارات إبداعية" / "مهارات عملية"), and 5 World Languages
+  const complexArabicCV = `
+هيثم علي البهلول
+الرياض، المملكة العربية السعودية
+رقم الجوال: 0509988776
+البريد الإلكتروني: haytham@example.com
+
+الهدف المهني
+أسعى إلى الحصول على فرصة وظيفية في بيئة عمل احترافية لتوظيف مهاراتي الإبداعية والعملية والمساهمة في تحقيق أهداف المنشأة.
+
+المؤهلات التعليمية
+بكالوريوس تصميم جرافيكي
+جامعة الملك سعود - 1443هـ
+
+الخبرات العملية والتدريبية
+مصمم ومشرف محتوى - وكالة إبداع (2022م - حتى الآن)
+• تصميم الهويات البصرية وإعداد التقارير الدورية.
+متدرب تسويق رقمي - شركة الأفق (2021م)
+• إدارة الحملات الإعلانية على منصات التواصل الاجتماعي.
+
+الدورات التدريبية
+• دورة مهارات الاتصال الإداري.
+• دورة أساسيات الحاسب الآلي.
+
+المهارات
+مهارات إبداعية
+• كتابة المحتوى الإبداعي
+• التصميم البصري
+
+مهارات عملية
+• التنظيم وإدارة الوقت وتحديد الأولويات
+• العمل ضمن فريق وتحمل ضغط العمل
+
+اللغات
+• العربية: اللغة الأم
+• الإنجليزية: جيد جداً
+• التركية: جيد
+• الفرنسية: متوسط
+• الأوردية: مبتدئ
+`.trim();
+
+  const built = generateForFixture(complexArabicCV, {
+    sourceLanguage: 'ar',
+    targetLanguage: 'bilingual'
+  });
+
+  // Verify compound section heading recognized independently & exact title preserved
+  const expSec = built.sections.find(s => s.type === 'experience');
+  assert.ok(expSec, 'Experience section must exist');
+  assert.equal(expSec.titleAr, 'الخبرات العملية والتدريبية', 'Compound Arabic heading must be preserved verbatim');
+  assert.equal(expSec.titleEn, 'Work & Training Experience', 'Compound English heading must be translated cleanly');
+  assert.equal(expSec.items.length, 2, 'Both work and training experience entries must be parsed under experience (not merged into education)');
+
+  const eduSec = built.sections.find(s => s.type === 'education');
+  assert.equal(eduSec.items.length, 1, 'Education section must not absorb experience items');
+
+  // Verify skill sub-categories differentiated into organized sub-groups
+  const skillSec = built.sections.find(s => s.type === 'skills');
+  assert.ok(skillSec && skillSec.items.length === 4, 'Expected 4 categorized skill items');
+  assert.equal(skillSec.items[0].categoryAr, 'مهارات إبداعية');
+  assert.equal(skillSec.items[0].categoryEn, 'Creative Skills');
+  assert.equal(skillSec.items[2].categoryAr, 'مهارات عملية');
+  assert.equal(skillSec.items[2].categoryEn, 'Practical Skills');
+  assert.ok(Array.isArray(built.ar.skillGroups) && built.ar.skillGroups.length === 2, 'ar.skillGroups must have 2 sub-groups');
+  assert.ok(Array.isArray(built.en.skillGroups) && built.en.skillGroups.length === 2, 'en.skillGroups must have 2 sub-groups');
+
+  // Verify all 5 languages translated with valid Latin letters (zero TranslationIncompleteError on en.languages[2..4].name)
+  assert.equal(built.en.languages.length, 5);
+  assert.deepEqual(
+    built.en.languages.map(l => l.name),
+    ['Arabic', 'English', 'Turkish', 'French', 'Urdu']
+  );
+
+  // Pillar 2: Contact info bar SVG icons, balanced `|` separators (never trailing), and unified flex spacing
+  const htmlAts = renderTemplate('ats1', built, {}, 'ar');
+  assert.ok(htmlAts.includes('الخبرات العملية والتدريبية'), 'Rendered ATS template must show preserved compound heading');
+  assert.ok(htmlAts.includes('مهارات إبداعية') && htmlAts.includes('مهارات عملية'), 'Rendered ATS template must display skill sub-group headings');
+  assert.ok(htmlAts.includes('class="cv-contact"') && htmlAts.includes('gap:8px 12px'), 'Contact bar must use unified gap:8px 12px');
+  assert.ok(htmlAts.includes('<svg') && htmlAts.includes('class="cv-contact-sep"'), 'Contact bar must include inline SVG icons and pipe separators');
+  // 3 contact items (phone, email, city) => exactly 2 pipe separators
+  const pipeMatches = htmlAts.match(/class="cv-contact-sep"/g) || [];
+  assert.equal(pipeMatches.length, 2, '3 contact items must have exactly 2 pipe separators and no trailing pipe');
+
+  // Verify archived resume referencing a deleted template + missing English language translations auto-heals gracefully
+  const archivedCorrupted = JSON.parse(JSON.stringify(built));
+  archivedCorrupted.en.languages[2].name = '';
+  archivedCorrupted.en.languages[3].name = 'الفرنسية';
+  archivedCorrupted.en.languages[4].name = '---';
+  const htmlArchived = renderTemplate('green', archivedCorrupted, {}, 'bilingual');
+  assert.ok(htmlArchived.includes('cv-template-ats1'), 'Archived CV with deleted template "green" must render using fallback ats1');
+  assert.ok(htmlArchived.includes('Turkish') && htmlArchived.includes('French') && htmlArchived.includes('Urdu'), 'Archived CV with untranslated languages[2..4] must auto-repair cleanly');
 });
